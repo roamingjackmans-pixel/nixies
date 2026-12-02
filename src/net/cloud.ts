@@ -1,9 +1,14 @@
-// Saving. The save always lives on this device first (localStorage); when you are signed in a copy goes to the
-// cloud a few seconds after anything changes, so you can carry on from another device.
+// Saving. There are five save slots. Each lives on this device first (localStorage); when you are signed in, all five
+// go to the cloud as one bundle a few seconds after anything changes, so you can carry on from another device.
 import { G, loadSave, migrate, stamps, type Save } from '../game/state';
-import { Api, ApiError, getToken, setToken, type CloudSave, type User } from './api';
+import { Api, ApiError, getToken, setToken, type CloudProfile, type CloudSave, type User } from './api';
 
-const LOCAL_KEY = 'nixies.save.v1';
+export const SLOTS = 5;
+/** slot 1 keeps the key the only save had before there were five */
+const slotKey = (i: number): string => (i === 0 ? 'nixies.save.v1' : `nixies.save.v1.slot${i + 1}`);
+/** the slot played last, for Continue */
+const LAST_KEY = 'nixies.save.last';
+const none = (): null[] => Array<null>(SLOTS).fill(null);
 
 /**
  * True once a save has been chosen on the title screen. Until then G.save is only a blank placeholder, and writing
@@ -13,6 +18,13 @@ const LOCAL_KEY = 'nixies.save.v1';
 let live = false;
 export const saveIsLive = (): boolean => live;
 
+/** the slot being played (0 to 4) */
+let slot = 0;
+/** the cloud's copy of each slot, as last read from or sent to the account */
+let cloudSlots: (CloudSave | null)[] = none();
+/** for the bundle: the newest copy (this device's or the cloud's) of every slot but the one being played (packed once) */
+let others: Promise<(CloudSave | null)[]> = Promise.resolve(none());
+
 export const cloud = {
   user: null as User | null,
   rev: 0,
@@ -21,12 +33,26 @@ export const cloud = {
   lastError: '',
 };
 
-export function readLocal(): Save | null {
+export function readLocal(i: number): Save | null {
   try {
-    const raw = localStorage.getItem(LOCAL_KEY);
+    const raw = localStorage.getItem(slotKey(i));
     return raw ? migrate(JSON.parse(raw)) : null;
   } catch {
     return null;
+  }
+}
+
+export function readAllLocal(): (Save | null)[] {
+  return Array.from({ length: SLOTS }, (_, i) => readLocal(i));
+}
+
+/** the slot played last (0 to 4) */
+export function lastSlot(): number {
+  try {
+    const n = Number(localStorage.getItem(LAST_KEY));
+    return Number.isInteger(n) && n >= 0 && n < SLOTS ? n : 0;
+  } catch {
+    return 0;
   }
 }
 
@@ -34,31 +60,84 @@ export function writeLocal(): void {
   if (G.flash || !live) return;
   try {
     G.save.updated = Date.now();
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(G.save));
+    localStorage.setItem(slotKey(slot), JSON.stringify(G.save));
+    localStorage.setItem(LAST_KEY, String(slot));
   } catch {
     /* storage full or blocked: the cloud copy still goes out */
   }
 }
 
-export function clearLocal(): void {
+/** gzip and base64 (null where the browser cannot: then the save goes as plain text) */
+async function gzip(text: string): Promise<string | null> {
   try {
-    localStorage.removeItem(LOCAL_KEY);
-  } catch {
-    /* nothing to clear */
-  }
-}
-
-function pack(s: Save): CloudSave {
-  return { v: 1, json: JSON.stringify(s), updated: s.updated, playMs: s.playMs, stamps: Object.keys(s.flags).filter((k) => /^stamp\d$/.test(k)).length, caught: s.caught.length, name: s.name };
-}
-
-export function unpack(c: CloudSave | null): Save | null {
-  if (!c?.json) return null;
-  try {
-    return migrate(JSON.parse(c.json));
+    if (typeof CompressionStream === 'undefined') return null;
+    const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+    const buf = new Uint8Array(await new Response(stream).arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return btoa(bin);
   } catch {
     return null;
   }
+}
+
+async function gunzip(b64: string): Promise<string> {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(stream).text();
+}
+
+/**
+ * One save as it goes to the cloud. Gzipped: five full slots (240 Nixies each) are about 70 KB instead of about 370,
+ * well under the account server's 400 KB.
+ */
+async function pack(s: Save): Promise<CloudSave> {
+  // the text is taken now, before anything else can change the save
+  const json = JSON.stringify(s);
+  const z = await gzip(json);
+  return { v: 1, ...(z ? { z } : { json }), updated: s.updated, playMs: s.playMs, stamps: Object.keys(s.flags).filter((k) => /^stamp\d$/.test(k)).length, caught: s.caught.length, name: s.name };
+}
+
+export async function unpack(c: CloudSave | null): Promise<Save | null> {
+  if (!c) return null;
+  try {
+    const json = typeof c.z === 'string' ? await gunzip(c.z) : c.json;
+    return json ? migrate(JSON.parse(json)) : null;
+  } catch {
+    return null;
+  }
+}
+
+const isCloudSave = (c: unknown): c is CloudSave =>
+  !!c && typeof c === 'object' && (typeof (c as CloudSave).z === 'string' || typeof (c as CloudSave).json === 'string') && typeof (c as CloudSave).updated === 'number';
+
+/** the five slots of what the account keeps: a bundle, or (from before the slots) a single save, which is slot 1 */
+export function slotsOf(p: CloudProfile | null | undefined): (CloudSave | null)[] {
+  const out: (CloudSave | null)[] = none();
+  if (!p || typeof p !== 'object') return out;
+  if ('slots' in p && Array.isArray(p.slots)) {
+    for (let i = 0; i < SLOTS; i++) {
+      const c: unknown = p.slots[i];
+      out[i] = isCloudSave(c) ? c : null;
+    }
+  } else if (isCloudSave(p)) out[0] = p;
+  return out;
+}
+
+/** the later of two copies of a slot */
+export function newer<T extends { updated: number }>(a: T | null | undefined, b: T | null | undefined): T | null {
+  if (!a) return b ?? null;
+  if (!b) return a;
+  return b.updated > a.updated ? b : a;
+}
+
+async function bundle(): Promise<CloudProfile> {
+  const now = pack(G.save);
+  const slots = (await others).slice();
+  slots[slot] = await now;
+  return { v: 2, slots, current: slot };
 }
 
 let timer = 0;
@@ -74,16 +153,22 @@ async function push(keepalive = false): Promise<void> {
   sending = true;
   cloud.status = 'saving';
   try {
-    const r = await Api.save(pack(G.save), cloud.rev, keepalive);
+    const sent = await bundle();
+    const r = await Api.save(sent, cloud.rev, keepalive);
     cloud.rev = r.rev;
+    cloudSlots = slotsOf(sent);
     cloud.status = 'ok';
   } catch (e) {
     const a = e as ApiError;
     if (a.status === 409 && typeof a.body.rev === 'number') {
-      // another device saved in between: this one is being played right now, so it wins if it is newer
-      const theirs = a.body.profile as CloudSave | undefined;
+      // another device saved in between: keep the newest copy of every other slot, and send again unless that
+      // device has a newer copy of this very slot (this one is being played right now, so it wins if it is newer)
+      const theirs = slotsOf(a.body.profile as CloudProfile | undefined);
       cloud.rev = a.body.rev;
-      if (!theirs || theirs.updated <= G.save.updated) again = true;
+      cloudSlots = theirs;
+      const mine = await others;
+      for (let i = 0; i < SLOTS; i++) if (i !== slot) mine[i] = newer(mine[i], theirs[i]);
+      if (!theirs[slot] || theirs[slot]!.updated <= G.save.updated) again = true;
       else cloud.status = 'error';
       cloud.lastError = 'A newer save exists on another device.';
     } else if (a.status === 401) {
@@ -120,31 +205,37 @@ export function saveOnExit(): void {
   if (cloud.user) void push(true);
 }
 
-/** look for an existing session; returns the cloud save if there is one */
-export async function resume(): Promise<Save | null> {
-  if (!getToken()) return null;
+/** signed in: remember the account and its slots; returns the cloud's save in each slot */
+export async function useAccount(me: { user: User; rev: number; profile: CloudProfile | null }): Promise<(Save | null)[]> {
+  cloud.user = me.user;
+  cloud.rev = me.rev;
+  cloud.status = 'ok';
+  cloudSlots = slotsOf(me.profile);
+  return Promise.all(cloudSlots.map(unpack));
+}
+
+/** the cloud's save in each slot as last read or sent (all null when not signed in) */
+export async function knownCloudSaves(): Promise<(Save | null)[]> {
+  return cloud.user ? Promise.all(cloudSlots.map(unpack)) : none();
+}
+
+/** look for an existing session; returns the cloud's save in each slot (all null when there is none) */
+export async function resume(): Promise<(Save | null)[]> {
+  if (!getToken()) return none();
   try {
-    const r = await Api.me();
-    cloud.user = r.user;
-    cloud.rev = r.rev;
-    cloud.status = 'ok';
-    return unpack(r.profile);
+    return useAccount(await Api.me());
   } catch (e) {
     const a = e as ApiError;
     if (a.status === 401) setToken(null);
     else cloud.status = 'error';
-    return null;
+    return none();
   }
 }
 
-export async function signIn(email: string, password: string, create: boolean, name?: string): Promise<Save | null> {
+export async function signIn(email: string, password: string, create: boolean, name?: string): Promise<(Save | null)[]> {
   const r = create ? await Api.signup(email, password, name) : await Api.login(email, password);
   setToken(r.token);
-  const me = await Api.me();
-  cloud.user = me.user;
-  cloud.rev = me.rev;
-  cloud.status = 'ok';
-  return unpack(me.profile);
+  return useAccount(await Api.me());
 }
 
 export async function signOut(): Promise<void> {
@@ -156,6 +247,7 @@ export async function signOut(): Promise<void> {
   setToken(null);
   cloud.user = null;
   cloud.status = 'off';
+  cloudSlots = none();
 }
 
 /**
@@ -177,8 +269,12 @@ export async function leaveGame(): Promise<void> {
   live = false;
 }
 
-/** start playing a save */
-export function adopt(s: Save): void {
+/** start playing a save, kept in slot `i` (0 to 4) */
+export function adopt(s: Save, i: number): void {
+  slot = i;
+  const theirs = cloudSlots.slice();
+  const mine = Array.from({ length: SLOTS }, (_, j) => (j === i ? null : readLocal(j)));
+  others = Promise.all(mine.map(async (m, j) => (j === i ? null : newer(m ? await pack(m) : null, theirs[j]))));
   loadSave(s);
   live = true;
   G.onChange = () => saveSoon();

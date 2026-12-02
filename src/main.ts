@@ -8,8 +8,8 @@ import { initScreen } from './engine/gfx';
 import { initInput } from './engine/input';
 import { initPad, setPadAlways } from './engine/pad';
 import { fadeIn, fadeOut, uiOpts } from './engine/ui';
-import { G } from './game/state';
-import { adopt, leaveGame, resume, saveIsLive, saveOnExit, saveSoon } from './net/cloud';
+import { G, type Save } from './game/state';
+import { adopt, knownCloudSaves, leaveGame, resume, saveIsLive, saveOnExit, saveSoon } from './net/cloud';
 import { linkDesk } from './net/link';
 import { startUpdates } from './net/update';
 import { Overworld } from './scenes/overworld';
@@ -43,10 +43,10 @@ async function boot(): Promise<void> {
   startFullscreen(isInstalledApp(), isIos());
 
   // a cloud save, if a session is already open (never wait long for it)
-  let cloudSave = await Promise.race([resume(), new Promise<null>((r) => setTimeout(() => r(null), 3500))]);
+  let cloudSaves = await Promise.race([resume(), new Promise<(Save | null)[]>((r) => setTimeout(() => r([]), 3500))]);
   for (;;) {
-    const save = await titleScreen(cloudSave);
-    adopt(save);
+    const { save, slot } = await titleScreen(cloudSaves);
+    adopt(save, slot);
     const o = save.opts;
     uiOpts.textSpeed = o.text;
     setVolume(o.sound, o.music);
@@ -72,8 +72,8 @@ async function boot(): Promise<void> {
     await fadeIn(300);
     await quit;
     pop(ow);
-    // the save just written on this device is the newest one now (the title shows it as Continue)
-    cloudSave = null;
+    // the cloud's slots as they stand now (the one just played was sent on the way out)
+    cloudSaves = await knownCloudSaves();
   }
 }
 

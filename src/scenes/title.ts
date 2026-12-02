@@ -5,14 +5,15 @@ import { SPECIES } from '../data/species';
 import { music, sfx } from '../engine/audio';
 import { pop, push, type Layer } from '../engine/core';
 import { button, h, openPanel, promptText } from '../engine/dom';
-import { H, W, box, ctxOf, lit, makeCanvas, rect, text, tiny, type Ctx } from '../engine/gfx';
+import { H, W, box, ctxOf, ink, lit, makeCanvas, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { FULLSCREEN_TEXT, fullscreenChanged, fullscreenSupported, isFullscreen, toggleFullscreen } from '../engine/fullscreen';
-import { ask, choose, fadeIn, fadeOut, INTERRUPTED, say } from '../engine/ui';
+import { ask, choose, fadeIn, fadeOut, hint, INTERRUPTED, pickScreen, say } from '../engine/ui';
 import { newSave, type Save } from '../game/state';
 import { Api, setToken, type ApiError } from '../net/api';
-import { cloud, describeSave, readLocal, signIn, signOut, unpack } from '../net/cloud';
+import { SLOTS, cloud, describeSave, lastSlot, newer, readAllLocal, signIn, signOut, useAccount } from '../net/cloud';
 import { INSTALL_TEXT, installChanged, installOffer, promptInstall } from '../net/install';
 import { setTitleIdle } from '../net/update';
+import { getMap, hasMap } from '../world/maps';
 
 declare const __GAME_VERSION__: string;
 
@@ -116,8 +117,8 @@ class TitleBack implements Layer {
 
 // ------------------------------------------------------------------ account panel
 
-/** sign in or make an account; resolves with the cloud save if there is one, undefined if closed */
-export function accountPanel(): Promise<Save | null | undefined> {
+/** sign in or make an account; resolves with the cloud's save in each slot, undefined if closed */
+export function accountPanel(): Promise<(Save | null)[] | undefined> {
   return new Promise((res) => {
     const p = openPanel('Your account');
     let mode: 'in' | 'up' | 'forgot' | 'reset' = 'in';
@@ -127,7 +128,7 @@ export function accountPanel(): Promise<Save | null | undefined> {
     const code = h('input', { type: 'text', placeholder: '6-digit code from the email', inputmode: 'numeric', 'aria-label': 'Reset code' });
     const err = h('div', { class: 'nx-err' });
     const form = h('div');
-    const done = (v: Save | null | undefined): void => {
+    const done = (v: (Save | null)[] | undefined): void => {
       p.close();
       res(v);
     };
@@ -144,11 +145,7 @@ export function accountPanel(): Promise<Save | null | undefined> {
         if (mode === 'reset') {
           const r = await Api.reset(email.value.trim(), code.value.trim(), pass.value);
           setToken(r.token);
-          const me = await Api.me();
-          cloud.user = me.user;
-          cloud.rev = me.rev;
-          cloud.status = 'ok';
-          done(unpack(me.profile));
+          done(await useAccount(await Api.me()));
           return;
         }
         done(await signIn(email.value.trim(), pass.value, mode === 'up', name.value.trim() || undefined));
@@ -196,22 +193,95 @@ export function accountPanel(): Promise<Save | null | undefined> {
 
 // ------------------------------------------------------------------ the title flow
 
-/** shows the title until the player has a save to play; resolves with it */
-export async function titleScreen(cloudSave: Save | null): Promise<Save> {
+/** which copy of slot `i` to play: the newer of the cloud's and this device's, or the player's pick when both differ */
+async function pickCopy(fromCloud: Save | null, local: Save | null): Promise<Save> {
+  const best = newer(fromCloud, local)!;
+  if (fromCloud && local && Math.abs(fromCloud.updated - local.updated) > 60000 && fromCloud.playMs !== local.playMs) {
+    await say(`There are two saves. Cloud: ${describeSave(fromCloud)}. This device: ${describeSave(local)}.`);
+    const k = await choose(['Use the newer one', 'Use the cloud save', 'Use this device\'s save'], { x: 40, y: 60, cancel: 0 });
+    return k === 1 ? fromCloud : k === 2 ? local : best;
+  }
+  return best;
+}
+
+/** what the slot screens and the title menu say (font glyphs checked in tests/unit/pwa.test.ts) */
+export const SLOT_TEXT = {
+  load: 'Load',
+  loadTitle: 'LOAD A GAME',
+  newTitle: 'NEW GAME: PICK A SLOT',
+  empty: 'Empty',
+  loadHint: 'A: LOAD   B: BACK',
+  newHint: 'A: START HERE   B: BACK',
+};
+
+/**
+ * The five save slots: who, where, stamps, Nixies and time played. 'load' picks one with a save in it, 'new' any
+ * slot to start a new game in. Resolves 0 to 4, or -1 for B.
+ */
+async function slotScreen(mode: 'load' | 'new', saves: (Save | null)[], start: number): Promise<number> {
+  const where = saves.map((s) => (s && hasMap(s.map) ? getMap(s.map).name : ''));
+  let cur = start;
+  for (;;) {
+    const r = await pickScreen({
+      count: SLOTS,
+      start: cur,
+      onMove: (i) => (cur = i),
+      rect: (i) => [8, 19 + i * 26, 224, 24],
+      draw(c, sel) {
+        rect(c, 0, 0, W, H, '#3a6ea5');
+        for (let y = 0; y < H; y += 8) rect(c, 0, y, W, 1, '#2c5888');
+        rect(c, 0, 0, W, 14, '#283848');
+        lit(c, mode === 'load' ? SLOT_TEXT.loadTitle : SLOT_TEXT.newTitle, 6, 3);
+        for (let i = 0; i < SLOTS; i++) {
+          const y = 19 + i * 26;
+          const s = saves[i];
+          box(c, 8, y, 224, 24, i === sel ? 'warm' : 'plain');
+          if (i === sel) text(c, '▶', 13, y + 8, { color: '#e04848' });
+          ink(c, String(i + 1), 21, y + 7, { color: '#3868b0' });
+          if (!s) {
+            ink(c, SLOT_TEXT.empty, 34, y + 7, { color: '#a0a0a8', shadow: '#d8d8e0' });
+            continue;
+          }
+          const mins = Math.floor(s.playMs / 60000);
+          const st = Object.keys(s.flags).filter((k) => /^stamp\d$/.test(k)).length;
+          ink(c, s.name, 34, y + 3);
+          ink(c, where[i]!, 224, y + 3, { align: 'right', color: '#3868b0' });
+          tiny(c, `${st} STAMP${st === 1 ? '' : 'S'}   ${s.caught.length} NIXIES   ${Math.floor(mins / 60)}H ${String(mins % 60).padStart(2, '0')}M`, 34, y + 15, '#606878');
+        }
+        hint(c, mode === 'load' ? SLOT_TEXT.loadHint : SLOT_TEXT.newHint);
+      },
+    });
+    if (r < 0) return -1;
+    if (mode === 'load' && !saves[r]) {
+      sfx('nope');
+      cur = r;
+      continue;
+    }
+    return r;
+  }
+}
+
+/** shows the title until the player has a save to play; resolves with it and the slot (0 to 4) it is kept in */
+export async function titleScreen(cloudSaves: (Save | null)[]): Promise<{ save: Save; slot: number }> {
   const back = new TitleBack();
   push(back);
   music('title');
   await fadeIn(300);
-  let fromCloud = cloudSave;
+  let fromCloud = cloudSaves;
   /** where the cursor was when the menu was redrawn (the install option came or went, full screen changed) */
   let keep = 0;
   try {
     for (;;) {
-      const local = readLocal();
-      const best = fromCloud && local ? (fromCloud.updated >= local.updated ? fromCloud : local) : fromCloud ?? local;
+      const local = readAllLocal();
+      const best = local.map((l, i) => newer(fromCloud[i], l));
+      // Continue: the slot played last, or else the most recently saved one
+      const last = lastSlot();
+      let cont = best[last] ? last : -1;
+      if (cont < 0) for (let k = 0; k < SLOTS; k++) if (best[k] && (cont < 0 || best[k]!.updated > best[cont]!.updated)) cont = k;
       const items: { label: string; right?: string; disabled?: boolean }[] = [];
-      if (best) items.push({ label: 'Continue' });
+      if (cont >= 0) items.push({ label: 'Continue' });
       items.push({ label: 'New game' });
+      if (cont >= 0) items.push({ label: SLOT_TEXT.load });
       items.push({ label: cloud.user ? 'Sign out' : 'Sign in' });
       if (fullscreenSupported()) items.push({ label: FULLSCREEN_TEXT.label, right: isFullscreen() ? FULLSCREEN_TEXT.on : FULLSCREEN_TEXT.off });
       const offer = installOffer();
@@ -222,7 +292,8 @@ export async function titleScreen(cloudSave: Save | null): Promise<Save> {
       setTitleIdle(true);
       const i = await choose(items, {
         x: 70,
-        y: items.length > 4 ? 72 : 78,
+        // as low as it fits above the version line
+        y: Math.min(78, 152 - (items.length * 13 + 12)),
         w: 100,
         cancel: null,
         start: cur,
@@ -249,25 +320,28 @@ export async function titleScreen(cloudSave: Save | null): Promise<Save> {
         }
         continue;
       }
-      if (label === 'Continue' && best) {
-        let pick = best;
-        if (fromCloud && local && Math.abs(fromCloud.updated - local.updated) > 60000 && (fromCloud.playMs !== local.playMs)) {
-          await say(`There are two saves. Cloud: ${describeSave(fromCloud)}. This device: ${describeSave(local)}.`);
-          const k = await choose(['Use the newer one', 'Use the cloud save', 'Use this device\'s save'], { x: 40, y: 60, cancel: 0 });
-          pick = k === 1 ? fromCloud : k === 2 ? local : best;
-        }
-        return pick;
+      if (label === 'Continue' && cont >= 0) return { save: await pickCopy(fromCloud[cont] ?? null, local[cont] ?? null), slot: cont };
+      if (label === SLOT_TEXT.load) {
+        keep = i;
+        const k = await slotScreen('load', best, cont);
+        if (k < 0) continue;
+        return { save: await pickCopy(fromCloud[k] ?? null, local[k] ?? null), slot: k };
       }
       if (label === 'New game') {
-        if (best && !(await ask(`Start over? This replaces your save (${describeSave(best)}).`, {}, false))) continue;
+        keep = i;
+        const empty = best.findIndex((s) => !s);
+        const k = await slotScreen('new', best, empty >= 0 ? empty : 0);
+        if (k < 0) continue;
+        const there = best[k];
+        if (there && !(await ask(`Start over in slot ${k + 1}? This replaces ${describeSave(there)}.`, {}, false))) continue;
         const s = await newGame();
-        if (s) return s;
+        if (s) return { save: s, slot: k };
         continue;
       }
       if (label === 'Sign out') {
-        if (await ask('Sign out? Your save stays on this device.')) {
+        if (await ask('Sign out? Your saves stay on this device.')) {
           await signOut();
-          fromCloud = null;
+          fromCloud = Array<null>(SLOTS).fill(null);
         }
         continue;
       }
@@ -275,7 +349,14 @@ export async function titleScreen(cloudSave: Save | null): Promise<Save> {
       if (r !== undefined) {
         fromCloud = r;
         sfx('save');
-        await say(r ? `Signed in. Found a cloud save: ${describeSave(r)}.` : 'Signed in. Your save will be kept in the cloud from now on.');
+        const found = r.filter((s): s is Save => !!s);
+        await say(
+          found.length === 1
+            ? `Signed in. Found a cloud save: ${describeSave(found[0]!)}.`
+            : found.length
+              ? `Signed in. Found ${found.length} cloud saves. Load shows them all.`
+              : 'Signed in. Your saves will be kept in the cloud from now on.',
+        );
       }
     }
   } finally {

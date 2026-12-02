@@ -37,6 +37,9 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
   who peaked in high school, and the **World Tamer League**.
 - **Accounts** are optional: the game plays offline and saves on the device. Sign in (the same account as the other
   games on the site) to keep the save in the cloud and to trade and battle with friends.
+- **Five save slots.** New game asks which slot to start in (the first empty one is picked for you), **Load** on the
+  title screen lists all five (who, where, stamps, Nixies, time played), and **Continue** picks up the one played
+  last. Signed in, all five travel to the cloud together. **Quit** in the pause menu saves and goes back to the title.
 - **Install it** on a phone, tablet or computer: **Install app** on the title menu (or in Options) when the browser
   offers it (Chrome, Edge, Android). On iPhone and iPad it explains Share > Add to Home Screen; that copy keeps its own
   save, so sign in first. Installed, it opens with no browser bars, starts with no connection after the first visit,

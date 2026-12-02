@@ -22,7 +22,8 @@ export function serverBase(): Promise<string> {
   return serverPromise;
 }
 
-const slot = new URLSearchParams(location.search).get('slot');
+// a second account in the same browser for testing (?slot=2); none where there is no page (unit tests)
+const slot = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('slot');
 const TOKEN_KEY = slot ? `shoallhell.token.slot${slot}` : 'shoallhell.token';
 
 export function getToken(): string | null {
@@ -90,16 +91,34 @@ export interface FriendsView {
   outgoing: Friend[];
 }
 
-/** what goes to the cloud: the whole save as text, with a few plain numbers to compare by */
+/**
+ * What goes to the cloud for one save: the whole save, gzipped and base64ed (`z`, as Scaredy Loafs sends its saves; a
+ * full save shrinks about five times), or as plain text (`json`: saves from before, and browsers that cannot gzip),
+ * with a few plain numbers to compare by.
+ */
 export interface CloudSave {
   v: 1;
-  json: string;
+  json?: string;
+  z?: string;
   updated: number;
   playMs: number;
   stamps: number;
   caught: number;
   name: string;
 }
+
+/**
+ * What the account keeps for Nixies: since there are five save slots, all of them in one bundle (v 2). Before that it
+ * was a single CloudSave (v 1), which is read as slot 1. A v 2 bundle has no top-level `json`, so a copy of the game
+ * from before the slots sees no cloud save rather than the wrong one.
+ */
+export interface CloudSlots {
+  v: 2;
+  slots: (CloudSave | null)[];
+  /** the slot last played */
+  current: number;
+}
+export type CloudProfile = CloudSave | CloudSlots;
 
 export const Api = {
   signup: (email: string, password: string, name?: string) => api<{ token: string; user: User }>('/signup', { email, password, name }),
@@ -111,6 +130,6 @@ export const Api = {
   addFriend: (code: string) => api<{ ok: boolean; friends: boolean; view: FriendsView }>('/friends/add', { code }),
   acceptFriend: (id: string) => api<{ ok: boolean; view: FriendsView }>('/friends/accept', { id }),
   removeFriend: (id: string) => api<{ ok: boolean; view: FriendsView }>('/friends/remove', { id }),
-  me: () => api<{ user: User; profile: CloudSave | null; rev: number; savedAt?: number }>('/nx/me'),
-  save: (profile: CloudSave, rev: number, keepalive = false) => api<{ rev: number; savedAt?: number }>('/nx/profile', { profile, rev }, 'PUT', { keepalive }),
+  me: () => api<{ user: User; profile: CloudProfile | null; rev: number; savedAt?: number }>('/nx/me'),
+  save: (profile: CloudProfile, rev: number, keepalive = false) => api<{ rev: number; savedAt?: number }>('/nx/profile', { profile, rev }, 'PUT', { keepalive }),
 };

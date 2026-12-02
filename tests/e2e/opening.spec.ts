@@ -176,3 +176,57 @@ test('Quit in the pause menu saves, goes back to the title, and Continue picks u
   expect({ map: after.map, x: after.x, y: after.y }).toEqual({ map: before.map, x: before.x, y: before.y });
   expect(errors).toEqual([]);
 });
+
+test('five save slots: a new game goes in the first empty slot, Load picks any, Continue the one played last', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  // a save from before there were slots: it is slot 1
+  const old = JSON.stringify({ v: 1, name: 'Keeper', party: [], pen: [], map: 'home1f', x: 4, y: 4, dir: 0, flags: { starter: 1 }, bag: {}, seen: [], caught: [1, 2, 3], stats: {}, playMs: 3_600_000, updated: 1, started: 1 });
+  await page.addInitScript((raw) => {
+    if (!sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('nixies.save.v1', raw);
+    }
+  }, old);
+  type Bot = { top(): { kind: string; labels?: string[] }; menu(l: string): Promise<boolean>; auto(on: boolean): void; waitIdle(): Promise<boolean>; G: { save: { name: string } } };
+  const bot = <T,>(fn: (b: Bot) => T | Promise<T>): Promise<T> => page.evaluate(`(${fn.toString()})(window.__nx)`) as Promise<T>;
+  const labels = (): Promise<string[]> => bot((b) => b.top().labels ?? []).catch(() => []);
+  const key = async (k: string): Promise<void> => {
+    await page.keyboard.press(k);
+    await page.waitForTimeout(200);
+  };
+  await page.goto('./');
+  await page.waitForSelector('#screen');
+  await page.waitForTimeout(2000);
+  // title: Continue, New game, Load, Sign in, ...: New game, then slot 2 (the first empty one) is where the cursor is
+  await key('ArrowDown');
+  await key('z');
+  await page.waitForTimeout(400);
+  await key('z');
+  await page.locator('.nx-panel input').fill('Two');
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 60 && !(await page.evaluate(() => !!window.__nx)); i++) await key('z');
+  await page.waitForFunction(() => !!window.__nx, undefined, { timeout: 20_000 });
+  await bot((b) => b.waitIdle());
+  await bot((b) => b.auto(false));
+  expect(await bot((b) => b.G.save.name)).toBe('Two');
+  // quit: slot 2 is written, slot 1 is untouched, and slot 2 is the one to continue
+  await key('m');
+  expect(await bot((b) => b.menu('Quit'))).toBe(true);
+  expect(await bot((b) => b.menu('Yes'))).toBe(true);
+  await expect.poll(labels, { timeout: 15_000 }).toContain('Load');
+  expect(await page.evaluate(() => localStorage.getItem('nixies.save.v1'))).toBe(old);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nixies.save.v1.slot2') ?? 'null')?.name)).toBe('Two');
+  expect(await page.evaluate(() => localStorage.getItem('nixies.save.last'))).toBe('1');
+  // Load: the cursor starts on slot 2; up to slot 1 and load Keeper
+  await page.evaluate(() => ((window as unknown as { __old: unknown }).__old = window.__nx));
+  const items = await labels();
+  for (let i = 0; i < items.indexOf('Load'); i++) await key('ArrowDown');
+  await key('z');
+  await page.waitForTimeout(400);
+  await key('ArrowUp');
+  await key('z');
+  await page.waitForFunction(() => window.__nx !== (window as unknown as { __old: unknown }).__old, undefined, { timeout: 15_000 });
+  expect(await bot((b) => b.G.save.name)).toBe('Keeper');
+  expect(errors).toEqual([]);
+});
