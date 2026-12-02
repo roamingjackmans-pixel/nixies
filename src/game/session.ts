@@ -9,7 +9,7 @@ export interface Session {
   state: BattleState;
   /** events from setting the battle up (first draw, entry effects) */
   opening: Ev[];
-  /** what the other side has announced it will do this turn, if it tells (computer opponents do) */
+  /** what the other side has announced it will do this turn, if it tells (only in FlashGames runs; see soloSession) */
   intent(): Action | null;
   /** play my action; resolves with the turn's events once the other side has chosen too */
   submit(a: Action): Promise<Ev[]>;
@@ -20,7 +20,12 @@ export interface Session {
   close?(): void;
 }
 
-export function soloSession(kind: BattleKind, seed: number, mine: SideInit, foe: SideInit): Session {
+/**
+ * A battle against the computer. It picks its move before you pick yours (it never sees your choice), and keeps it to
+ * itself: `tell` shows it on the screen ("NEXT ▶"), which only FlashGames runs do (their No Peeking modifier turns it
+ * off again). The owner's call for the game itself: nobody shows their next move.
+ */
+export function soloSession(kind: BattleKind, seed: number, mine: SideInit, foe: SideInit, tell = false): Session {
   const { state, events } = createBattle(kind, seed, mine, foe);
   let planned: Action | null = null;
   const plan = (): void => {
@@ -31,7 +36,7 @@ export function soloSession(kind: BattleKind, seed: number, mine: SideInit, foe:
     me: 0,
     state,
     opening: events,
-    intent: () => planned,
+    intent: () => (tell ? planned : null),
     submit(a) {
       if (!legal(state, 0, a)) return Promise.resolve([]);
       state.sides[0].choice = a;

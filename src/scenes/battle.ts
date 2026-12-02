@@ -833,7 +833,7 @@ class BattleView implements Layer {
     }
     this.drawInfo(c, this.foe, 2, 2);
     this.drawInfo(c, this.me, 126, 58);
-    // what the computer is about to do
+    // what the computer is about to do (FlashGames runs only: soloSession's `tell`)
     const intent = this.mode === 'pick' ? this.s.intent() : null;
     if (intent && !this.hidden[this.foe]) {
       let str = '';

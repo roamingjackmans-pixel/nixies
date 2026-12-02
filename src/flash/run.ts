@@ -164,8 +164,8 @@ export async function runFlash(): Promise<void> {
     card = { title: `TAMER ${n}`, sub: `${title}  (level ${lv})` };
     await wait(n === 1 ? 300 : 900);
     if (over) break;
-    const session = soloSession('trainer', (fr.seed ^ (n * 7919)) | 0, { name: 'You', team: mine, handSize: has('bighand') ? 6 : has('tinyhand') ? 2 : 4, enter: enterMine }, { name: title, team: theirs, handSize: 4, ai, enter: enterAll });
-    if (has('blind')) session.intent = () => null;
+    // FlashGames runs still show the other tamer's next move, unless it is a No Peeking day
+    const session = soloSession('trainer', (fr.seed ^ (n * 7919)) | 0, { name: 'You', team: mine, handSize: has('bighand') ? 6 : has('tinyhand') ? 2 : 4, enter: enterMine }, { name: title, team: theirs, handSize: 4, ai, enter: enterAll }, !has('blind'));
     const end = await battleScene({
       session, kind: 'trainer', backdrop: BACKS[(n - 1) % BACKS.length]!, tune: n % 3 === 0 ? 'tamer' : 'battle', foeTitle: title, foeLook: 'kid', intro: `${title} wants to battle!`, canCatch: false, canRun: false, canItems: false,
       onEvent: (e) => {

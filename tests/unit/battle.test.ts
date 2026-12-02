@@ -147,3 +147,23 @@ describe('whole battles', () => {
     expect(JSON.stringify(a.state.sides.map((s) => s.team.map((t) => t.hp)))).toBe(JSON.stringify(b.state.sides.map((s) => s.team.map((t) => t.hp))));
   });
 });
+
+describe('the computer keeps its next move to itself', () => {
+  it('a battle in the game shows no next move; a FlashGames-style one does; the computer plays the same either way', async () => {
+    const { soloSession } = await import('../../src/game/session');
+    const team = (): BattlerInit[] => [1, 4, 7, 10].map((sp) => toBattler(makeNixie(sp, 20, new Rng(sp))));
+    const hidden = soloSession('trainer', 21, { name: 'A', team: team() }, { name: 'B', team: team(), ai: 'smart' });
+    const told = soloSession('trainer', 21, { name: 'A', team: team() }, { name: 'B', team: team(), ai: 'smart' }, true);
+    expect(hidden.intent()).toBeNull();
+    const planned = told.intent();
+    expect(planned).not.toBeNull();
+    // the same opening move from both sides: hiding it changes nothing about what the computer does
+    const mine = { t: 'cards' as const, idx: [0] };
+    await hidden.submit(mine);
+    await told.submit(mine);
+    const hp = (s: typeof hidden): number[][] => s.state.sides.map((side) => side.team.map((b) => b.hp));
+    expect(hp(hidden)).toEqual(hp(told));
+    expect(hp(hidden).flat().some((h, i) => h !== hp(soloSession('trainer', 21, { name: 'A', team: team() }, { name: 'B', team: team(), ai: 'smart' })).flat()[i])).toBe(true);
+    expect(hidden.intent()).toBeNull();
+  });
+});
