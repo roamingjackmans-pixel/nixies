@@ -14,6 +14,8 @@ export interface Layer {
 }
 
 export const layers: Layer[] = [];
+/** always updated and drawn on top of every layer; they never get input (fades, toasts) */
+export const overlays: Layer[] = [];
 
 export function push<T extends Layer>(l: T): T {
   layers.push(l);
@@ -102,6 +104,8 @@ function logic(dt: number): void {
     muteInput(l !== top);
     l.update?.(dt, l === top);
   }
+  muteInput(true);
+  for (const o of overlays.slice()) o.update?.(dt, false);
   muteInput(false);
 }
 
@@ -109,6 +113,7 @@ function render(): void {
   let from = layers.length - 1;
   while (from > 0 && !layers[from]!.opaque) from--;
   for (let i = Math.max(0, from); i < layers.length; i++) layers[i]!.draw(ctx);
+  for (const o of overlays) o.draw(ctx);
   frame++;
 }
 

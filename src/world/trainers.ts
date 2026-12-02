@@ -1,0 +1,453 @@
+// Every tamer you can battle. Route tamers are made from a zone's settings (levels, playstyle, team size) and a
+// class with its own look, names and one-liners; the Master Tamers, your rival, Synergy's management and the World
+// Tamer League are written out by hand.
+import { SPECIES, movesAt, sid, species } from '../data/species';
+import type { AiLevel } from '../game/battle';
+import { Rng, hash } from '../game/rng';
+import type { Species, StyleId } from '../game/types';
+
+export interface TeamSlot {
+  sp: number;
+  lv: number;
+  moves?: string[];
+}
+
+export interface TrainerDef {
+  id: string;
+  name: string;
+  cls: string;
+  look: string;
+  team: TeamSlot[];
+  intro: string;
+  outro: string;
+  /** said if you talk to them again */
+  after: string;
+  money: number;
+  ai: AiLevel;
+  hand: number;
+  boss?: boolean;
+  /** individual and effort values of their Nixies */
+  iv: number;
+  ev: number;
+  tune?: 'battle' | 'tamer' | 'synergy' | 'league';
+}
+
+interface ClassDef {
+  cls: string;
+  look: string;
+  names: string[];
+  pay: number;
+  /** [intro, outro, after] */
+  lines: [string, string, string][];
+}
+
+const CLASSES: Record<string, ClassDef> = {
+  kid: {
+    cls: 'Unsupervised Child', look: 'kid', pay: 12, names: ['Tyler', 'Braxton', 'Kayden', 'Milo', 'Jaxon', 'Hunter', 'Cody', 'Liam'],
+    lines: [
+      ['My mom said I can stay out until the streetlights come on!', 'I\'m telling my mom.', 'The streetlights are a suggestion.'],
+      ['I have a Nixie and no bedtime!', 'I have a bedtime now. I can feel it.', 'Do you have any snacks? For me, not the Nixies.'],
+      ['You look old! Are you thirty?', 'Old people are strong...', 'My dad says his back hurts too.'],
+      ['I ate a whole bag of sugar. FIGHT ME.', 'I need to lie down in the grass.', 'Everything is spinning. It is great.'],
+    ],
+  },
+  girl: {
+    cls: 'Unsupervised Child', look: 'girl', pay: 12, names: ['Mckenzie', 'Harper', 'Avery', 'Paisley', 'Zoe', 'Luna', 'Piper'],
+    lines: [
+      ['I named all of mine after my teachers. The mean ones.', 'Mrs. Halloway never loses in real life.', 'She gives homework on weekends.'],
+      ['I\'m running away from home! Until dinner.', 'Fine. I\'m going home early.', 'It\'s taco night anyway.'],
+      ['My Nixies and I have a secret handshake!', 'We need a new handshake.', 'It has eleven steps. You wouldn\'t get it.'],
+    ],
+  },
+  jogger: {
+    cls: 'Jogger', look: 'jogger', pay: 24, names: ['Brad', 'Stacy', 'Dev', 'Kira', 'Marcus', 'Jen', 'Paolo'],
+    lines: [
+      ['I\'ve done six miles today. Ask me about my splits!', 'I\'m going to walk it off. For six more miles.', 'Nobody ever asks about my splits.'],
+      ['Can\'t stop. Heart rate. Battle while jogging in place!', 'My watch says that counted as cardio.', 'I closed all my rings. Emotionally, too.'],
+      ['I run so I can eat what I want. I want to win.', 'I\'m going to eat a whole pizza about this.', 'It\'s called a recovery pizza.'],
+    ],
+  },
+  gymbro: {
+    cls: 'Gym Bro', look: 'gymbro', pay: 28, names: ['Chad', 'Brock', 'Tanner', 'Deshawn', 'Kyle', 'Vince', 'Rocco'],
+    lines: [
+      ['Do you even lift, bro? My Nixies lift.', 'That was my warm-up set.', 'I skipped leg day. So did they. It shows.'],
+      ['We\'re on a bulk! All of us! FOREVER!', 'Time to cut, I guess.', 'Chicken and rice. Every meal. I\'m so tired.'],
+      ['Spot me, then battle me!', 'You did not spot me.', 'Form is everything. I have none.'],
+    ],
+  },
+  barista: {
+    cls: 'Barista', look: 'barista', pay: 26, names: ['Juniper', 'Sage', 'Wren', 'Atlas', 'Indigo', 'Fern', 'Ezra'],
+    lines: [
+      ['I have a master\'s degree. Battle me before my break ends.', 'That\'ll be seven dollars for nothing.', 'I spelled your name wrong on purpose.'],
+      ['One battle, extra hot, no room for mercy.', 'I\'ll remake that. I won\'t, actually.', 'We\'re out of oat milk. We\'re always out of oat milk.'],
+      ['My band is playing Thursday. Also, fight me.', 'Come to the show anyway?', 'We\'re called Wet Receipt.'],
+    ],
+  },
+  winemom: {
+    cls: 'Wine Mom', look: 'winemom', pay: 40, names: ['Linda', 'Deb', 'Cheryl', 'Pam', 'Trish', 'Karen', 'Susan'],
+    lines: [
+      ['It\'s five o\'clock somewhere and I am already there.', 'I need a refill and a nap.', 'Book club doesn\'t read the book. That\'s not what it\'s for.'],
+      ['The kids are at their father\'s. Mommy has Nixies now.', 'Don\'t tell the group chat.', 'Live, laugh, lose, apparently.'],
+      ['I have a sign in my kitchen about this exact situation.', 'The sign lied.', 'It says "It\'s wine o\'clock." It is never wrong about that.'],
+    ],
+  },
+  retiree: {
+    cls: 'Retiree', look: 'retiree', pay: 36, names: ['Walter', 'Agnes', 'Herb', 'Dolores', 'Stan', 'Mabel', 'Gus'],
+    lines: [
+      ['I\'ve been battling since before you were a tax deduction.', 'In my day we lost with dignity. Like this.', 'I get the senior discount at the Care Club. Dale hates it.'],
+      ['Sit down. This will take a while. So will the story after.', 'Now, about my hip...', 'Did I tell you about the war? There wasn\'t one. I just like the phrase.'],
+      ['I walk this route every morning to feel something.', 'I felt that.', 'Tomorrow I\'ll walk it angrier.'],
+    ],
+  },
+  hiker: {
+    cls: 'Hiker Dad', look: 'hiker', pay: 30, names: ['Doug', 'Greg', 'Randy', 'Phil', 'Ted', 'Carl', 'Wayne'],
+    lines: [
+      ['We\'re not lost. I know exactly where we\'re not.', 'I should have asked for directions.', 'I\'ve got a map. It\'s of a different mountain.'],
+      ['Hi Hungry, I\'m Dad. Now battle!', 'I walked right into that one.', 'I\'ve got forty more of those.'],
+      ['These boots cost four hundred dollars. Respect them.', 'The boots are fine. I am not.', 'They\'re waterproof. I checked in a puddle. Twice.'],
+    ],
+  },
+  goth: {
+    cls: 'Goth', look: 'goth', pay: 28, names: ['Raven', 'Onyx', 'Lilith', 'Draven', 'Morticia', 'Ash', 'Nyx'],
+    lines: [
+      ['Nothing matters. Especially you. Battle me.', 'Defeat is the only honest thing.', 'It\'s not a phase. It\'s been a phase for twenty years.'],
+      ['My Nixies and I only come out at dusk. And for sales.', 'How perfectly bleak.', 'The sun is a hate crime.'],
+      ['I write poems about losing. Give me material.', 'This one will rhyme.', '"Ode to a Stranger Who Ruined My Afternoon."'],
+    ],
+  },
+  influencer: {
+    cls: 'Influencer', look: 'influencer', pay: 44, names: ['Brylee', 'Kaylynn', 'Jaxx', 'Madysen', 'Coco', 'Zayden', 'Lexi'],
+    lines: [
+      ['Hey guys! Today we\'re destroying a random stranger!', 'Okay, don\'t post that. DON\'T post that.', 'Like and subscribe. Please. My rent is due.'],
+      ['This battle is sponsored by a mattress.', 'The mattress people are going to be so mad.', 'Use my code for ten percent off sleep.'],
+      ['Smile! You\'re in my story now.', 'Deleting. Deleting. Deleting.', 'I have nine thousand followers. Eight thousand are my mom.'],
+    ],
+  },
+  angler: {
+    cls: 'Angler', look: 'angler', pay: 30, names: ['Earl', 'Bud', 'Hank', 'Otis', 'Merle', 'Cletus', 'Roy'],
+    lines: [
+      ['I\'m not here for the fish. I\'m here to avoid my family.', 'Guess I\'ll go home. No. No, I won\'t.', 'The fish don\'t ask me what my plans are.'],
+      ['Caught one THIS big once. Nobody saw. Battle me.', 'Nobody saw that either, right?', 'It gets bigger every year. So do I.'],
+      ['Shh. You\'ll scare the— oh, forget it.', 'You scared the Nixies too.', 'I\'ve been out here since Tuesday.'],
+    ],
+  },
+  intern: {
+    cls: 'Synergy Intern', look: 'intern', pay: 20, names: ['Todd', 'Becca', 'Preston', 'Ashlee', 'Dylan', 'Morgan', 'Blake'],
+    lines: [
+      ['I\'m not paid for this! I\'m not paid for anything!', 'Please don\'t tell my supervisor. He\'s also unpaid.', 'It\'s for the exposure. I\'m very exposed.'],
+      ['Welcome to the Synergy family! You can\'t leave!', 'I\'m putting this on my resume as "conflict resolution."', 'They told me there\'d be pizza.'],
+      ['Have you heard about our ground-floor opportunity?', 'The ground floor is where I live now.', 'I owe them four thousand dollars for the starter kit.'],
+    ],
+  },
+  manager: {
+    cls: 'Middle Manager', look: 'manager', pay: 48, names: ['Gary', 'Denise', 'Rick', 'Sharon', 'Dave', 'Lorraine', 'Neil'],
+    lines: [
+      ['Let\'s circle back to me taking your Nixies.', 'Let\'s take this offline.', 'I\'ll put a pin in my defeat.'],
+      ['Per my last email: surrender.', 'I\'m going to need you to not tell corporate.', 'This could have been a meeting.'],
+      ['I have a quota of crushed dreams to hit by Q4.', 'We\'ll call this a learning.', 'I haven\'t seen my family since the reorg.'],
+      ['Do you have a minute to talk about leveraging your Nixies?', 'I\'m being told this is a growth opportunity.', 'My title is four words long and means nothing.'],
+    ],
+  },
+  nerd: {
+    cls: 'Spreadsheet Guy', look: 'nerd', pay: 32, names: ['Eugene', 'Milton', 'Dwight', 'Lester', 'Norman', 'Irving'],
+    lines: [
+      ['I calculated my win chance at 94.6 percent.', 'There was a rounding error. A large one.', 'I\'m adding a tab called "Why."'],
+      ['Actually, Defense is a flat reduction capped at eighty percent.', 'Actually, that hurt.', 'I have the formulas memorized. It has not helped my social life.'],
+      ['My Nixies have perfect individual values. I checked 600 of them.', 'Perfect on paper. On paper.', 'I released the other 596. They send postcards.'],
+    ],
+  },
+  biker: {
+    cls: 'Biker', look: 'biker', pay: 34, names: ['Tiny', 'Snake', 'Knuckles', 'Mad Dog', 'Sweet Pea', 'Crusher'],
+    lines: [
+      ['This is our stretch of road. The toll is a beating.', 'Keep the change.', 'It\'s a scooter club, technically.'],
+      ['You lookin\' at my Nixie? Good. She\'s beautiful.', 'Don\'t tell the guys I cried.', 'I knit her a little helmet.'],
+      ['I\'ve done time. In a timeshare. It was hell.', 'I\'ve seen worse. In Orlando.', 'Never sign anything at a free breakfast.'],
+    ],
+  },
+  skier: {
+    cls: 'Ski Instructor', look: 'skier', pay: 38, names: ['Sven', 'Anja', 'Bjorn', 'Heidi', 'Lars', 'Greta'],
+    lines: [
+      ['Pizza to stop, french fry to go, Nixie to WIN!', 'I have pizza\'d when I should have french fried.', 'Lessons are two hundred an hour. Losing is free.'],
+      ['The lodge is closed. The bar is open. Battle me first.', 'I need a hot chocolate with something in it.', 'It\'s called an "apres." It means "instead of."'],
+    ],
+  },
+  miner: {
+    cls: 'Miner', look: 'miner', pay: 34, names: ['Dusty', 'Clem', 'Jeb', 'Zeke', 'Amos', 'Rusty'],
+    lines: [
+      ['Forty years down here and all I found was this attitude.', 'Should have stayed in the hole.', 'There\'s gold in these hills. Not here. Other hills.'],
+      ['Watch the canary. If it stops singing, we battle.', 'The canary is fine. I am not.', 'His name is Kevin.'],
+      ['I ain\'t seen daylight since the Clinton administration.', 'Is it still nice up there?', 'Who\'s president now? Don\'t tell me. Don\'t.'],
+    ],
+  },
+  ranger: {
+    cls: 'Park Ranger', look: 'ranger', pay: 34, names: ['Dana', 'Reyes', 'Brooks', 'Sierra', 'Forrest', 'Skye'],
+    lines: [
+      ['Do you have a permit for that face? Battle me.', 'I\'m going to let you off with a warning.', 'Please don\'t feed the tourists.'],
+      ['Leave only footprints. Take only this loss.', 'You may also take the win. I guess.', 'A bear stole my truck once. He drove it well.'],
+    ],
+  },
+  punk: {
+    cls: 'Aging Punk', look: 'punk', pay: 30, names: ['Spike', 'Rat', 'Vex', 'Scab', 'Jinx', 'Moth'],
+    lines: [
+      ['Down with the system! After my shift at the bank.', 'The system wins again.', 'I have a 401k. Don\'t tell the band.'],
+      ['My knees hurt but my spirit is LOUD.', 'Ow. My spirit.', 'The mosh pit has a waiver now.'],
+    ],
+  },
+  swimmer: {
+    cls: 'Swimmer', look: 'swimmer', pay: 28, names: ['Marina', 'Finn', 'Coral', 'Wade', 'Brooke', 'Dylan'],
+    lines: [
+      ['The water\'s warm. Don\'t ask why.', 'I\'m going back under.', 'I wasn\'t kidding. Don\'t ask why.'],
+      ['I haven\'t touched land in three days!', 'Maybe I should. Touch land.', 'My fingers look like raisins. My soul, too.'],
+    ],
+  },
+  chef: {
+    cls: 'Line Cook', look: 'chef', pay: 34, names: ['Tony', 'Marco', 'Luis', 'Bao', 'Remy', 'Sal'],
+    lines: [
+      ['BEHIND! CORNER! BATTLE!', 'Eighty-six me.', 'I\'ve been awake since the dinner rush. Of last week.'],
+      ['I can make anything delicious. Except my life choices.', 'Needs salt.', 'The secret ingredient is resentment.'],
+    ],
+  },
+  monk: {
+    cls: 'Wellness Coach', look: 'monk', pay: 36, names: ['Bodhi', 'River', 'Zen', 'Lotus', 'Sol', 'Om'],
+    lines: [
+      ['I am at peace. I will now end yours.', 'I release this loss into the universe. With difficulty.', 'Breathe in. Hold it. Hold it. You may never stop holding it.'],
+      ['Your aura is beige. Let me fix that.', 'My aura is "embarrassed" now.', 'I charge by the chakra.'],
+      ['Have you tried just not being stressed?', 'I am stressed.', 'Namaste away from me for a minute.'],
+    ],
+  },
+  witch: {
+    cls: 'Crystal Lady', look: 'witch', pay: 36, names: ['Moonbeam', 'Celeste', 'Willow', 'Astra', 'Selene', 'Opal'],
+    lines: [
+      ['Mercury is in retrograde, so this is your fault.', 'It\'s the retrograde. It\'s always the retrograde.', 'What\'s your sign? Never mind. I can tell. Ugh.'],
+      ['I charged these Nixies under a full moon.', 'Must have been a waning moon. Classic me.', 'This crystal cures anxiety. It gave me anxiety to buy it.'],
+    ],
+  },
+};
+
+const ZONE_CLASSES: Record<number, string[]> = {
+  1: ['kid', 'girl', 'jogger', 'retiree'],
+  2: ['gymbro', 'jogger', 'hiker', 'kid', 'ranger'],
+  3: ['angler', 'swimmer', 'winemom', 'barista', 'influencer'],
+  4: ['biker', 'miner', 'hiker', 'punk', 'retiree'],
+  5: ['monk', 'witch', 'barista', 'winemom', 'goth'],
+  6: ['nerd', 'influencer', 'chef', 'punk', 'jogger'],
+  7: ['miner', 'biker', 'gymbro', 'goth', 'chef'],
+  8: ['skier', 'witch', 'goth', 'retiree', 'nerd'],
+  9: ['ranger', 'nerd', 'gymbro', 'witch', 'biker', 'hiker'],
+  10: ['intern', 'manager'],
+};
+
+export interface ZoneConf {
+  /** the playstyle most tamers here use */
+  style: StyleId;
+  lo: number;
+  hi: number;
+  /** team size range */
+  min: number;
+  max: number;
+  ai: AiLevel;
+  hand: number;
+  iv: number;
+  ev: number;
+}
+
+export const ZONES: Record<number, ZoneConf> = {
+  1: { style: 'bulwark', lo: 4, hi: 8, min: 1, max: 2, ai: 'basic', hand: 3, iv: 6, ev: 0 },
+  2: { style: 'flurry', lo: 10, hi: 15, min: 2, max: 3, ai: 'basic', hand: 3, iv: 10, ev: 0 },
+  3: { style: 'venom', lo: 16, hi: 22, min: 2, max: 3, ai: 'basic', hand: 4, iv: 12, ev: 20 },
+  4: { style: 'spiker', lo: 23, hi: 29, min: 2, max: 4, ai: 'smart', hand: 4, iv: 15, ev: 40 },
+  5: { style: 'nurturer', lo: 29, hi: 35, min: 3, max: 4, ai: 'smart', hand: 4, iv: 18, ev: 60 },
+  6: { style: 'saboteur', lo: 35, hi: 41, min: 3, max: 4, ai: 'smart', hand: 4, iv: 20, ev: 80 },
+  7: { style: 'berserker', lo: 41, hi: 47, min: 3, max: 4, ai: 'smart', hand: 4, iv: 22, ev: 100 },
+  8: { style: 'mystic', lo: 46, hi: 52, min: 3, max: 4, ai: 'ace', hand: 4, iv: 24, ev: 120 },
+  9: { style: 'slugger', lo: 52, hi: 58, min: 4, max: 4, ai: 'ace', hand: 4, iv: 26, ev: 160 },
+  // Synergy Solutions staff: Saboteurs and Tricksters, levels set per map
+  10: { style: 'saboteur', lo: 12, hi: 16, min: 2, max: 3, ai: 'basic', hand: 3, iv: 10, ev: 0 },
+};
+
+/** the form of a family line a tamer would have at a level */
+export function formAt(base: Species, lv: number): Species {
+  let s = base;
+  for (;;) {
+    const e = s.evo;
+    if (!e) return s;
+    const need = e.how === 'level' || e.how === 'night' ? e.lv ?? 99 : s.stages === 2 ? 26 : s.stage === 1 ? 22 : 40;
+    if (lv < need) return s;
+    s = species(e.to);
+  }
+}
+
+const firstForms = SPECIES.filter((s) => s.stage === 1 && !s.legendary);
+const STARTERS = new Set([1, 4, 7]);
+
+function pickTeam(rng: Rng, style: StyleId, lo: number, hi: number, n: number, offStyle = 0.2): TeamSlot[] {
+  const own = firstForms.filter((s) => s.style === style && !STARTERS.has(s.id));
+  const other = firstForms.filter((s) => s.style !== style && !STARTERS.has(s.id));
+  const team: TeamSlot[] = [];
+  const used = new Set<number>();
+  for (let i = 0; i < n; i++) {
+    const pool = rng.chance(offStyle) ? other : own;
+    let base = rng.pick(pool);
+    for (let t = 0; t < 6 && used.has(base.id); t++) base = rng.pick(pool);
+    used.add(base.id);
+    const lv = rng.range(lo, hi);
+    team.push({ sp: formAt(base, lv).id, lv });
+  }
+  return team.sort((a, b) => a.lv - b.lv);
+}
+
+const made = new Map<string, TrainerDef>();
+
+/** a route tamer: `id` looks like "r1_3" and always gives the same person */
+function routeTrainer(id: string, zone: number, levels?: [number, number], idx = 0): TrainerDef {
+  const z = ZONES[zone] ?? ZONES[1]!;
+  const rng = new Rng(hash(id) ^ 0x7a3e);
+  const classes = ZONE_CLASSES[zone] ?? ZONE_CLASSES[1]!;
+  const c = CLASSES[classes[(idx + rng.int(classes.length)) % classes.length]!]!;
+  const [lo, hi] = levels ?? [z.lo, z.hi];
+  const n = rng.range(z.min, z.max);
+  const line = c.lines[(idx + rng.int(c.lines.length)) % c.lines.length]!;
+  const team = pickTeam(rng, zone === 10 && rng.chance(0.4) ? 'trickster' : z.style, lo, hi, n);
+  const top = team[team.length - 1]!.lv;
+  return {
+    id, name: rng.pick(c.names), cls: c.cls, look: c.look, team, intro: line[0], outro: line[1], after: line[2],
+    money: top * c.pay, ai: z.ai, hand: z.hand, iv: z.iv, ev: z.ev, tune: zone === 10 ? 'synergy' : 'battle',
+  };
+}
+
+// ------------------------------------------------------------------ bosses, by hand
+
+const T = (name: string, lv: number, moves?: string[]): TeamSlot => ({ sp: sid(name), lv, moves });
+
+function boss(id: string, name: string, cls: string, look: string, team: TeamSlot[], intro: string, outro: string, after: string, o: Partial<TrainerDef> = {}): TrainerDef {
+  const top = Math.max(...team.map((t) => t.lv));
+  return { id, name, cls, look, team, intro, outro, after, money: top * 100, ai: 'ace', hand: 4, boss: true, iv: 28, ev: 150, tune: 'tamer', ...o };
+}
+
+const BOSSES: TrainerDef[] = [
+  // ---- the eight Master Tamers
+  boss('tamer1', 'Brenda', 'Master Tamer', 'hoa', [T('Sheepish', 10), T('Pebbuddy', 11), T('Dillow', 11), T('Shyell', 13)],
+    'I\'m Brenda, president of the Pebblebrook Homeowners Association. Your Nixies are not regulation height. Neither is your attitude.',
+    'This is going in the newsletter. Under "Disappointments."',
+    'I\'ve fined myself forty dollars for losing. Rules are rules.', { ai: 'smart', iv: 16, ev: 20, hand: 4 }),
+  boss('tamer2', 'Coach Kyle', 'Master Tamer', 'crossfit', [T('Peckish', 16), T('Bumblebrat', 17), T('Jabbit', 17), T('Nibblit', 19)],
+    'WHAT\'S UP, FAM! Coach Kyle! We don\'t do one big rep here, we do FIFTY SMALL ONES, FAST! EVERY HIT IS A REP! LET\'S GO!',
+    'That... was a great set. I\'m going to go throw up in a bucket. It\'s a good thing. It means it worked.',
+    'Hydrate! I\'m serious! I\'m always serious about that!', { ai: 'smart', iv: 18, ev: 40 }),
+  boss('tamer3', 'Marguerite', 'Master Tamer', 'winemom', [T('Toadstool', 22), T('Hissyfit', 23), T('Odorable', 23), T('Rattlynx', 26)],
+    'Darling. Sit. I\'m Marguerite. Everyone here picks their poison, and mine is a dry white and watching things slowly fall apart.',
+    'Well. That aged badly.',
+    'Poison is patient, sweetie. So am I. I\'ve been waiting for this town to get a decent restaurant for thirty years.', { iv: 20, ev: 60 }),
+  boss('tamer4', 'Dusty', 'Master Tamer', 'biker', [T('Cactitude', 29), T('Hedgehurt', 30), T('Geckouch', 30), T('Urchitect', 31), T('Pangopine', 33)].slice(1),
+    'Name\'s Dusty. Forty years I been tellin\' folks: don\'t touch. Don\'t touch the cactus. Don\'t touch the hog. They touch anyway.',
+    'Huh. You touched it and lived.',
+    'Hit me once, hard, and I respect you. Hit me a bunch of little times and you bleed. That\'s the whole lesson.', { iv: 22, ev: 80 }),
+  boss('tamer5', 'Fern', 'Master Tamer', 'monk', [T('Llamaste', 36), T('Koalmdown', 37), T('Capybarista', 37), T('Deerest', 39)],
+    'Welcome to the Fogbottom Wellness Center. I\'m Fern. We don\'t "win" here. We simply outlast. Have you tried our eleven-day cleanse?',
+    'I am choosing to feel grateful for this. It is taking everything I have.',
+    'Everything heals with time. Nobody mentions how much time. It is so much time.', { iv: 24, ev: 100 }),
+  boss('tamer6', 'Phyllis', 'Master Tamer', 'librarian', [T('Purrpetrator', 42), T('Coodetat', 43), T('Motheaten', 43), T('Ratchet', 45)],
+    'Phyllis. Internal Audit. I\'ve reviewed your team and found several irregularities. I\'ll be correcting them now. Sign here, here, and initial here.',
+    'I\'ll need this defeat in triplicate.',
+    'I never raise my voice. I lower everyone else\'s numbers.', { iv: 26, ev: 120 }),
+  boss('tamer7', 'Rex', 'Master Tamer', 'wrestler', [T('Wolvermean', 48), T('Hamageddon', 49), T('Chihuahorror', 49), T('Tantrumpet', 51)],
+    'I\'M REX "THE WRECKING BALL" KOWALSKI! Three-time regional champion! Two-time divorcee! AND I\'M ABOUT TO GET REAL MAD ABOUT BOTH!',
+    'That\'s it. That\'s the bell. Somebody help me up. My knees are from 1987.',
+    'The madder I get, the harder I hit. My therapist says that\'s "a problem." My therapist has never won a belt.', { iv: 28, ev: 150 }),
+  boss('tamer8', 'Vesper', 'Master Tamer', 'goth', [T('Waxwitch', 52), T('Mothematics', 53), T('Kitsunova', 53), T('Owlchemist', 54), T('Chandelich', 56)].slice(1),
+    'Shh. This is a library. I am Vesper. I have read every book here and they all end the same way. Let me show you.',
+    'A twist ending. I despise those. Well done.',
+    'I hum, I think, and then I end the conversation. It is the only way to live.', { iv: 30, ev: 200 }),
+
+  // ---- Trent, your rival: his team is set from your starter when he is first met
+  boss('rival1', 'Trent', 'Rival', 'rival', [T('Dillow', 5)],
+    'Well, well. If it isn\'t my favorite cautionary tale. Still living at your mom\'s? I picked the one that beats yours. Obviously.',
+    'Beginner\'s luck. I let you have that. For your self-esteem.',
+    'I\'m not mad. I\'m just disappointed. In you. As usual.', { ai: 'basic', hand: 3, iv: 10, ev: 0, money: 300 }),
+  boss('rival2', 'Trent', 'Rival', 'rival', [T('Peckpocket', 13), T('Meowlice', 14), T('Dillow', 15)],
+    'Oh good, you made it out of the first town. I\'ve already got a sponsorship. It\'s essential oils. Don\'t ask.',
+    'This doesn\'t count. I wasn\'t hydrated.', 'Do you want to buy some lavender? It\'s a ground-floor opportunity.', { ai: 'smart', iv: 16, ev: 20 }),
+  boss('rival3', 'Trent', 'Rival', 'rival', [T('Magpilfer', 27), T('Purrpetrator', 28), T('Pinchkin', 28), T('Barricadillo', 30)],
+    'You again. I\'m doing great, by the way. I have a podcast now. Four listeners. Three are me.',
+    'I\'m going to talk about this on the show. Unfavorably.', 'Episode nine: "People Who Peaked After High School and Why That\'s Unfair."', { iv: 22, ev: 60 }),
+  boss('rival4', 'Trent', 'Rival', 'rival', [T('Magpilfer', 40), T('Purrpetrator', 41), T('Crabrawl', 41), T('Barricadillo', 43)],
+    'Okay. Real talk. Synergy offered me Regional Vice President. I said yes. I didn\'t read anything. It\'s fine. It\'s probably fine.',
+    'I owe them how much?', 'I think I joined a cult. A boring one. With lanyards.', { iv: 26, ev: 100 }),
+  boss('rival5', 'Trent', 'Rival', 'rival', [T('Corvillain', 55), T('Catastrophe', 56), T('Clobster', 56), T('Armadillord', 58)],
+    'Last stop before the League. I quit Synergy. I quit the podcast. I\'m just a guy with four Nixies and a lot of feelings. Come on.',
+    'Yeah. Okay. Yeah. You\'re good. You were always good. I hated that.',
+    'Go win it. And then maybe we get a beer. As... people who know each other.', { iv: 30, ev: 220 }),
+
+  // ---- Synergy Solutions LLC
+  boss('syn_admin1', 'Doug from Sales', 'Regional Lead', 'manager', [T('Squabble', 13), T('Ingrat', 14), T('Rascoon', 15)],
+    'Hi there! Doug, Synergy Solutions! Quick question: are you happy with your current Nixies? Because we can fix that!',
+    'I\'m going to follow up on this by email. Forty times.', 'Did you get my emails?', { ai: 'smart', iv: 14, ev: 20, tune: 'synergy', hand: 3 }),
+  boss('syn_admin2', 'Sharon from HR', 'Vice President', 'manager', [T('Motheaten', 26), T('Racketoon', 27), T('Squabble', 27), T('Weevilish', 28)],
+    'Sharon, People Operations. I understand you\'ve been creating a hostile environment for our team. I\'m here to make it mutual.',
+    'I\'ll be documenting this.', 'Everything you say is going in your file. You have a file now.', { iv: 22, ev: 60, tune: 'synergy' }),
+  boss('syn_admin3', 'Doug from Sales', 'Senior Regional Lead', 'manager', [T('Coodetat', 43), T('Ratchet', 44), T('Kleptocoon', 45), T('Weevildoer', 45)],
+    'It\'s Doug! From before! I got promoted! I haven\'t slept! The numbers have to go up! THEY HAVE TO GO UP!',
+    'The numbers went down.', 'I think I\'m going to open a little bakery. Somewhere far away.', { iv: 26, ev: 120, tune: 'synergy' }),
+  boss('syn_ceo', 'Brock Sterling', 'Chief Vision Officer', 'ceo', [T('Catastrophe', 45), T('Shameleon', 45), T('Corvillain', 46), T('Bureaucrat', 47)],
+    'Brock Sterling. Founder. Visionary. Author of "Crush It: Monetizing the Things You Love Until You Don\'t." Every Nixie is a brand ambassador waiting to happen. Yours included.',
+    'I\'m pivoting. I\'m pivoting! This is a pivot!', 'I\'ve already sold the company. To myself. At a loss.', { iv: 30, ev: 200, tune: 'synergy' }),
+
+  // ---- the World Tamer League
+  boss('elite1', 'Coach Ruth', 'League Four', 'elite1', [T('Kangaruin', 58), T('Batteram', 58), T('Haymoose', 59), T('Unbearable', 60)],
+    'Ruth. Forty years coaching boxing. I\'ve got one piece of advice and I give it to everyone: don\'t get hit. You\'re about to ignore it.',
+    'Good. You hit back. Most don\'t.', 'One clean punch. That\'s all it ever takes. Go on, the next room\'s worse.', { tune: 'league', iv: 31, ev: 252 }),
+  boss('elite2', 'The Amazing Gary', 'League Four', 'elite2', [T('Acrobat', 59), T('Polecatapult', 59), T('Mocktopus', 60), T('Kleptocoon', 61)],
+    'Ladies and gentlemen! Pick a card! Any card! No, not that one. That one\'s mine. They\'re all mine. That\'s the trick.',
+    'And for my final trick... I disappear. In shame.', 'A magician never reveals his secrets. Mine is debt.', { tune: 'league', iv: 31, ev: 252 }),
+  boss('elite3', 'Pat and Pat', 'League Four', 'elite3', [T('Bufoon', 60), T('Quillotine', 60), T('Hisstrionic', 61), T('Cactastrophe', 62)],
+    'We\'re Pat and Pat, Pest Control. One of us poisons it. One of us makes it sorry it touched anything. We don\'t remember which is which.',
+    'We\'ll send you an invoice.', 'Thirty years in business. Zero repeat customers. That\'s how you know it works.', { tune: 'league', iv: 31, ev: 252 }),
+  boss('elite4', 'The Landlord', 'League Four', 'elite4', [T('Vaultoise', 61), T('Capybarista', 61), T('Escargoliath', 62), T('Boulderdash', 63)],
+    'I own this room. I own the last three rooms. I am not going anywhere, I am not fixing anything, and your deposit is non-refundable.',
+    'You\'ll be hearing from my lawyer. He\'s also me.', 'Rent\'s going up. It\'s always going up. That\'s my whole thing.', { tune: 'league', iv: 31, ev: 252 }),
+  boss('champion', 'Mom', 'World Champion', 'champion', [T('Motherclucker', 64), T('Jaguarattle', 64), T('Bureaucrat', 65), T('Mantislam', 66)],
+    'Hi, honey. Surprised? I\'ve held this title for nineteen years. Where did you think I went on Thursdays? Now show me you didn\'t waste a year in the tall grass.',
+    'Oh, sweetheart. Look at you. ...You\'re still doing the dishes tonight.',
+    'I\'m so proud of you. Also, the scooter\'s battery is dead. We\'ll talk about it at home.', { tune: 'league', iv: 31, ev: 252, money: 20000 }),
+];
+
+for (const b of BOSSES) made.set(b.id, b);
+
+/** zone and level overrides for generated tamers on a map, registered by the world when it lists them */
+const routeInfo = new Map<string, { zone: number; levels?: [number, number]; idx: number }>();
+export function registerTrainers(ids: string[], zone: number, levels?: [number, number]): string[] {
+  ids.forEach((id, idx) => routeInfo.set(id, { zone, levels, idx }));
+  return ids;
+}
+
+export function trainer(id: string): TrainerDef {
+  let t = made.get(id);
+  if (t) return t;
+  const info = routeInfo.get(id);
+  t = routeTrainer(id, info?.zone ?? 1, info?.levels, info?.idx ?? 0);
+  made.set(id, t);
+  return t;
+}
+
+/** Trent picks the starter that beats yours, and it grows with him */
+export function setRivalStarter(playerStarter: number): void {
+  // Flurry (1) loses to Bulwark (4); Bulwark loses to Mystic (7); Mystic loses to Flurry (1)
+  const counter = playerStarter === 1 ? 4 : playerStarter === 4 ? 7 : 1;
+  const stages: Record<string, number> = { rival1: 0, rival2: 0, rival3: 1, rival4: 1, rival5: 2 };
+  for (const [id, stage] of Object.entries(stages)) {
+    const t = made.get(id);
+    if (!t) continue;
+    const last = t.team[t.team.length - 1]!;
+    last.sp = counter + stage;
+    delete last.moves;
+  }
+}
+
+export function allBossIds(): string[] {
+  return BOSSES.map((b) => b.id);
+}
+
+/** the moves a tamer's Nixie knows */
+export function slotMoves(s: TeamSlot): string[] {
+  return s.moves ?? movesAt(species(s.sp), s.lv);
+}

@@ -1,0 +1,811 @@
+// Walking around: the map, people, doors, tall grass, tamers who spot you, key items, and the pause menu.
+import { BUILDINGS, INFO, T, TS, groundUnder } from '../art/tiles';
+import { alertSprite, buildingSprite, charSprite, flamingoSprite, giftSprite, nixieIcon, tileset } from '../art/sprites';
+import { ITEMS } from '../data/items';
+import { music, sfx } from '../engine/audio';
+import { Input, now, pop, push, tween, wait, type Layer } from '../engine/core';
+import { H, W, box, ctxOf, ink, lit, makeCanvas, rect, type Ctx } from '../engine/gfx';
+import { measure } from '../engine/font';
+import { ask, choose, fadeIn, fadeOut, say, toast } from '../engine/ui';
+import { G, flag, give, have, healParty, partyAlive, setFlag } from '../game/state';
+import { getMap, townOfRoom } from '../world/maps';
+import { afterBattle, runScript, type World } from '../world/story';
+import { trainer } from '../world/trainers';
+import { tileAt, type MapDef, type NpcDef } from '../world/types';
+import { fightTrainer, fightWild, rollWild } from './encounter';
+import { bagScreen, cardScreen, dexScreen, optionsScreen, partyScreen } from './menus';
+import { bondCheck, careHeal, judge, moveTutor, playPen, shadyTrader, shop, tapeShop } from './town';
+
+const DX = [0, 0, -1, 1];
+const DY = [1, -1, 0, 0];
+const OPP = [1, 0, 3, 2];
+
+interface NpcRT {
+  def: NpcDef;
+  x: number;
+  y: number;
+  px: number;
+  py: number;
+  dir: number;
+  frame: number;
+  look: string;
+  /** walking: from/to in pixels */
+  mv: { fx: number; fy: number; tx: number; ty: number; t: number; dur: number } | null;
+  wait: number;
+  alert: number;
+}
+
+export interface Hooks {
+  /** open the Friend Desk (trading and battles with friends) */
+  link(): Promise<void>;
+  /** write the save (and send it to the cloud when signed in) */
+  save(): void;
+  /** leave to the title screen */
+  quit(): void;
+}
+
+export class Overworld implements Layer {
+  opaque = true;
+  map!: MapDef;
+  tiles!: Uint8Array;
+  base: HTMLCanvasElement[] = [];
+  npcs: NpcRT[] = [];
+  pl = { x: 0, y: 0, px: 0, py: 0, dir: 0, frame: 0, mv: null as NpcRT['mv'], jump: 0, surf: false, stepN: 0 };
+  busy = false;
+  banner = { text: '', t: 9999 };
+  t = 0;
+  grace = 4;
+  darkMask: HTMLCanvasElement[] = [];
+  lastHint = 0;
+
+  constructor(public hooks: Hooks) {}
+
+  // ---------------------------------------------------------------- loading a map
+
+  load(id: string, x: number, y: number, dir: number): void {
+    const m = getMap(id);
+    this.map = m;
+    this.tiles = m.tiles.slice();
+    this.pl.x = x;
+    this.pl.y = y;
+    this.pl.px = x * TS;
+    this.pl.py = y * TS;
+    this.pl.dir = dir;
+    this.pl.mv = null;
+    this.pl.surf = INFO[this.tile(x, y)]?.water ?? false;
+    G.save.map = id;
+    G.save.x = x;
+    G.save.y = y;
+    G.save.dir = dir;
+    this.buildBase();
+    this.spawnNpcs();
+    this.banner = { text: m.name, t: 0 };
+    music(m.music);
+    this.grace = 4;
+  }
+
+  tile(x: number, y: number): number {
+    return x < 0 || y < 0 || x >= this.map.w || y >= this.map.h ? -1 : this.tiles[y * this.map.w + x]!;
+  }
+
+  buildBase(): void {
+    const m = this.map;
+    const set = tileset(m.biome);
+    this.base = [0, 1].map((frame) => {
+      const c = makeCanvas(m.w * TS, m.h * TS);
+      const g = ctxOf(c);
+      for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) this.paintTile(g, set, x, y, frame);
+      return c;
+    });
+  }
+
+  paintTile(g: Ctx, set: HTMLCanvasElement[][], x: number, y: number, frame: number): void {
+    const id = this.tiles[y * this.map.w + x]!;
+    const under = groundUnder(id, this.map.biome);
+    if (under >= 0) g.drawImage(set[under]![0]!, x * TS, y * TS);
+    if (INFO[id]!.tall) return;
+    const f = set[id]!;
+    g.drawImage(f[frame % f.length]!, x * TS, y * TS);
+  }
+
+  setTile(x: number, y: number, id: number): void {
+    this.tiles[y * this.map.w + x] = id;
+    const set = tileset(this.map.biome);
+    this.base.forEach((c, frame) => this.paintTile(ctxOf(c), set, x, y, frame));
+  }
+
+  spawnNpcs(): void {
+    this.npcs = [];
+    for (const d of this.map.npcs) {
+      if (d.hideIf && flag(d.hideIf)) continue;
+      if (d.showIf && !flag(d.showIf)) continue;
+      const look = d.trainer ? trainer(d.trainer).look : d.look;
+      this.npcs.push({ def: d, x: d.x, y: d.y, px: d.x * TS, py: d.y * TS, dir: d.dir, frame: 0, look, mv: null, wait: 500 + Math.random() * 2000, alert: 0 });
+    }
+  }
+
+  // ---------------------------------------------------------------- what is in the way
+
+  buildingAt(x: number, y: number): { b: MapDef['buildings'][0]; door: boolean } | null {
+    for (const b of this.map.buildings) {
+      const k = BUILDINGS[b.kind];
+      if (!k) continue;
+      if (x >= b.x && x < b.x + k.w && y >= b.y && y < b.y + k.h) return { b, door: x === b.x + k.door && y === b.y + k.h - 1 };
+    }
+    return null;
+  }
+
+  npcAt(x: number, y: number): NpcRT | undefined {
+    return this.npcs.find((n) => n.x === x && n.y === y);
+  }
+
+  pickupAt(x: number, y: number): MapDef['pickups'][0] | undefined {
+    return this.map.pickups.find((p) => p.x === x && p.y === y && !flag(`p_${p.id}`));
+  }
+
+  /** can a person stand here? */
+  free(x: number, y: number, forNpc = false): boolean {
+    const t = this.tile(x, y);
+    if (t < 0) return false;
+    const i = INFO[t]!;
+    if (i.solid || (i.water && (forNpc || !have('flamingo'))) || (forNpc && i.ledge)) return false;
+    if (this.buildingAt(x, y)) return false;
+    if (this.npcAt(x, y) || this.pickupAt(x, y)) return false;
+    if (forNpc && this.pl.x === x && this.pl.y === y) return false;
+    return true;
+  }
+
+  // ---------------------------------------------------------------- the world handle given to scripts
+
+  world(npc: NpcDef | null): World {
+    const ow = this;
+    return {
+      npc,
+      mapId: this.map.id,
+      say: (text, who) => say(text, who ? { who } : {}),
+      ask: (text, who) => ask(text, who ? { who } : {}),
+      choose: (options) => choose(options, { x: W - 4, right: true, y: 40 }),
+      battle: (id) => ow.trainerBattle(id),
+      wild: async (n, legend) => {
+        const r = await fightWild(n, ow.map, { legend });
+        await fadeIn(200);
+        music(ow.map.music);
+        if (r === 'lose') await ow.blackout();
+        return r;
+      },
+      warp: async (map) => {
+        await ow.go(map);
+      },
+      stepBack: () => ow.walkPlayer(OPP[ow.pl.dir]!, true),
+      refresh: () => ow.spawnNpcs(),
+      heal: () => careHeal(npc?.name ?? 'Dale').then(() => music(ow.map.music)),
+      pen: () => playPen(),
+      link: () => ow.hooks.link(),
+      shop: () => shop(),
+      tapes: () => tapeShop(),
+      judge: () => judge(),
+      tutor: () => moveTutor(),
+      bond: () => bondCheck(),
+      trader: () => shadyTrader(),
+      credits: () => credits(),
+      setHome: () => {
+        G.save.home = { map: ow.map.id, x: ow.pl.x, y: ow.pl.y };
+      },
+      save: () => ow.hooks.save(),
+    };
+  }
+
+  async run(fn: () => Promise<void>): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      await fn();
+    } catch (e) {
+      console.error(e);
+    } finally {
+      this.busy = false;
+      G.save.x = this.pl.x;
+      G.save.y = this.pl.y;
+      G.save.dir = this.pl.dir;
+    }
+  }
+
+  // ---------------------------------------------------------------- battles
+
+  /** true if won. A loss carries the player back to a Care Club. */
+  async trainerBattle(id: string): Promise<boolean> {
+    const won = await fightTrainer(id, this.map);
+    await fadeIn(200);
+    music(this.map.music);
+    if (!won) {
+      await this.blackout();
+      return false;
+    }
+    await afterBattle(this.world(null), id);
+    this.spawnNpcs();
+    return true;
+  }
+
+  async blackout(): Promise<void> {
+    await carriedHome(this.map);
+    const lost = Math.floor(G.save.money * 0.08);
+    G.save.money -= lost;
+    healParty();
+    const h = G.save.home;
+    await fadeOut(200);
+    this.load(h.map, h.x, h.y, 1);
+    await fadeIn(300);
+    await say(`You wake up at ${this.map.name}. Your Nixies have been fed and fussed over.${lost ? ` Somebody also took ${lost} coins from your pocket. For snacks, presumably.` : ''}`);
+    this.hooks.save();
+    this.aborted = true;
+  }
+  /** set when a wipe-out moved the player: whatever script was running should stop */
+  aborted = false;
+
+  // ---------------------------------------------------------------- moving between maps
+
+  /** where you turn up in `to` when coming from `from` */
+  arrival(from: string, to: MapDef): [number, number, number] {
+    for (const b of to.buildings) {
+      if (b.to !== from) continue;
+      const k = BUILDINGS[b.kind]!;
+      return [b.x + k.door, b.y + k.h, 0];
+    }
+    const w = to.warps.find((x) => x.to === from);
+    if (w) {
+      const order: [number, number, number][] = [[0, -1, 1], [0, 1, 0], [-1, 0, 2], [1, 0, 3]];
+      for (const [dx, dy, dir] of order) {
+        const t = tileAt(to, w.x + dx, w.y + dy);
+        if (t >= 0 && !INFO[t]!.solid && !to.warps.some((o) => o.x === w.x + dx && o.y === w.y + dy)) return [w.x + dx, w.y + dy, dir];
+      }
+    }
+    if (to.edges.s === from && to.gates.s !== undefined) return [to.gates.s, to.h - 1, 1];
+    if (to.edges.n === from && to.gates.n !== undefined) return [to.gates.n, 0, 0];
+    if (to.edges.w === from && to.gates.w !== undefined) return [0, to.gates.w, 3];
+    if (to.edges.e === from && to.gates.e !== undefined) return [to.w - 1, to.gates.e, 2];
+    for (let i = 0; i < to.tiles.length; i++) if (to.tiles[i] === T.MAT) return [i % to.w, Math.floor(i / to.w) - 1, 1];
+    for (let y = to.h - 1; y >= 0; y--) for (let x = 0; x < to.w; x++) if (!INFO[to.tiles[y * to.w + x]!]!.solid) return [x, y, 1];
+    return [1, 1, 0];
+  }
+
+  async go(id: string, at?: [number, number, number], door = false): Promise<void> {
+    const from = this.map.id;
+    if (door) sfx('door');
+    await fadeOut(160);
+    const to = getMap(id);
+    const [x, y, dir] = at ?? this.arrival(from, to);
+    this.load(id, x, y, dir);
+    await fadeIn(180);
+    this.hooks.save();
+  }
+
+  // ---------------------------------------------------------------- walking
+
+  startMove(o: { x: number; y: number; px: number; py: number; mv: NpcRT['mv'] }, tx: number, ty: number, dur: number): void {
+    o.mv = { fx: o.px, fy: o.py, tx: tx * TS, ty: ty * TS, t: 0, dur };
+    o.x = tx;
+    o.y = ty;
+  }
+
+  /** walk the player one step in a direction, no questions asked (used by scripts) */
+  async walkPlayer(dir: number, backwards = false): Promise<void> {
+    const p = this.pl;
+    const tx = p.x + DX[dir]!;
+    const ty = p.y + DY[dir]!;
+    if (!backwards) p.dir = dir;
+    if (!this.free(tx, ty)) return;
+    this.startMove(p, tx, ty, 200);
+    await wait(210);
+  }
+
+  tryMove(dir: number): void {
+    const p = this.pl;
+    p.dir = dir;
+    const tx = p.x + DX[dir]!;
+    const ty = p.y + DY[dir]!;
+    const m = this.map;
+    // off the edge of the map: on to the next one
+    if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) {
+      const d = ty < 0 ? 'n' : ty >= m.h ? 's' : tx < 0 ? 'w' : 'e';
+      const next = m.edges[d];
+      if (next) void this.run(() => this.edgeExit(d, next));
+      else this.bump();
+      return;
+    }
+    const b = this.buildingAt(tx, ty);
+    if (b) {
+      if (b.door && dir === 1) void this.run(() => this.enter(b.b));
+      else this.bump();
+      return;
+    }
+    const t = this.tile(tx, ty);
+    const info = INFO[t]!;
+    if (info.ledge) {
+      // hop down over it
+      if (dir === 0 && this.free(tx, ty + 1)) {
+        sfx('jump');
+        this.startMove(p, tx, ty + 1, 300);
+        p.jump = 1;
+      } else this.bump();
+      return;
+    }
+    if (info.water && !have('flamingo')) {
+      this.bump();
+      if (now - this.lastHint > 4000) {
+        this.lastHint = now;
+        toast('The water is too deep to wade.');
+      }
+      return;
+    }
+    if (!this.free(tx, ty)) {
+      this.bump();
+      return;
+    }
+    const wasSurf = p.surf;
+    p.surf = !!info.water;
+    if (p.surf && !wasSurf) sfx('jump');
+    const run = Input.held('b') && !!flag('scooter') && !p.surf;
+    this.startMove(p, tx, ty, p.surf ? 170 : run ? 105 : 185);
+  }
+
+  lastBump = 0;
+  bump(): void {
+    if (now - this.lastBump > 320) {
+      this.lastBump = now;
+      sfx('bump');
+    }
+  }
+
+  async edgeExit(d: 'n' | 's' | 'e' | 'w', next: string): Promise<void> {
+    const to = getMap(next);
+    const m = this.map;
+    const back = d === 'n' ? 's' : d === 's' ? 'n' : d === 'w' ? 'e' : 'w';
+    // a cave or wood that opens onto a door on the other map
+    if (to.edges[back] !== m.id || to.gates[back] === undefined) return this.go(next);
+    let x: number;
+    let y: number;
+    if (d === 'n' || d === 's') {
+      x = to.gates[back]! + (this.pl.x - (m.gates[d] ?? this.pl.x));
+      y = d === 'n' ? to.h - 1 : 0;
+      if (INFO[tileAt(to, x, y)]?.solid ?? true) x = to.gates[back]!;
+    } else {
+      y = to.gates[back]! + (this.pl.y - (m.gates[d] ?? this.pl.y));
+      x = d === 'w' ? to.w - 1 : 0;
+      if (INFO[tileAt(to, x, y)]?.solid ?? true) y = to.gates[back]!;
+    }
+    await this.go(next, [x, y, this.pl.dir]);
+  }
+
+  async enter(b: MapDef['buildings'][0]): Promise<void> {
+    if (b.script) {
+      const ok = await runScript(this.world(null), b.script);
+      if (ok === false || this.aborted) {
+        this.aborted = false;
+        return;
+      }
+    }
+    if (b.to) await this.go(b.to, undefined, true);
+  }
+
+  /** everything that can happen when the player lands on a tile */
+  async arrived(): Promise<void> {
+    const p = this.pl;
+    G.save.steps++;
+    p.jump = 0;
+    const w = this.map.warps.find((x) => x.x === p.x && x.y === p.y);
+    if (w) {
+      await this.go(w.to, w.tx >= 0 ? [w.tx, w.ty, w.dir ?? p.dir] : undefined, true);
+      return;
+    }
+    for (const tr of this.map.triggers) {
+      if (p.x < tr.x || p.y < tr.y || p.x >= tr.x + tr.w || p.y >= tr.y + tr.h) continue;
+      if (tr.once && flag(tr.once)) continue;
+      await runScript(this.world(null), tr.script);
+      if (tr.once) setFlag(tr.once);
+      return;
+    }
+    if (await this.checkSight()) return;
+    const t = this.tile(p.x, p.y);
+    const info = INFO[t]!;
+    if (info.wild) sfx('grass');
+    if (this.grace > 0) {
+      this.grace--;
+      return;
+    }
+    if (!G.save.party.length || !partyAlive()) return;
+    const water = !!info.water;
+    const chance = info.wild ? 1 / 8 : water && this.map.waterWild ? 1 / 10 : this.map.caveWild && t === T.CAVE ? 1 / 18 : 0;
+    if (chance && G.rng.next() < chance) {
+      const n = rollWild(this.map, water);
+      if (!n) return;
+      sfx('alert');
+      const r = await fightWild(n, this.map, { water });
+      await fadeIn(200);
+      music(this.map.music);
+      this.grace = 4;
+      if (r === 'lose') await this.blackout();
+      this.aborted = false;
+    }
+  }
+
+  /** does a tamer see the player? If so they walk over and battle. */
+  async checkSight(): Promise<boolean> {
+    const p = this.pl;
+    for (const n of this.npcs) {
+      const id = n.def.trainer;
+      if (!id || !n.def.sight || flag(`t_${id}`) || n.mv) continue;
+      const dx = p.x - n.x;
+      const dy = p.y - n.y;
+      const dist = Math.abs(dx) + Math.abs(dy);
+      if (dist === 0 || dist > n.def.sight) continue;
+      if (dx * DX[n.dir]! + dy * DY[n.dir]! !== dist) continue;
+      let clear = true;
+      for (let k = 1; k < dist; k++) if (!this.free(n.x + DX[n.dir]! * k, n.y + DY[n.dir]! * k, true)) clear = false;
+      if (!clear) continue;
+      sfx('alert');
+      n.alert = 700;
+      await wait(650);
+      for (let k = 1; k < dist; k++) {
+        this.startMove(n, n.x + DX[n.dir]!, n.y + DY[n.dir]!, 170);
+        await wait(175);
+      }
+      p.dir = OPP[n.dir]!;
+      await this.talkTrainer(n);
+      return true;
+    }
+    return false;
+  }
+
+  async talkTrainer(n: NpcRT): Promise<void> {
+    const id = n.def.trainer!;
+    const t = trainer(id);
+    if (flag(`t_${id}`)) {
+      await say(t.after, { who: t.name });
+      return;
+    }
+    if (!partyAlive()) {
+      await say('Come back when your Nixies can stand up.', { who: t.name });
+      return;
+    }
+    await say(t.intro, { who: t.name });
+    await this.trainerBattle(id);
+    this.aborted = false;
+  }
+
+  // ---------------------------------------------------------------- the A button
+
+  async interact(): Promise<void> {
+    const p = this.pl;
+    let tx = p.x + DX[p.dir]!;
+    let ty = p.y + DY[p.dir]!;
+    let n = this.npcAt(tx, ty);
+    if (!n && this.tile(tx, ty) === T.COUNTER) {
+      tx += DX[p.dir]!;
+      ty += DY[p.dir]!;
+      n = this.npcAt(tx, ty);
+    }
+    if (n) {
+      if (n.def.nixie === undefined || n.def.nixie < 0) n.dir = OPP[p.dir]!;
+      if (n.def.trainer) await this.talkTrainer(n);
+      else if (n.def.script) {
+        await runScript(this.world(n.def), n.def.script);
+        this.aborted = false;
+      } else for (const line of n.def.talk ?? ['...']) await say(line, n.def.name ? { who: n.def.name } : {});
+      return;
+    }
+    tx = p.x + DX[p.dir]!;
+    ty = p.y + DY[p.dir]!;
+    const pk = this.pickupAt(tx, ty);
+    if (pk) {
+      const it = ITEMS[pk.item]!;
+      setFlag(`p_${pk.id}`);
+      give(pk.item, pk.n ?? 1);
+      sfx('item');
+      await say(`You found ${(pk.n ?? 1) > 1 ? `${pk.n} ${it.name}s` : it.pocket === 'tapes' ? `${it.name}: ${it.desc}` : `a ${it.name}`}!`);
+      this.hooks.save();
+      return;
+    }
+    const sign = this.map.signs.find((s) => s.x === tx && s.y === ty);
+    if (sign) {
+      await say(sign.text, { style: 'warm' });
+      return;
+    }
+    const t = this.tile(tx, ty);
+    if (t === T.BAMBOO) {
+      if (!have('katana')) return void (await say('A thicket of bamboo, too dense to push through. Something sharp would do it.'));
+      sfx('slash');
+      this.setTile(tx, ty, T.STUMP);
+      await wait(150);
+      return;
+    }
+    if (t === T.BOULDER) {
+      if (!have('fireworks')) return void (await say('A cracked boulder blocks the way. One good bang would finish it.'));
+      await say('You light a firework, tuck it into the crack, and walk away without looking back.');
+      sfx('boom');
+      this.setTile(tx, ty, this.map.biome === 'cave' || this.map.biome === 'icecave' ? T.CAVE : T.PATH);
+      await wait(200);
+      return;
+    }
+    if (INFO[t]?.water && !p.surf) {
+      await say(have('flamingo') ? 'Deborah the flamingo is ready. Just walk in.' : 'Deep water. You would need something to float on.');
+      return;
+    }
+    const flavor: Partial<Record<number, string>> = {
+      [T.TV]: 'A show about people buying houses they cannot afford. Riveting.',
+      [T.SHELF]: 'Self-help books. None of them have been opened.',
+      [T.BED]: 'It is not bedtime. It is never bedtime when you want it to be.',
+      [T.HEALER]: 'The treat machine. It dispenses treats when Dale presses the button. Dale will not let you press the button.',
+      [T.PEN]: 'The gate of the Play Pen. Something on the other side is squeaking a toy.',
+      [T.MACHINE]: 'It hums. A sticky note says "DO NOT TURN OFF. EVER. - F."',
+      [T.STATUE]: 'A statue of a Nixie. The plaque has worn away.',
+      [T.DESK]: 'A desk with a computer. The screen says "Quarterly Synergies.xls (Not Responding)".',
+      [T.PLANT]: 'A houseplant. It is thriving. Somebody here has their life together.',
+      [T.GRAVE]: 'It reads: "Here lies my free time."',
+      [T.PODIUM]: 'A podium. You feel a sudden urge to thank your mother.',
+    };
+    if (t >= 0 && flavor[t]) await say(flavor[t]!);
+  }
+
+  async pause(): Promise<void> {
+    for (;;) {
+      const items = ['Nixies', 'Bag', 'Nixipedia', 'Tamer card', 'Save', 'Options', 'Close'];
+      const i = await choose(items.map((label, k) => ({ label, disabled: k === 2 && !have('nixipedia') })), { x: W - 4, right: true, y: 4, title: G.save.name });
+      if (i === 0) await partyScreen();
+      else if (i === 1) await bagScreen();
+      else if (i === 2) await dexScreen();
+      else if (i === 3) await cardScreen();
+      else if (i === 4) {
+        this.hooks.save();
+        sfx('save');
+        await say('Saved. Your progress is safe on this device, and in the cloud if you are signed in.');
+      } else if (i === 5) await optionsScreen();
+      else return;
+    }
+  }
+
+  // ---------------------------------------------------------------- every frame
+
+  update(dt: number, top: boolean): void {
+    this.t += dt;
+    this.banner.t += dt;
+    if (top) G.save.playMs += dt;
+    const p = this.pl;
+    const stepMover = (o: { px: number; py: number; mv: NpcRT['mv']; frame: number }): boolean => {
+      const mv = o.mv;
+      if (!mv) return false;
+      mv.t += dt;
+      const k = Math.min(1, mv.t / mv.dur);
+      o.px = mv.fx + (mv.tx - mv.fx) * k;
+      o.py = mv.fy + (mv.ty - mv.fy) * k;
+      o.frame = k < 0.5 ? 1 : 2;
+      if (k >= 1) {
+        o.mv = null;
+        o.frame = 0;
+        return true;
+      }
+      return false;
+    };
+    for (const n of this.npcs) {
+      stepMover(n);
+      if (n.alert > 0) n.alert -= dt;
+      if (this.busy || !top || n.mv) continue;
+      n.wait -= dt;
+      if (n.wait > 0) continue;
+      n.wait = 1200 + Math.random() * 2600;
+      if (n.def.wander) {
+        const d = Math.floor(Math.random() * 4);
+        n.dir = d;
+        const tx = n.x + DX[d]!;
+        const ty = n.y + DY[d]!;
+        if (Math.abs(tx - n.def.x) <= 2 && Math.abs(ty - n.def.y) <= 2 && this.free(tx, ty, true) && !INFO[this.tile(tx, ty)]!.wild) this.startMove(n, tx, ty, 320);
+      } else if (n.def.spin) n.dir = Math.floor(Math.random() * 4);
+    }
+    if (p.mv) {
+      const wasJump = p.jump;
+      if (stepMover(p)) {
+        p.stepN++;
+        void wasJump;
+        void this.run(() => this.arrived());
+      } else if (p.jump) p.jump = Math.sin(Math.min(1, p.mv!.t / p.mv!.dur) * Math.PI) * 7 + 0.01;
+    }
+    if (p.mv || this.busy || !top) return;
+    if (Input.hit('a')) {
+      Input.eat();
+      void this.run(() => this.interact());
+      return;
+    }
+    if (Input.hit('menu')) {
+      Input.eat();
+      sfx('select');
+      void this.run(() => this.pause());
+      return;
+    }
+    const tap = Input.tap();
+    if (tap && tap.x > W - 30 && tap.y < 14) {
+      Input.eatTap();
+      void this.run(() => this.pause());
+      return;
+    }
+    const dir = Input.held('down') ? 0 : Input.held('up') ? 1 : Input.held('left') ? 2 : Input.held('right') ? 3 : -1;
+    if (dir >= 0) this.tryMove(dir);
+  }
+
+  mask(big: boolean): HTMLCanvasElement {
+    const i = big ? 1 : 0;
+    let c = this.darkMask[i];
+    if (c) return c;
+    c = makeCanvas(W * 2, H * 2);
+    const g = ctxOf(c);
+    g.fillStyle = '#080810';
+    g.fillRect(0, 0, W * 2, H * 2);
+    const r = big ? 78 : 26;
+    g.globalCompositeOperation = 'destination-out';
+    for (let y = -r - 8; y <= r + 8; y++) {
+      for (let x = -r - 8; x <= r + 8; x++) {
+        const d = Math.hypot(x, y);
+        // a dithered edge instead of a smooth one
+        const k = d < r - 6 ? 1 : d < r ? ((x + y) & 1 ? 1 : 0.4) : d < r + 6 ? ((x + y) & 1 ? 0.35 : 0) : 0;
+        if (k > 0) {
+          g.globalAlpha = k;
+          g.fillRect(W + x, H + y, 1, 1);
+        }
+      }
+    }
+    this.darkMask[i] = c;
+    return c;
+  }
+
+  draw(c: Ctx): void {
+    const m = this.map;
+    const p = this.pl;
+    const mw = m.w * TS;
+    const mh = m.h * TS;
+    const camX = mw <= W ? Math.floor((mw - W) / 2) : Math.max(0, Math.min(mw - W, Math.round(p.px + 8 - W / 2)));
+    const camY = mh <= H ? Math.floor((mh - H) / 2) : Math.max(0, Math.min(mh - H, Math.round(p.py + 8 - H / 2)));
+    rect(c, 0, 0, W, H, m.indoor ? '#181820' : '#284830');
+    const frame = Math.floor(this.t / 520) % 2;
+    c.drawImage(this.base[frame]!, -camX, -camY);
+    const set = tileset(m.biome);
+    const items: { key: number; fn: () => void }[] = [];
+    const x0 = Math.max(0, Math.floor(camX / TS));
+    const x1 = Math.min(m.w - 1, Math.ceil((camX + W) / TS));
+    const y0 = Math.max(0, Math.floor(camY / TS));
+    const y1 = Math.min(m.h - 1, Math.ceil((camY + H) / TS) + 1);
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const id = this.tiles[y * m.w + x]!;
+        if (!INFO[id]!.tall) continue;
+        const f = set[id]!;
+        items.push({ key: (y + 1) * TS - 1, fn: () => c.drawImage(f[frame % f.length]!, x * TS - camX, y * TS - 8 - camY) });
+      }
+    for (const b of m.buildings) {
+      const k = BUILDINGS[b.kind]!;
+      if ((b.x + k.w) * TS < camX || b.x * TS > camX + W || (b.y + k.h) * TS < camY || b.y * TS > camY + H) continue;
+      items.push({ key: (b.y + k.h) * TS - 2, fn: () => c.drawImage(buildingSprite(b.kind), b.x * TS - camX, b.y * TS - camY) });
+    }
+    for (const pk of m.pickups) {
+      if (flag(`p_${pk.id}`)) continue;
+      items.push({ key: (pk.y + 1) * TS - 3, fn: () => c.drawImage(giftSprite(), pk.x * TS - camX, pk.y * TS - camY) });
+    }
+    for (const n of this.npcs) {
+      if (n.px + 32 < camX || n.px - 16 > camX + W || n.py + 32 < camY || n.py - 32 > camY + H) continue;
+      items.push({
+        key: n.py + TS,
+        fn: () => {
+          const sx = Math.round(n.px - camX);
+          const sy = Math.round(n.py - camY);
+          if (n.def.nixie !== undefined) {
+            if (n.def.nixie > 0) c.drawImage(nixieIcon(n.def.nixie, false, Math.floor(this.t / 400) % 2), sx - 8, sy - 16);
+          } else c.drawImage(charSprite(n.look, n.dir, n.frame), sx, sy - 5);
+          if (n.alert > 0) c.drawImage(alertSprite(), sx + 2, sy - 20);
+        },
+      });
+    }
+    items.push({
+      key: p.py + TS + 0.5,
+      fn: () => {
+        const sx = Math.round(p.px - camX);
+        const sy = Math.round(p.py - camY - p.jump);
+        if (p.jump) {
+          c.globalAlpha = 0.3;
+          rect(c, sx + 3, Math.round(p.py - camY) + 13, 10, 3, '#000000');
+          c.globalAlpha = 1;
+        }
+        if (p.surf) c.drawImage(flamingoSprite(), sx - 2, sy + 6 + (frame ? 1 : 0));
+        const img = charSprite(`player${G.save.look}`, p.dir, p.frame);
+        if (p.surf) c.drawImage(img, 0, 0, 16, 14, sx, sy - 6 + (frame ? 1 : 0), 16, 14);
+        else {
+          c.drawImage(img, sx, sy - 5);
+          // wading through tall grass hides your feet
+          if (!p.mv && this.tile(p.x, p.y) === T.TALL) c.drawImage(set[T.TALL]![frame]!, 0, 10, 16, 6, sx, sy + 10, 16, 6);
+        }
+      },
+    });
+    items.sort((a, b) => a.key - b.key);
+    for (const it of items) it.fn();
+    if (m.dark) c.drawImage(this.mask(have('headlamp') > 0), Math.round(p.px - camX + 8 - W), Math.round(p.py - camY + 6 - H));
+    if (this.banner.t < 2600) {
+      const k = this.banner.t < 300 ? this.banner.t / 300 : this.banner.t > 2300 ? (2600 - this.banner.t) / 300 : 1;
+      const w = measure(this.banner.text) + 16;
+      const y = Math.round(-18 + 22 * k);
+      box(c, 4, y, w, 17, 'warm');
+      ink(c, this.banner.text, 12, y + 4);
+    }
+    // a small menu button for touch and mouse
+    rect(c, W - 22, 2, 20, 10, 'rgba(24,32,48,0.55)');
+    lit(c, 'MENU'.slice(0, 0), 0, 0);
+    for (let i = 0; i < 3; i++) rect(c, W - 17, 4 + i * 3, 10, 1, '#f8f8f8');
+  }
+}
+
+// ------------------------------------------------------------------ being carried home
+
+/** when your whole party is knocked out, the local Nixies carry you back to the Care Club */
+async function carriedHome(map: MapDef): Promise<void> {
+  const table = [...(map.wild ?? []), ...(map.waterWild ?? [])];
+  const kinds = table.length ? table.map((w) => w.sp) : [10, 13, 16, 110];
+  const crew = [0, 1, 2, 3].map((i) => kinds[(i * 3 + 1) % kinds.length]!);
+  let x = -70;
+  let t = 0;
+  const l: Layer = {
+    opaque: true,
+    update(dt) {
+      t += dt;
+    },
+    draw(c: Ctx) {
+      rect(c, 0, 0, W, H, '#181828');
+      rect(c, 0, 104, W, 56, '#202838');
+      for (let i = 0; i < 12; i++) rect(c, (i * 37 + Math.floor(t / 40)) % W, 110 + ((i * 13) % 40), 2, 1, '#38405c');
+      // you, lying down, held up by small worried friends
+      const img = charSprite(`player${G.save.look}`, 0, 0);
+      const bob = Math.sin(t / 110) * 2;
+      c.save();
+      c.translate(Math.round(x) + 34, Math.round(70 + bob));
+      c.rotate(-Math.PI / 2);
+      c.drawImage(img, -8, -10);
+      c.restore();
+      crew.forEach((sp, i) => {
+        const hop = Math.abs(Math.sin(t / 130 + i * 1.7)) * 4;
+        c.drawImage(nixieIcon(sp, false, Math.floor(t / 180 + i) % 2), Math.round(x) + 2 + i * 15, Math.round(74 - hop));
+      });
+      lit(c, 'The local Nixies are worried about you.', W / 2, 20, { align: 'center' });
+      if (t > 1600) lit(c, 'They are carrying you to a Care Club.', W / 2, 34, { align: 'center' });
+    },
+  };
+  await fadeOut(250);
+  push(l);
+  music('care');
+  await fadeIn(250);
+  await tween(4200, (k) => (x = -70 + (W + 80) * k));
+  await fadeOut(250);
+  pop(l);
+}
+
+// ------------------------------------------------------------------ credits
+
+async function credits(): Promise<void> {
+  const lines = [
+    'NIXIES', 'Play with them All!', '', 'You are the World Champion.', '', 'Thank you for playing.', '',
+    'The Four Good Boys are out there now.', 'Some Nixies only grow up when traded:', 'visit the Friend Desk with a friend,', 'or a certain shady man in Saltlick City.', '',
+    '153 Nixies. Go play with them all.', '', 'A game by Joseph Jackman', 'josephjackman.com/games',
+  ];
+  let y = H;
+  const l: Layer = {
+    opaque: true,
+    draw(c: Ctx) {
+      rect(c, 0, 0, W, H, '#181828');
+      lines.forEach((ln, i) => {
+        const yy = Math.round(y + i * 16);
+        if (yy > -12 && yy < H) lit(c, ln, W / 2, yy, { align: 'center', color: i < 2 ? '#f8d040' : '#f8f8f8' });
+      });
+    },
+  };
+  await fadeOut(300);
+  push(l);
+  music('victory');
+  await fadeIn(300);
+  await tween(15000, (k) => (y = H - k * (H + lines.length * 16)));
+  await fadeOut(300);
+  pop(l);
+  await fadeIn(200);
+}

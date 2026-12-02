@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#101018" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Nixies" />
+    <title>Nixies: Play with them All!</title>
+    <meta name="description" content="A creature-collecting RPG where your team of four pools its moves into one deck. 153 Nixies, 8 Master Tamers, trading and battles with friends." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <style>
+      html,body{margin:0;height:100%;background:#101018;color:#d8e0f0;font-family:ui-monospace,Consolas,monospace}
+      #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:1px}
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="boot">Waking the Nixies...</div>
+    <noscript>Nixies needs JavaScript to run.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,530 @@
+// The pause menu and its screens: your Nixies, a Nixie's summary, the bag, the Nixipedia, your tamer card, options.
+import { flatSprite, nixieIcon, nixieSprite } from '../art/sprites';
+import { ITEMS, ITEM_LIST, TEMPERAMENTS, itemLabel, tapeFits } from '../data/items';
+import { MOVES, describe } from '../data/moves';
+import { SPECIES, species } from '../data/species';
+import { STYLES } from '../data/styles';
+import { setVolume, sfx } from '../engine/audio';
+import { promptText } from '../engine/dom';
+import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
+import { measure } from '../engine/font';
+import { ask, choose, hint, para, pickScreen, say, uiOpts } from '../engine/ui';
+import { EV_MAX, addBond, allStats, evolvesInto, gainXp, maxHp, nameOf, xpFor } from '../game/calc';
+import { G, PARTY_MAX, dexCounts, have, stamps, take } from '../game/state';
+import { STAT_NAMES, STATS, type Nixie } from '../game/types';
+import { checkEvolutions, evolutionScene, learnMove, resonanceText } from './progress';
+
+const BG = '#3a6ea5';
+const BG2 = '#2c5888';
+
+function backdrop(c: Ctx, title: string): void {
+  rect(c, 0, 0, W, H, BG);
+  for (let y = 0; y < H; y += 8) rect(c, 0, y, W, 1, BG2);
+  rect(c, 0, 0, W, 14, '#283848');
+  lit(c, title, 6, 3);
+}
+
+function styleTag(c: Ctx, x: number, y: number, style: keyof typeof STYLES): number {
+  const st = STYLES[style];
+  const w = measure(st.name) + 8;
+  panel(c, x, y, w, 11, st.color[0], st.color[1]);
+  text(c, st.name, x + 4, y + 2, { color: '#ffffff', shadow: st.color[1] });
+  return w;
+}
+
+// ------------------------------------------------------------------ a Nixie's summary
+
+const GRADE = (iv: number): string => (iv >= 30 ? 'S' : iv >= 24 ? 'A' : iv >= 16 ? 'B' : iv >= 8 ? 'C' : 'D');
+
+/** the summary pages for a list of Nixies; up/down changes Nixie, left/right changes page */
+export async function summary(list: Nixie[], start = 0): Promise<void> {
+  let who = start;
+  let page = 0;
+  let moveCur = 0;
+  for (;;) {
+    const n = list[who]!;
+    const sp = species(n.sp);
+    const st = allStats(n);
+    const r = await pickScreen({
+      count: page === 2 ? 5 : 1,
+      start: page === 2 ? moveCur : 0,
+      lr: true,
+      extra: true,
+      draw(c, cur, t) {
+        backdrop(c, ['INFO', 'STATS', 'MOVES', 'NIXIPEDIA'][page]!);
+        for (let i = 0; i < 4; i++) rect(c, 180 + i * 12, 5, 8, 4, i === page ? '#f8d040' : '#58708c');
+        box(c, 2, 16, 76, 96, 'warm');
+        c.drawImage(nixieSprite(n.sp, { glitter: n.glitter, frame: Math.floor(t / 500) % 2 }), 8, 18);
+        ink(c, nameOf(n), 40, 84, { align: 'center' });
+        tiny(c, `LV ${n.lv}`, 40, 96, '#606878', 'center');
+        styleTag(c, 40 - Math.floor((measure(STYLES[sp.style].name) + 8) / 2), 100, sp.style);
+        const f = n.hp / st[0]!;
+        box(c, 2, 114, 76, 32, 'plain');
+        tiny(c, 'HP', 8, 121, '#c88020');
+        bar(c, 20, 120, 52, 5, f, hpColor(f));
+        tiny(c, `${n.hp}/${st[0]}`, 72, 129, '#404858', 'right');
+        tiny(c, n.glitter ? 'GLITTER' : `NO. ${String(sp.id).padStart(3, '0')}`, 8, 137, n.glitter ? '#c89010' : '#606878');
+        box(c, 80, 16, 158, 130, 'plain');
+        const x = 88;
+        let y = 23;
+        if (page === 0) {
+          const tp = TEMPERAMENTS[n.temp] ?? TEMPERAMENTS[20]!;
+          ink(c, `${sp.name}, the ${sp.kind} Nixie`.slice(0, 26), x, y);
+          y += 13;
+          ink(c, `Temperament: ${tp.name}`, x, y);
+          y += 11;
+          tiny(c, tp.up === tp.down ? 'NO STAT IS FAVOURED' : `+10% ${STAT_NAMES[STATS[tp.up]!].toUpperCase()}   -10% ${STAT_NAMES[STATS[tp.down]!].toUpperCase()}`, x, y, '#3868b0');
+          y += 10;
+          ink(c, `Tamer: ${n.ot || '???'}`, x, y);
+          y += 12;
+          tiny(c, `MET AT LEVEL ${n.metLv}${n.metMap ? `, ${n.metMap.toUpperCase()}` : ''}`.slice(0, 36), x, y, '#606878');
+          y += 10;
+          ink(c, 'Bond', x, y);
+          for (let i = 0; i < 5; i++) text(c, '♥', x + 30 + i * 9, y, { color: n.bond >= (i + 1) * 50 - 10 ? '#e84868' : '#c8c8d0' });
+          y += 13;
+          ink(c, 'Constitution', x, y);
+          for (let i = 0; i < sp.con; i++) {
+            rect(c, x + 74 + i * 7, y + 1, 5, 6, '#404858');
+            rect(c, x + 75 + i * 7, y + 2, 3, 4, '#f8d040');
+          }
+          y += 12;
+          tiny(c, `KEEPS FULL DEFENSE FOR ${sp.con} HIT${sp.con === 1 ? '' : 'S'} OF AN ATTACK`, x, y, '#606878');
+          y += 10;
+          if (n.lv < 100) {
+            const a = xpFor(n.lv);
+            const b2 = xpFor(n.lv + 1);
+            tiny(c, `NEXT LEVEL IN ${b2 - n.xp} XP`, x, y, '#606878');
+            bar(c, x, y + 7, 140, 3, (n.xp - a) / (b2 - a), '#48a0e8');
+          }
+        } else if (page === 1) {
+          tiny(c, 'STAT', x, y, '#606878');
+          tiny(c, 'EFFORT', x + 78, y, '#606878');
+          tiny(c, 'GENES', x + 124, y, '#606878');
+          y += 9;
+          const tp = TEMPERAMENTS[n.temp] ?? TEMPERAMENTS[20]!;
+          STATS.forEach((s, i) => {
+            const col = tp.up !== tp.down && i === tp.up ? '#c03030' : tp.up !== tp.down && i === tp.down ? '#3868b0' : '#484850';
+            ink(c, STAT_NAMES[s], x, y, { color: col });
+            ink(c, String(st[i]), x + 70, y, { align: 'right' });
+            bar(c, x + 78, y + 3, 40, 4, (n.ev[i] ?? 0) / EV_MAX, '#58b868', '#c8d0d8');
+            ink(c, GRADE(n.iv[i] ?? 0), x + 130, y, { color: (n.iv[i] ?? 0) >= 24 ? '#c89010' : '#606878' });
+            y += 13;
+          });
+          ink(c, 'Constitution', x, y);
+          ink(c, String(sp.con), x + 70 + 20, y, { align: 'right' });
+          y += 14;
+          para(c, 'Effort grows from the Nixies it beats. Genes are how it was born: S is the best, D the worst.', x, y, 144, { small: true });
+        } else if (page === 2) {
+          n.moves.forEach((id, i) => {
+            const m = MOVES[id]!;
+            if (i === cur) text(c, '▶', x - 4, y + 1, { color: '#e04848' });
+            ink(c, m.name, x + 4, y);
+            tiny(c, m.cat === 'phys' ? 'PHY' : m.cat === 'spec' ? 'SPC' : 'UTL', x + 144, y + 2, m.cat === 'phys' ? '#d86838' : m.cat === 'spec' ? '#6878e0' : '#48a068', 'right');
+            y += 12;
+          });
+          rect(c, x - 4, y + 1, 150, 1, '#c8d0d8');
+          para(c, describe(MOVES[n.moves[cur]!]!), x - 2, y + 5, 148, { small: true, max: 8 });
+        } else {
+          y = para(c, sp.dex, x - 2, y, 148, { max: 7, lineH: 11 });
+          rect(c, x - 4, y + 2, 150, 1, '#c8d0d8');
+          ink(c, 'Growing up', x - 2, y + 6, { color: '#3868b0' });
+          para(c, sp.hint, x - 2, y + 18, 148, { small: true, max: 4 });
+        }
+        hint(c, list.length > 1 ? '◀▶ PAGE   MENU: NEXT NIXIE   B: BACK' : '◀▶ PAGE   B: BACK');
+      },
+    });
+    if (r === -1) return;
+    if (r === -10) page = (page + 3) % 4;
+    else if (r === -11) page = (page + 1) % 4;
+    else if (r <= -2) who = (who + 1) % list.length;
+    else if (page === 2) moveCur = r;
+  }
+}
+
+// ------------------------------------------------------------------ your Nixies
+
+function drawSlot(c: Ctx, n: Nixie | undefined, i: number, sel: boolean, t: number, mark = false): void {
+  const y = 16 + i * 34;
+  panel(c, 4, y, 232, 32, sel ? '#f8f8f8' : mark ? '#f8e8a0' : '#d0dcec', sel ? '#e04848' : '#283848');
+  if (!n) {
+    tiny(c, 'EMPTY', 120, y + 13, '#8898a8', 'center');
+    return;
+  }
+  const sp = species(n.sp);
+  c.drawImage(nixieIcon(n.sp, n.glitter, sel ? Math.floor(t / 300) % 2 : 0), 6, y);
+  ink(c, nameOf(n), 42, y + 5);
+  tiny(c, `LV ${n.lv}`, 42, y + 18, '#606878');
+  styleTag(c, 70, y + 17, sp.style);
+  const mh = maxHp(n);
+  const f = n.hp / mh;
+  tiny(c, 'HP', 138, y + 8, '#c88020');
+  bar(c, 150, y + 7, 72, 5, f, hpColor(f));
+  tiny(c, n.hp > 0 ? `${n.hp}/${mh}` : 'KNOCKED OUT', 222, y + 17, n.hp > 0 ? '#404858' : '#c03030', 'right');
+}
+
+/** pick one of your party; returns its index or -1. `ok` greys out the ones that cannot be chosen */
+export function pickParty(title: string, ok: (n: Nixie) => boolean = () => true, start = 0): Promise<number> {
+  const p = G.save.party;
+  return pickScreen({
+    count: p.length,
+    start,
+    rect: (i) => [4, 16 + i * 34, 232, 32],
+    draw(c, cur, t) {
+      backdrop(c, title);
+      for (let i = 0; i < PARTY_MAX; i++) drawSlot(c, p[i], i, i === cur, t);
+      p.forEach((n, i) => {
+        if (!ok(n)) {
+          c.globalAlpha = 0.5;
+          rect(c, 5, 17 + i * 34, 230, 30, '#283848');
+          c.globalAlpha = 1;
+        }
+      });
+      hint(c, 'A: CHOOSE   B: BACK');
+    },
+  });
+}
+
+export async function partyScreen(): Promise<void> {
+  let cur = 0;
+  for (;;) {
+    const p = G.save.party;
+    if (!p.length) {
+      await say('You have no Nixies yet.');
+      return;
+    }
+    cur = await pickParty('YOUR NIXIES', () => true, cur);
+    if (cur < 0) return;
+    const n = p[cur]!;
+    const act = await choose(['Summary', cur === 0 ? 'Send to the back' : 'Put first', 'Give a nickname', 'Back'], { x: W - 4, right: true, y: 30 });
+    if (act === 0) await summary(p, cur);
+    else if (act === 1) {
+      p.splice(cur, 1);
+      if (cur === 0) p.push(n);
+      else p.unshift(n);
+      cur = cur === 0 ? p.length - 1 : 0;
+      sfx('select');
+    } else if (act === 2) {
+      const name = await promptText('Nickname', `What should ${species(n.sp).name} be called? (Leave its own name to remove a nickname.)`, nameOf(n), 12);
+      if (name !== null) {
+        if (name === species(n.sp).name) delete n.nick;
+        else n.nick = name;
+      }
+    }
+  }
+}
+
+// ------------------------------------------------------------------ using things
+
+/** use an item from the bag on a Nixie; returns true if it was used up (or a mixtape was played) */
+export async function useItem(id: string): Promise<boolean> {
+  const it = ITEMS[id]!;
+  if (it.pocket === 'key') {
+    await say(it.desc);
+    return false;
+  }
+  if (it.treat) {
+    await say('Snacks are for wild Nixies. Offer one in a battle.');
+    return false;
+  }
+  if (it.sell && !it.heal) {
+    await say('It might be worth something at a shop.');
+    return false;
+  }
+  const ok = (n: Nixie): boolean => {
+    if (it.revive) return n.hp <= 0;
+    if (it.heal) return n.hp > 0 && n.hp < maxHp(n);
+    if (it.move) return tapeFits(it.move, species(n.sp).style) && !n.moves.includes(it.move);
+    if (it.ev !== undefined) return (n.ev[it.ev] ?? 0) < EV_MAX && n.ev.reduce((a, b) => a + b, 0) < 510;
+    if (it.levelUp) return n.lv < 100;
+    if (it.evoItem) return evolvesInto(n, { item: id }) !== null;
+    if (it.bond) return n.bond < 255;
+    if (it.cure) return false;
+    return true;
+  };
+  if (it.cure) {
+    await say('Poison only lasts as long as a battle. Use it during one.');
+    return false;
+  }
+  if (!G.save.party.some(ok)) {
+    await say(it.move ? `None of your Nixies can learn ${MOVES[it.move]!.name}. A mixtape suits its own playstyle.` : it.evoItem ? 'None of your Nixies react to it.' : 'It would have no effect on any of your Nixies.');
+    return false;
+  }
+  const i = await pickParty(`USE ${it.name.toUpperCase()}`, ok);
+  if (i < 0) return false;
+  const n = G.save.party[i]!;
+  if (!ok(n)) {
+    await say('It would have no effect.');
+    return false;
+  }
+  if (it.move) {
+    await learnMove(n, it.move, true);
+    return false; // mixtapes are never used up
+  }
+  if (it.revive) {
+    n.hp = Math.max(1, Math.round((maxHp(n) * it.revive) / 100));
+    sfx('heal');
+    await say(`${nameOf(n)} is back on its feet!`);
+  } else if (it.heal) {
+    const before = n.hp;
+    n.hp = Math.min(maxHp(n), n.hp + it.heal);
+    sfx('heal');
+    await say(`${nameOf(n)} recovered ${n.hp - before} HP.`);
+  } else if (it.ev !== undefined) {
+    const total = n.ev.reduce((a, b) => a + b, 0);
+    const before = maxHp(n);
+    n.ev[it.ev] = Math.min(EV_MAX, (n.ev[it.ev] ?? 0) + Math.min(10, 510 - total));
+    if (it.ev === 0 && n.hp > 0) n.hp += maxHp(n) - before;
+    sfx('buff');
+    await say(`${nameOf(n)}'s ${STAT_NAMES[STATS[it.ev]!]} effort went up!`);
+  } else if (it.levelUp) {
+    const ups = gainXp(n, xpFor(n.lv + 1) - n.xp);
+    sfx('levelUp');
+    await say(`${nameOf(n)} grew to level ${n.lv}!`);
+    for (const u of ups) for (const m of u.moves) await learnMove(n, m);
+    take(id);
+    await checkEvolutions({ dark: false }, n);
+    return true;
+  } else if (it.evoItem) {
+    const to = evolvesInto(n, { item: id });
+    if (to) {
+      take(id);
+      await evolutionScene(n, to);
+      return true;
+    }
+  } else if (it.bond) {
+    addBond(n, it.bond);
+    sfx('heal');
+    await say(`${nameOf(n)} played with it for an hour. It likes you more now.`);
+    take(id);
+    await checkEvolutions({}, n);
+    return true;
+  }
+  take(id);
+  return true;
+}
+
+const POCKETS: ['items' | 'treats' | 'tapes' | 'key', string][] = [['items', 'ITEMS'], ['treats', 'SNACKS'], ['tapes', 'MIXTAPES'], ['key', 'KEY ITEMS']];
+
+export async function bagScreen(): Promise<void> {
+  let pocket = 0;
+  const cur = [0, 0, 0, 0];
+  for (;;) {
+    const list = ITEM_LIST.filter((it) => it.pocket === POCKETS[pocket]![0] && have(it.id) > 0);
+    const r = await pickScreen({
+      count: list.length,
+      start: cur[pocket],
+      lr: true,
+      rect: (i) => {
+        const top = Math.max(0, Math.min(list.length - 7, cur[pocket]! - 3));
+        return [4, 30 + (i - top) * 12, 150, 12];
+      },
+      onMove: (i) => (cur[pocket] = i),
+      draw(c, i) {
+        backdrop(c, 'BAG');
+        POCKETS.forEach(([, label], k) => {
+          const x = 60 + k * 45;
+          panel(c, x, 2, 44, 11, k === pocket ? '#f8d040' : '#58708c');
+          tiny(c, label, x + 22, 5, k === pocket ? '#283848' : '#c8d8e8', 'center');
+        });
+        box(c, 2, 16, 156, 100, 'plain');
+        box(c, 160, 16, 78, 100, 'warm');
+        if (!list.length) tiny(c, 'NOTHING HERE YET', 80, 60, '#8898a8', 'center');
+        const top = Math.max(0, Math.min(list.length - 7, i - 3));
+        for (let k = 0; k < 7; k++) {
+          const it = list[top + k];
+          if (!it) break;
+          const y = 24 + k * 12;
+          if (top + k === i) text(c, '▶', 8, y + 1, { color: '#e04848' });
+          ink(c, itemLabel(it.id).slice(0, 22), 16, y);
+          if (it.pocket !== 'key' && it.pocket !== 'tapes') ink(c, `x${have(it.id)}`, 152, y, { align: 'right' });
+        }
+        const it = list[i];
+        if (it) {
+          ink(c, it.name, 166, 22, { color: '#3868b0' });
+          para(c, it.move ? `${it.desc} ${describe(MOVES[it.move]!)}` : it.desc, 166, 35, 68, { small: true, max: 11 });
+        }
+        box(c, 2, 118, 236, 30, 'plain');
+        ink(c, `Coins: ${G.save.money}`, 10, 127);
+        hint(c, '◀▶ POCKET   A: USE   B: BACK');
+      },
+    });
+    if (r === -1) return;
+    if (r === -10) pocket = (pocket + 3) % 4;
+    else if (r === -11) pocket = (pocket + 1) % 4;
+    else if (r >= 0 && list[r]) {
+      cur[pocket] = r;
+      await useItem(list[r]!.id);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ the Nixipedia
+
+async function dexEntry(id: number): Promise<number> {
+  const sp = species(id);
+  const caught = G.save.caught.includes(id);
+  return pickScreen({
+    count: 1,
+    lr: true,
+    draw(c, _i, t) {
+      backdrop(c, `NIXIPEDIA  NO. ${String(id).padStart(3, '0')}`);
+      box(c, 2, 16, 76, 76, 'warm');
+      c.drawImage(nixieSprite(id, { frame: Math.floor(t / 500) % 2 }), 8, 20);
+      box(c, 80, 16, 158, 76, 'plain');
+      ink(c, sp.name, 88, 22);
+      tiny(c, `THE ${sp.kind.toUpperCase()} NIXIE`, 88, 35, '#606878');
+      styleTag(c, 88, 44, sp.style);
+      if (caught) {
+        STATS.forEach((s, i) => {
+          tiny(c, STAT_NAMES[s].toUpperCase().slice(0, 7), 88, 60 + i * 5, '#606878');
+          bar(c, 124, 60 + i * 5, 60, 3, sp.base[i]! / 160, '#48a0e8', '#d8e0e8');
+        });
+        tiny(c, `CON ${sp.con}`, 196, 60, '#c89010');
+      } else tiny(c, 'BEFRIEND ONE TO LEARN MORE', 88, 64, '#8898a8');
+      box(c, 2, 94, 236, 54, 'plain');
+      if (caught) {
+        const y = para(c, sp.dex, 10, 100, 220, { small: true, max: 4 });
+        para(c, sp.hint, 10, y + 2, 220, { small: true, max: 3, color: '#3868b0' });
+      } else para(c, 'You have seen this Nixie but never made friends with one.', 10, 102, 220);
+      hint(c, '◀▶ NEXT   B: BACK');
+    },
+  });
+}
+
+export async function dexScreen(): Promise<void> {
+  let cur = 0;
+  const seen = (id: number): boolean => G.save.seen.includes(id);
+  for (;;) {
+    const r = await pickScreen({
+      count: SPECIES.length,
+      start: cur,
+      onMove: (i) => (cur = i),
+      rect: (i) => {
+        const top = Math.max(0, Math.min(SPECIES.length - 10, cur - 4));
+        return [4, 20 + (i - top) * 12, 130, 12];
+      },
+      draw(c, i, t) {
+        const d = dexCounts();
+        backdrop(c, `NIXIPEDIA   SEEN ${d.seen}   FRIENDS ${d.caught}/${SPECIES.length}`);
+        box(c, 2, 16, 136, 132, 'plain');
+        const top = Math.max(0, Math.min(SPECIES.length - 10, i - 4));
+        for (let k = 0; k < 10; k++) {
+          const sp = SPECIES[top + k];
+          if (!sp) break;
+          const y = 23 + k * 12;
+          if (top + k === i) text(c, '▶', 8, y + 1, { color: '#e04848' });
+          tiny(c, String(sp.id).padStart(3, '0'), 16, y + 2, '#606878');
+          ink(c, seen(sp.id) ? sp.name : '----------', 32, y, seen(sp.id) ? {} : { color: '#a8b0b8', shadow: null });
+          if (G.save.caught.includes(sp.id)) text(c, '♥', 124, y, { color: '#e84868' });
+        }
+        box(c, 140, 16, 98, 132, 'warm');
+        const sp = SPECIES[i]!;
+        const img = nixieSprite(sp.id, { frame: Math.floor(t / 500) % 2 });
+        if (seen(sp.id)) {
+          c.drawImage(img, 157, 30);
+          ink(c, sp.name, 189, 100, { align: 'center' });
+          styleTag(c, 189 - Math.floor((measure(STYLES[sp.style].name) + 8) / 2), 114, sp.style);
+        } else {
+          c.drawImage(flatSprite(img, '#b8a888', `dex${sp.id}`), 157, 30);
+          ink(c, '?????', 189, 100, { align: 'center' });
+        }
+        hint(c, 'A: READ   B: BACK');
+      },
+    });
+    if (r < 0) return;
+    cur = r;
+    let id = SPECIES[r]!.id;
+    if (!seen(id)) {
+      sfx('nope');
+      continue;
+    }
+    for (;;) {
+      const k = await dexEntry(id);
+      if (k === -10 || k === -11) {
+        // step to the next one you have seen
+        let n = id;
+        for (let g = 0; g < SPECIES.length; g++) {
+          n = ((n - 1 + (k === -11 ? 1 : SPECIES.length - 1)) % SPECIES.length) + 1;
+          if (seen(n)) break;
+        }
+        id = n;
+        cur = id - 1;
+      } else break;
+    }
+  }
+}
+
+// ------------------------------------------------------------------ tamer card and options
+
+export async function cardScreen(): Promise<void> {
+  const s = G.save;
+  const mins = Math.floor(s.playMs / 60000);
+  const res = resonanceText(s.party);
+  await pickScreen({
+    count: 1,
+    draw(c) {
+      backdrop(c, 'TAMER LOYALTY CARD');
+      box(c, 6, 18, 228, 128, 'warm');
+      ink(c, s.name, 16, 26);
+      tiny(c, `MEMBER NO. ${s.id}`, 16, 39, '#606878');
+      ink(c, `Coins: ${s.money}`, 16, 50);
+      ink(c, `Played: ${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`, 16, 62);
+      const d = dexCounts();
+      ink(c, `Nixipedia: ${d.caught} of ${SPECIES.length}`, 120, 50);
+      ink(c, `Battles won: ${s.stats.wins ?? 0}`, 120, 62);
+      tiny(c, 'STAMPS (8 = ENTRY TO THE WORLD TAMER LEAGUE)', 16, 77, '#606878');
+      for (let i = 1; i <= 8; i++) {
+        const x = 16 + (i - 1) * 26;
+        const got = !!s.flags[`stamp${i}`];
+        panel(c, x, 85, 22, 22, got ? '#f8d040' : '#e8dcc0', '#806030');
+        if (got) text(c, '★', x + 8, 93, { color: '#c03030' });
+        else tiny(c, String(i), x + 11, 94, '#b0a080', 'center');
+      }
+      tiny(c, 'RESONANCE (TWO OR FOUR OF A PLAYSTYLE)', 16, 112, '#606878');
+      if (!res.length) tiny(c, 'NONE. EVERY NIXIE ON YOUR TEAM HAS A DIFFERENT STYLE.', 16, 120, '#8898a8');
+      let y = 120;
+      for (const line of res) y = para(c, line, 16, y, 210, { small: true, max: 2, color: '#3868b0' });
+      hint(c, `STAMPS: ${stamps()}   B: BACK`);
+    },
+  });
+}
+
+export async function optionsScreen(): Promise<void> {
+  const o = G.save.opts;
+  const rows: [string, () => string, (d: number) => void][] = [
+    ['Text speed', () => ['Slow', 'Normal', 'Fast', 'Instant'][o.text]!, (d) => (o.text = (o.text + d + 4) % 4)],
+    ['Battle speed', () => ['Relaxed', 'Normal', 'Fast', 'Very fast'][o.battle]!, (d) => (o.battle = (o.battle + d + 4) % 4)],
+    ['Sound', () => `${Math.round(o.sound * 10)}`, (d) => (o.sound = Math.max(0, Math.min(1, Math.round((o.sound + d * 0.1) * 10) / 10)))],
+    ['Music', () => `${Math.round(o.music * 10)}`, (d) => (o.music = Math.max(0, Math.min(1, Math.round((o.music + d * 0.1) * 10) / 10)))],
+    ['On-screen buttons', () => (o.pad ? 'Always' : 'Touch only'), () => (o.pad = !o.pad)],
+  ];
+  let cur = 0;
+  for (;;) {
+    const r = await pickScreen({
+      count: rows.length,
+      start: cur,
+      lr: true,
+      onMove: (i) => (cur = i),
+      rect: (i) => [10, 26 + i * 18, 220, 16],
+      draw(c, i) {
+        backdrop(c, 'OPTIONS');
+        box(c, 6, 18, 228, 128, 'plain');
+        rows.forEach(([label, val], k) => {
+          const y = 30 + k * 18;
+          if (k === i) text(c, '▶', 14, y + 1, { color: '#e04848' });
+          ink(c, label, 24, y);
+          ink(c, `◀ ${val()} ▶`, 222, y, { align: 'right', color: '#3868b0' });
+        });
+        hint(c, '◀▶ CHANGE   B: BACK');
+      },
+    });
+    if (r === -1) break;
+    if (r === -10) rows[cur]![2](-1);
+    else if (r === -11 || r >= 0) rows[cur]![2](1);
+    uiOpts.textSpeed = o.text;
+    setVolume(o.sound, o.music);
+    sfx('move');
+    window.dispatchEvent(new Event('nx-options'));
+  }
+  G.onChange();
+}

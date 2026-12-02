@@ -1,0 +1,947 @@
+// The battle screen. It asks the Session for what happened each turn and plays the events back: lunges, hit
+// flashes, damage numbers, HP bars. Your hand of moves is shown as cards with what each would do right now, and
+// computer opponents show the move they are about to play.
+import { charSprite, flatSprite, nixieIcon, nixieSprite } from '../art/sprites';
+import { item as itemDef, ITEM_LIST } from '../data/items';
+import { MOVES, describe, shortLine } from '../data/moves';
+import { STYLES } from '../data/styles';
+import { music, sfx, type TuneId } from '../engine/audio';
+import { Input, clock, ease, pop, push, tween, wait, type Layer } from '../engine/core';
+import { TINY, measure, wrap } from '../engine/font';
+import { H, W, bar, box, hpColor, ink, lit, makeCanvas, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
+import { choose, fadeIn, fadeOut, flash } from '../engine/ui';
+import { act, alive, canSwap, hitCount, planAttack, snaps, type Action, type BattleKind, type BattleState, type Battler, type Card, type Ev, type Result, type Snap } from '../game/battle';
+import type { Session } from '../game/session';
+import { G, have, take } from '../game/state';
+import { STAT_SHORT, type Counter, type Move } from '../game/types';
+
+export interface BattleSetup {
+  session: Session;
+  kind: BattleKind;
+  backdrop: string;
+  tune: TuneId;
+  /** "Jogger Brad" for a tamer; unused for wild battles */
+  foeTitle: string;
+  foeLook?: string;
+  intro?: string;
+  canCatch: boolean;
+  canRun: boolean;
+  canItems: boolean;
+  dark?: boolean;
+}
+
+export interface BattleEnd {
+  result: Result;
+  state: BattleState;
+  /** the snack that worked, when a wild Nixie was befriended */
+  treat?: string;
+}
+
+// ------------------------------------------------------------------ backdrops
+
+const BACK: Record<string, [string, string, string, string, string]> = {
+  // sky top, sky low, far, ground, platform
+  meadow: ['#88c8f8', '#c8ecf8', '#78c070', '#98d870', '#70b850'],
+  forest: ['#68a8c8', '#a8d8c8', '#2c7038', '#58a050', '#408838'],
+  beach: ['#70c8f8', '#d0f0f8', '#48a8e0', '#f0e0a8', '#d8c488'],
+  desert: ['#f8d890', '#f8ecc0', '#d0a060', '#e8d090', '#d0b470'],
+  swamp: ['#88a898', '#b8c8b0', '#486850', '#689868', '#507850'],
+  snow: ['#a8c8e8', '#e0ecf8', '#c0d0e0', '#f0f4f8', '#d0dce8'],
+  volcano: ['#583838', '#a05838', '#402828', '#786058', '#584840'],
+  city: ['#88b8e8', '#c8dcf0', '#8890a8', '#c0c0c8', '#a0a0b0'],
+  cave: ['#383040', '#484050', '#302830', '#807868', '#686050'],
+  icecave: ['#405878', '#6888a8', '#385070', '#a0b8d0', '#88a0c0'],
+  indoor: ['#e8d8b8', '#f0e4c8', '#c8b088', '#c89860', '#a87840'],
+  league: ['#382850', '#584878', '#282038', '#903050', '#702040'],
+  lake: ['#70c8f8', '#d0f0f8', '#3890d0', '#58a8e8', '#4090d0'],
+};
+const backs = new Map<string, HTMLCanvasElement>();
+function backdrop(id: string): HTMLCanvasElement {
+  let c = backs.get(id);
+  if (c) return c;
+  const [top, low, far, ground, plat] = BACK[id] ?? BACK.meadow!;
+  c = makeCanvas(W, 92);
+  const g = c.getContext('2d')!;
+  g.fillStyle = top!;
+  g.fillRect(0, 0, W, 92);
+  g.fillStyle = low!;
+  for (let y = 22; y < 52; y++) if (y > 36 || y % 2) g.fillRect(0, y, W, 1);
+  g.fillRect(0, 44, W, 10);
+  // far hills
+  g.fillStyle = far!;
+  for (let x = 0; x < W; x++) {
+    const hgt = 8 + Math.round(5 * Math.sin(x / 23) + 3 * Math.sin(x / 7 + 1));
+    g.fillRect(x, 52 - hgt, 1, hgt);
+  }
+  g.fillStyle = ground!;
+  g.fillRect(0, 52, W, 40);
+  g.fillStyle = plat!;
+  for (let y = 56; y < 92; y += 6) g.fillRect(0, y, W, 1);
+  const oval = (cx: number, cy: number, rx: number, ry: number): void => {
+    for (let y = -ry; y <= ry; y++) {
+      const half = Math.round(rx * Math.sqrt(1 - (y * y) / (ry * ry)));
+      g.fillRect(cx - half, cy + y, half * 2, 1);
+    }
+  };
+  oval(188, 60, 42, 8);
+  oval(46, 86, 50, 9);
+  backs.set(id, c);
+  return c;
+}
+
+// ------------------------------------------------------------------ small drawing helpers
+
+const CTR_TAG: Partial<Record<Counter, [string, string]>> = {
+  poison: ['PSN', '#a050c0'], mom: ['MOM', '#e88030'], mana: ['MANA', '#6878e0'], regen: ['RGN', '#e868a0'], charge: ['CHG', '#d84840'],
+  guard: ['GRD', '#7888a0'], dodge: ['DGE', '#30a8b8'], extra: ['HIT+', '#e88030'], expose: ['EXP', '#b89030'], endure: ['HOLD', '#c03060'], jam: ['JAM', '#806040'], stun: ['STUN', '#806040'],
+};
+
+function tag(c: Ctx, x: number, y: number, str: string, color: string): number {
+  const w = measure(str, TINY) + 4;
+  panel(c, x, y, w, 7, color);
+  tiny(c, str, x + 2, y + 1, '#ffffff');
+  return w + 1;
+}
+
+function statusTags(c: Ctx, v: Snap, x: number, y: number, maxW: number): void {
+  let cx = x;
+  const put = (str: string, color: string): void => {
+    const w = measure(str, TINY) + 5;
+    if (cx + w > x + maxW) return;
+    cx += tag(c, cx, y, str, color);
+  };
+  if (v.thorns) put(`THN${v.thorns}`, '#48a040');
+  for (const [k, n] of Object.entries(v.c) as [Counter, number][]) {
+    if (k === 'thorns' || !n) continue;
+    const t = CTR_TAG[k];
+    if (t) put(k === 'charge' ? `CHG+${n}%` : k === 'endure' || k === 'stun' ? t[0] : `${t[0]}${n}`, t[1]);
+  }
+  for (const [k, n] of Object.entries(v.stage) as [keyof Snap['stage'], number][]) if (n) put(`${STAT_SHORT[k]}${n > 0 ? '+' : ''}${n}`, n > 0 ? '#d04838' : '#3868b8');
+}
+
+function conPips(c: Ctx, x: number, y: number, n: number): void {
+  tiny(c, 'CON', x, y, '#606878');
+  for (let i = 0; i < Math.min(n, 8); i++) {
+    rect(c, x + 14 + i * 5, y, 4, 5, '#404858');
+    rect(c, x + 15 + i * 5, y + 1, 2, 3, '#f8d040');
+  }
+  if (n === 0) tiny(c, '0', x + 14, y, '#c03030');
+}
+
+const KIND_COLOR = { phys: '#d86838', spec: '#6878e0', util: '#48a068' } as const;
+const KIND_TAG = { phys: 'PHY', spec: 'SPC', util: 'UTL' } as const;
+
+// ------------------------------------------------------------------ the screen
+
+interface Float {
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  t: number;
+  big?: boolean;
+}
+
+class BattleView implements Layer {
+  opaque = true;
+  s: Session;
+  me: number;
+  foe: number;
+  view: [Snap, Snap];
+  hpShown: [number, number];
+  /** which team member's sprite is on the field for each side (-1 = none) */
+  out: [number, number] = [-1, -1];
+  an = [{ dx: 0, dy: 0, a: 1, flash: 0, sink: 0 }, { dx: 0, dy: 0, a: 1, flash: 0, sink: 0 }];
+  floats: Float[] = [];
+  mode: 'anim' | 'pick' = 'anim';
+  message = '';
+  cur = 0;
+  queued: number[] = [];
+  resolvePick: ((a: Action) => void) | null = null;
+  t = 0;
+  shake = 0;
+  busy = false;
+  trainerX = 300;
+  snackY = -1;
+  snackWobble = 0;
+  hidden = [false, false];
+
+  constructor(public setup: BattleSetup) {
+    this.s = setup.session;
+    this.me = this.s.me;
+    this.foe = 1 - this.me;
+    this.view = snaps(this.s.state);
+    this.hpShown = [this.view[0].hp, this.view[1].hp];
+  }
+
+  get st(): BattleState {
+    return this.s.state;
+  }
+  side(i: number): BattleState['sides'][0] {
+    return this.st.sides[i]!;
+  }
+  /** the battler whose sprite is showing for a side */
+  shownB(i: number): Battler | null {
+    return this.out[i]! >= 0 ? this.side(i).team[this.out[i]!] ?? null : null;
+  }
+  nm(i: number, b: Battler | null = this.shownB(i)): string {
+    const n = b?.name ?? '???';
+    return i === this.me ? n : this.setup.kind === 'wild' ? `Wild ${n}` : `Foe ${n}`;
+  }
+  pos(i: number): [number, number] {
+    return i === this.me ? [14, 24] : [156, 0];
+  }
+
+  // ---------------------------------------------------------------- input while choosing
+
+  buttons(): { label: string; on: boolean; id: 'swap' | 'bag' | 'run' }[] {
+    const side = this.side(this.me);
+    return [
+      { label: 'SWAP', on: canSwap(side).length > 0, id: 'swap' },
+      { label: this.setup.canCatch ? 'BAG' : 'ITEMS', on: this.setup.canItems, id: 'bag' },
+      { label: this.setup.kind === 'pvp' ? 'QUIT' : 'RUN', on: this.setup.canRun, id: 'run' },
+    ];
+  }
+
+  cardRect(i: number, n: number): [number, number, number, number] {
+    const cw = n <= 4 ? 47 : n === 5 ? 38 : 31;
+    return [2 + i * (cw + 2), 108, cw, 50];
+  }
+
+  update(dt: number, top: boolean): void {
+    this.t += dt;
+    for (const f of this.floats) f.t += dt * clock.speed;
+    this.floats = this.floats.filter((f) => f.t < 900);
+    for (let i = 0; i < 2; i++) {
+      const target = this.view[i]!.hp;
+      const d = target - this.hpShown[i]!;
+      if (Math.abs(d) < 1) this.hpShown[i] = target;
+      else this.hpShown[i] = this.hpShown[i]! + d * Math.min(1, dt / 90) + Math.sign(d) * 0.5;
+      if ((d > 0 && this.hpShown[i]! > target) || (d < 0 && this.hpShown[i]! < target)) this.hpShown[i] = target;
+    }
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
+    if (!top || this.mode !== 'pick' || this.busy) return;
+    const hand = this.side(this.me).hand;
+    const n = hand.length;
+    const btns = this.buttons();
+    const total = n + btns.length;
+    if (this.cur >= total) this.cur = 0;
+    if (Input.rep('left')) {
+      this.cur = this.cur >= n ? Math.max(0, n - 1) : (this.cur + n - 1) % Math.max(1, n);
+      sfx('move');
+    } else if (Input.rep('right')) {
+      this.cur = this.cur >= n ? this.cur : this.cur === n - 1 ? n : this.cur + 1;
+      sfx('move');
+    } else if (Input.rep('up') && this.cur >= n) {
+      this.cur = n + ((this.cur - n + btns.length - 1) % btns.length);
+      sfx('move');
+    } else if (Input.rep('down') && this.cur >= n) {
+      this.cur = n + ((this.cur - n + 1) % btns.length);
+      sfx('move');
+    } else if ((Input.rep('up') || Input.rep('down')) && this.cur < n) {
+      this.cur = n;
+      sfx('move');
+    }
+    const tap = Input.tap();
+    if (tap) {
+      for (let i = 0; i < n; i++) {
+        const [x, y, w, h] = this.cardRect(i, n);
+        if (tap.x >= x && tap.x < x + w && tap.y >= y - 6 && tap.y < y + h) {
+          Input.eatTap();
+          if (this.cur === i) this.confirm();
+          else {
+            this.cur = i;
+            sfx('move');
+          }
+          return;
+        }
+      }
+      btns.forEach((_b, i) => {
+        if (tap.x >= 198 && tap.x < 238 && tap.y >= 108 + i * 17 && tap.y < 124 + i * 17) {
+          Input.eatTap();
+          this.cur = n + i;
+          this.confirm();
+        }
+      });
+      return;
+    }
+    if (Input.hit('a')) {
+      Input.eat();
+      this.confirm();
+    } else if (Input.hit('b')) {
+      Input.eat();
+      if (this.queued.length) {
+        this.queued.pop();
+        sfx('back');
+      }
+    }
+  }
+
+  confirm(): void {
+    const side = this.side(this.me);
+    const n = side.hand.length;
+    if (this.cur < n) {
+      if (this.queued.includes(this.cur)) {
+        sfx('nope');
+        return;
+      }
+      const m = MOVES[side.hand[this.cur]!.m]!;
+      const left = n - this.queued.length - 1;
+      if (m.quick && left > 0 && this.queued.length < 2) {
+        this.queued.push(this.cur);
+        sfx('select');
+        // move the cursor to the next free card
+        for (let k = 1; k <= n; k++) {
+          const j = (this.cur + k) % n;
+          if (!this.queued.includes(j)) {
+            this.cur = j;
+            break;
+          }
+        }
+        return;
+      }
+      sfx('select');
+      void this.finishCards([...this.queued, this.cur], m);
+      return;
+    }
+    const b = this.buttons()[this.cur - n]!;
+    if (!b.on) {
+      sfx('nope');
+      return;
+    }
+    sfx('select');
+    if (b.id === 'swap') void this.pickSwapAction();
+    else if (b.id === 'bag') void this.pickItem();
+    else this.give({ t: 'run' });
+  }
+
+  give(a: Action): void {
+    const r = this.resolvePick;
+    this.resolvePick = null;
+    this.mode = 'anim';
+    this.queued = [];
+    r?.(a);
+  }
+
+  async finishCards(idx: number[], last: Move): Promise<void> {
+    const side = this.side(this.me);
+    let swapTo: number | undefined;
+    if (last.fx?.some((f) => f.k === 'swapOut') && canSwap(side).length) {
+      this.busy = true;
+      const to = await this.partyPick('Tag in who?', (b, i) => alive(b) && i !== side.active, true);
+      this.busy = false;
+      if (to < 0) return;
+      swapTo = to;
+    }
+    this.give({ t: 'cards', idx, swapTo });
+  }
+
+  partyItems(ok: (b: Battler, i: number) => boolean): { label: string; right: string; disabled: boolean }[] {
+    return this.side(this.me).team.map((b, i) => ({ label: b.name, right: `Lv${b.lv}  ${b.hp}/${b.maxHp}`, disabled: !ok(b, i) }));
+  }
+
+  partyPick(title: string, ok: (b: Battler, i: number) => boolean, cancel: boolean): Promise<number> {
+    return choose(this.partyItems(ok), { title, x: 30, y: 20, w: 180, cancel: cancel ? -1 : null });
+  }
+
+  async pickSwapAction(): Promise<void> {
+    const side = this.side(this.me);
+    this.busy = true;
+    const to = await this.partyPick('Swap to who?', (b, i) => alive(b) && i !== side.active, true);
+    this.busy = false;
+    if (to >= 0) this.give({ t: 'swap', to });
+  }
+
+  async pickItem(): Promise<void> {
+    this.busy = true;
+    try {
+      const usable = ITEM_LIST.filter((it) => have(it.id) > 0 && (it.heal || it.revive || it.cure || (it.treat && this.setup.canCatch)));
+      if (!usable.length) {
+        await this.say('Nothing in the bag will help right now.', 900);
+        return;
+      }
+      const i = await choose(usable.map((it) => ({ label: it.name, right: `x${have(it.id)}` })), { title: 'Use what?', x: 60, y: 10, w: 150, rows: 8 });
+      if (i < 0) return;
+      const it = usable[i]!;
+      if (it.treat) {
+        const foe = act(this.side(this.foe));
+        let mult = it.treat;
+        const hour = new Date().getHours();
+        if (it.treatRule === 'night') mult = this.setup.dark || hour >= 19 || hour < 6 ? 3 : 1;
+        if (it.treatRule === 'low') mult = foe.hp < foe.maxHp * 0.25 ? 3.5 : 1;
+        if (it.treatRule === 'quick') mult = this.st.turn === 1 ? 4 : 1;
+        if (it.treatRule === 'repeat') mult = G.save.caught.includes(foe.sp) ? 3 : 1;
+        take(it.id);
+        this.give({ t: 'catch', item: it.id, mult, sure: it.treatRule === 'sure' });
+        return;
+      }
+      const side = this.side(this.me);
+      const ok = (b: Battler, k: number): boolean => (it.revive ? b.hp <= 0 : alive(b) && ((!!it.heal && b.hp < b.maxHp) || (!!it.cure && k === side.active && (b.c.poison ?? 0) > 0)));
+      if (!side.team.some(ok)) {
+        await this.say('It would have no effect.', 900);
+        return;
+      }
+      const to = await this.partyPick(`Use ${it.name} on who?`, ok, true);
+      if (to < 0) return;
+      take(it.id);
+      this.give({ t: 'item', item: it.id, target: to, heal: it.heal, revive: it.revive, cure: it.cure });
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  pickAction(): Promise<Action> {
+    this.mode = 'pick';
+    this.queued = [];
+    this.cur = Math.min(this.cur, Math.max(0, this.side(this.me).hand.length - 1));
+    return new Promise((res) => (this.resolvePick = res));
+  }
+
+  // ---------------------------------------------------------------- messages and animation
+
+  async say(str: string, ms = 700): Promise<void> {
+    this.message = str;
+    let t = 0;
+    const need = ms + str.length * 14;
+    // holding A hurries the text along
+    while (t < need) {
+      await wait(16 * clock.speed);
+      t += 16 * (Input.held('a') || Input.held('b') ? 4 : 1);
+    }
+  }
+
+  float(side: number, str: string, color: string, big = false): void {
+    const [x, y] = this.pos(side);
+    const n = this.floats.filter((f) => f.t < 400).length;
+    this.floats.push({ x: x + 32 + ((n * 13) % 30) - 12, y: y + 20 - (n % 3) * 7, text: str, color, t: 0, big });
+  }
+
+  async lunge(side: number): Promise<void> {
+    const dir = side === this.me ? 1 : -1;
+    const a = this.an[side]!;
+    await tween(90, (k) => {
+      a.dx = dir * 12 * ease.out(k);
+      a.dy = -dir * 5 * ease.out(k);
+    });
+    await tween(110, (k) => {
+      a.dx = dir * 12 * (1 - k);
+      a.dy = -dir * 5 * (1 - k);
+    });
+    a.dx = 0;
+    a.dy = 0;
+  }
+
+  async pulse(side: number): Promise<void> {
+    const a = this.an[side]!;
+    await tween(220, (k) => (a.dy = -4 * Math.sin(k * Math.PI)));
+    a.dy = 0;
+  }
+
+  async hitFx(side: number, big: boolean): Promise<void> {
+    const a = this.an[side]!;
+    a.flash = 1;
+    if (big) this.shake = 180;
+    await tween(big ? 200 : 130, (k) => {
+      a.dx = Math.sin(k * Math.PI * 4) * (big ? 5 : 3) * (1 - k);
+      a.flash = 1 - k;
+    });
+    a.dx = 0;
+    a.flash = 0;
+  }
+
+  async sendOut(side: number, idx: number): Promise<void> {
+    this.out[side] = idx;
+    const a = this.an[side]!;
+    a.sink = 0;
+    this.hidden[side] = false;
+    sfx('jump');
+    await tween(260, (k) => {
+      a.a = k;
+      a.dy = -10 * (1 - ease.out(k));
+    });
+    a.a = 1;
+    a.dy = 0;
+  }
+
+  async recall(side: number): Promise<void> {
+    const a = this.an[side]!;
+    await tween(200, (k) => (a.a = 1 - k));
+    this.hidden[side] = true;
+    a.a = 1;
+  }
+
+  async play(events: Ev[]): Promise<void> {
+    for (const e of events) {
+      await this.playOne(e);
+      if (e.v) this.view = e.v;
+    }
+    this.view = snaps(this.st);
+  }
+
+  async playOne(e: Ev): Promise<void> {
+    switch (e.e) {
+      case 'turn':
+      case 'draw':
+        if (e.e === 'draw' && e.s === this.me) sfx('draw');
+        break;
+      case 'use': {
+        const m = MOVES[e.move]!;
+        this.message = `${this.nm(e.s)} used ${m.name}!`;
+        if (m.cat === 'util') {
+          sfx('buff');
+          await this.pulse(e.s);
+        } else await this.lunge(e.s);
+        await wait(160);
+        break;
+      }
+      case 'hit': {
+        if (e.v) this.view = e.v;
+        const big = e.n === 1 && e.dmg > (this.view[e.s]!.maxHp * 0.3);
+        sfx(big ? 'bigHit' : e.n > 1 ? 'hit2' : 'hit');
+        if (e.block) {
+          this.float(e.s, `GUARD ${e.block}`, '#a8b8d0');
+          if (e.dmg === 0) sfx('block');
+        }
+        if (e.dmg > 0) this.float(e.s, String(e.dmg), e.floor ? '#c8c8d0' : e.soft ? '#f8a030' : '#ffffff', big);
+        if (e.n > 1) this.message = `Hit ${e.i + 1} of ${e.n}!${e.soft && e.i > 0 ? ' Its guard is down!' : ''}`;
+        else if (e.floor) this.message = 'It barely got through...';
+        await this.hitFx(e.s, big);
+        await wait(e.n > 1 ? 60 : 200);
+        break;
+      }
+      case 'dodge':
+        sfx('dodge');
+        this.float(e.s, 'DODGE', '#58d8e8');
+        this.message = `${this.nm(e.s)} dodged!`;
+        await tween(200, (k) => (this.an[e.s]!.dx = Math.sin(k * Math.PI) * (e.s === this.me ? -12 : 12)));
+        this.an[e.s]!.dx = 0;
+        await wait(120);
+        break;
+      case 'thorn':
+        if (e.v) this.view = e.v;
+        sfx('thorn');
+        this.float(e.s, String(e.dmg), '#68d058');
+        this.an[e.s]!.flash = 0.6;
+        await tween(110, (k) => (this.an[e.s]!.flash = 0.6 * (1 - k)));
+        break;
+      case 'hp': {
+        if (e.v) this.view = e.v;
+        const b = this.side(e.s).team[e.idx];
+        const onField = e.idx === this.out[e.s];
+        if (e.d > 0) {
+          sfx('heal');
+          if (onField) this.float(e.s, `+${e.d}`, '#68e088');
+          if (e.why === 'revive') this.message = `${b?.name ?? 'It'} is back on its feet!`;
+          else if (!onField) this.message = `${b?.name ?? 'It'} recovered ${e.d} HP.`;
+          else if (e.why !== 'drain' && e.why !== 'regen') this.message = `${this.nm(e.s)} recovered ${e.d} HP.`;
+        } else {
+          sfx(e.why === 'poison' ? 'poison' : 'hit2');
+          if (onField) this.float(e.s, String(-e.d), e.why === 'poison' ? '#c878e8' : '#f88878');
+          if (e.why === 'poison') this.message = `${this.nm(e.s)} is hurt by Poison!`;
+          else if (e.why === 'recoil') this.message = `${this.nm(e.s)} is hit by the recoil!`;
+          else if (e.why === 'cost') this.message = `${this.nm(e.s)} paid ${-e.d} HP!`;
+        }
+        await wait(e.why === 'drain' || e.why === 'regen' ? 180 : 340);
+        break;
+      }
+      case 'stage':
+        sfx(e.n > 0 ? 'buff' : 'debuff');
+        this.float(e.s, `${STAT_SHORT[e.stat]} ${e.n > 0 ? '+' : ''}${e.n}`, e.n > 0 ? '#f88868' : '#78a8f8');
+        this.message = `${this.nm(e.s)}'s ${STAT_SHORT[e.stat]} ${e.n > 0 ? 'rose' : 'fell'}${Math.abs(e.n) > 1 ? ' sharply' : ''}!`;
+        await wait(330);
+        break;
+      case 'con':
+        sfx(e.n > 0 ? 'buff' : 'debuff');
+        this.float(e.s, `CON ${e.n > 0 ? '+' : ''}${e.n}`, e.n > 0 ? '#f8d040' : '#78a8f8');
+        this.message = `${this.nm(e.s)}'s Constitution ${e.n > 0 ? 'rose' : 'fell'}${e.turns === 1 ? ' for the turn' : ''}!`;
+        await wait(330);
+        break;
+      case 'ctr': {
+        if (!e.d) {
+          this.message = `${this.nm(e.s)} is cured of Poison.`;
+          await wait(300);
+          break;
+        }
+        if (e.d < 0 || e.c === 'jam' || e.c === 'endure') break;
+        const t = e.c === 'thorns' ? ['THN', '#68d058'] : CTR_TAG[e.c];
+        if (t) this.float(e.s, e.c === 'charge' ? 'CHARGED' : e.c === 'guard' ? `GUARD ${e.d}` : `${t[0]} +${e.d}`, e.c === 'poison' ? '#c878e8' : '#f8e078');
+        if (e.c === 'poison') {
+          sfx('poison');
+          this.message = `${this.nm(e.s)} was poisoned!`;
+        } else if (e.c === 'guard') sfx('block');
+        else if (e.c === 'expose') this.message = `${this.nm(e.s)} is Exposed!`;
+        else if (e.c === 'stun') break;
+        await wait(e.c === 'mom' ? 60 : 240);
+        break;
+      }
+      case 'faint': {
+        sfx('faint');
+        this.message = `${this.nm(e.s, this.side(e.s).team[e.idx] ?? null)} is knocked out!`;
+        const a = this.an[e.s]!;
+        await tween(420, (k) => {
+          a.sink = k * 40;
+          a.a = 1 - k;
+        });
+        this.hidden[e.s] = true;
+        a.a = 1;
+        a.sink = 0;
+        await wait(350);
+        break;
+      }
+      case 'swap': {
+        if (!this.hidden[e.s] && this.out[e.s] !== e.to) {
+          this.message = e.s === this.me ? `${this.side(e.s).team[e.from]?.name ?? ''}, come back!` : `${this.setup.foeTitle || 'The foe'} called ${this.side(e.s).team[e.from]?.name ?? 'it'} back!`;
+          await this.recall(e.s);
+        }
+        const b = this.side(e.s).team[e.to];
+        this.message = e.s === this.me ? `Go, ${b?.name ?? ''}!` : `${this.setup.foeTitle || 'The foe'} sent out ${b?.name ?? ''}!`;
+        if (e.v) {
+          this.view = e.v;
+          this.hpShown[e.s] = e.v[e.s]!.hp;
+        }
+        await this.sendOut(e.s, e.to);
+        await wait(250);
+        break;
+      }
+      case 'msg':
+        await this.say(e.text, 350);
+        break;
+      case 'stunned':
+        this.message = `${this.nm(e.s)} was caught off guard and lost its move!`;
+        this.float(e.s, 'STUNNED', '#f8e078');
+        await wait(700);
+        break;
+      case 'fail':
+        this.message = 'But nothing happened.';
+        await wait(450);
+        break;
+      case 'item': {
+        const b = this.side(e.s).team[e.idx];
+        this.message = `${e.s === this.me ? 'You' : this.setup.foeTitle} used ${itemDef(e.item).name}${b ? ` on ${b.name}` : ''}.`;
+        sfx('item');
+        await wait(450);
+        break;
+      }
+      case 'catch': {
+        this.message = `You offer the ${itemDef(e.item).name}...`;
+        sfx('catchToss');
+        const [fx, fy] = this.pos(this.foe);
+        void fx;
+        await tween(380, (k) => (this.snackY = 60 - Math.sin(k * Math.PI) * 50 + (fy + 40 - 60) * k));
+        this.snackY = fy + 44;
+        for (let i = 0; i < e.shakes; i++) {
+          sfx('wobble');
+          this.message = ['It sniffs it...', 'It takes a nibble...', 'It is thinking it over...'][i]!;
+          await tween(360, (k) => (this.snackWobble = Math.sin(k * Math.PI * 2) * 3));
+          await wait(260);
+        }
+        this.snackWobble = 0;
+        this.snackY = -1;
+        if (e.ok) {
+          sfx('caught');
+          this.message = `${this.shownB(this.foe)?.name ?? 'It'} decided it likes you!`;
+          const a = this.an[this.foe]!;
+          await tween(500, (k) => (a.dy = -Math.abs(Math.sin(k * Math.PI * 3)) * 8));
+          a.dy = 0;
+          await wait(500);
+        } else {
+          this.message = e.shakes === 0 ? 'It turned up its nose!' : e.shakes === 1 ? 'It ate it and felt nothing!' : 'So close! It wants a better offer!';
+          await wait(700);
+        }
+        break;
+      }
+      case 'run':
+        if (this.setup.kind === 'pvp') break;
+        this.message = e.ok ? 'You got away safely!' : 'You couldn\'t get away!';
+        sfx(e.ok ? 'jump' : 'nope');
+        await wait(600);
+        break;
+      case 'end':
+        break;
+    }
+  }
+
+  // ---------------------------------------------------------------- drawing
+
+  drawInfo(c: Ctx, i: number, x: number, y: number): void {
+    const b = this.shownB(i);
+    if (!b || this.hidden[i]) return;
+    const v = this.view[i]!;
+    const mine = i === this.me;
+    box(c, x, y, 112, mine ? 37 : 32, 'warm');
+    ink(c, b.name, x + 6, y + 5);
+    tiny(c, `LV${b.lv}`, x + 106, y + 7, '#606878', 'right');
+    tiny(c, 'HP', x + 6, y + 17, '#c88020');
+    const f = Math.max(0, this.hpShown[i]! / v.maxHp);
+    rect(c, x + 16, y + 16, 62, 7, '#303840');
+    bar(c, x + 17, y + 17, 60, 5, f, hpColor(f));
+    if (mine) tiny(c, `${Math.max(0, Math.round(this.hpShown[i]!))}/${v.maxHp}`, x + 106, y + 17, '#404858', 'right');
+    else {
+      // which of the foe's team are still standing
+      const team = this.side(i).team;
+      team.forEach((t, k) => rect(c, x + 84 + k * 6, y + 17, 4, 4, t.hp > 0 ? '#e85050' : '#b0b0b8'));
+    }
+    conPips(c, x + 6, y + 25, v.con);
+    const st = STYLES[b.style];
+    tag(c, x + 106 - measure(st.name.toUpperCase(), TINY) - 4, y + 24, st.name.toUpperCase(), st.color[1]);
+    statusTags(c, v, x + 2, y + (mine ? 38 : 33), 112);
+  }
+
+  drawSprite(c: Ctx, i: number): void {
+    const b = this.shownB(i);
+    if (!b || this.hidden[i]) return;
+    const a = this.an[i]!;
+    const [x0, y0] = this.pos(i);
+    const breathe = Math.floor((this.t + i * 400) / 600) % 2;
+    const img = nixieSprite(b.sp, { back: i === this.me, glitter: b.glitter, frame: breathe });
+    const x = Math.round(x0 + a.dx + (this.shake > 0 ? Math.sin(this.t / 14) * 2 : 0));
+    const y = Math.round(y0 + a.dy + a.sink);
+    c.globalAlpha = Math.max(0, Math.min(1, a.a));
+    if (a.sink > 0) {
+      c.save();
+      c.beginPath();
+      c.rect(x, y0, 64, 64);
+      c.clip();
+      c.drawImage(img, x, y);
+      c.restore();
+    } else c.drawImage(img, x, y);
+    if (a.flash > 0.05) {
+      c.globalAlpha = Math.min(1, a.flash);
+      c.drawImage(flatSprite(img, '#ffffff', `${b.sp}${i === this.me ? 'b' : 'f'}${b.glitter ? 'g' : ''}${breathe}`), x, y);
+    }
+    c.globalAlpha = 1;
+  }
+
+  drawCard(c: Ctx, card: Card, i: number, n: number): void {
+    const m = MOVES[card.m]!;
+    const [x, y0, w, h] = this.cardRect(i, n);
+    const sel = this.mode === 'pick' && this.cur === i;
+    const q = this.queued.indexOf(i);
+    const y = y0 - (sel ? 4 : 0) - (q >= 0 ? 7 : 0);
+    const st = m.style === 'any' ? null : STYLES[m.style];
+    const edge = st ? st.color[1] : '#585868';
+    const fill = st ? st.color[2] : '#e8e8f0';
+    panel(c, x, y, w, h, sel ? '#ffffff' : fill, edge);
+    rect(c, x + 1, y + 1, w - 2, 9 + (w < 40 ? 6 : 6), st ? st.color[0] : '#9090a0');
+    // name: up to two lines
+    const lines = wrap(m.name.toUpperCase(), w - 4, TINY).slice(0, 2);
+    lines.forEach((ln, k) => tiny(c, ln, x + Math.floor(w / 2), y + 2 + k * 6 + (lines.length === 1 ? 3 : 0), '#ffffff', 'center'));
+    // the middle: what it will do right now
+    let mid = '';
+    let color = '#404858';
+    if (m.cat === 'util') mid = shortLine(m);
+    else {
+      const first = this.side(this.me) && this.view[this.me]!.stage.spe >= -9;
+      const p = planAttack(this.st, this.me, m, first);
+      const same = p.dmg.every((d) => d === p.dmg[0]);
+      mid = p.dmg.length > 1 ? (same && w >= 38 ? `${p.dmg[0]}×${p.dmg.length}` : `${p.total}`) : `${p.total}`;
+      if (p.floor.every(Boolean)) color = '#9098a8';
+      else if (p.soft.some(Boolean)) color = '#d86818';
+    }
+    const midLines = measure(mid) <= w - 4 ? [mid] : wrap(mid, w - 4, TINY).slice(0, 2);
+    if (midLines.length === 1 && measure(mid) <= w - 4 && m.cat !== 'util') ink(c, mid, x + Math.floor(w / 2), y + 22, { align: 'center', color, shadow: '#d8d8e0' });
+    else midLines.forEach((ln, k) => tiny(c, ln, x + Math.floor(w / 2), y + 22 + k * 7, color, 'center'));
+    if (m.cat !== 'util' && (m.hits ?? 1) > 1) tiny(c, `${hitCount(this.side(this.me), act(this.side(this.me)), m)} HITS`, x + Math.floor(w / 2), y + 32, '#d86818', 'center');
+    // bottom: kind and flags
+    tag(c, x + 2, y + h - 9, KIND_TAG[m.cat], KIND_COLOR[m.cat]);
+    let fx = x + w - 2;
+    const flagTag = (str: string, col: string): void => {
+      const tw = measure(str, TINY) + 4;
+      fx -= tw + 1;
+      tag(c, fx + 1, y + h - 9, str, col);
+    };
+    if (w >= 38) {
+      if (m.quick) flagTag('Q', '#30a8b8');
+      if (m.exhaust) flagTag('1X', '#c03060');
+      if (m.prio) flagTag(m.prio > 0 ? '1ST' : 'LAST', '#806040');
+    }
+    // who brought it
+    const owner = this.side(this.me).team[card.o];
+    if (owner && w >= 38) {
+      rect(c, x + w - 6, y + h - 19, 4, 4, owner.hp > 0 ? STYLES[owner.style].color[0] : '#b0b0b8');
+    }
+    if (q >= 0) tag(c, x + 2, y - 8, `${q + 1}`, '#30a8b8');
+    if (sel) {
+      c.strokeStyle = '#e04848';
+      c.lineWidth = 1;
+      c.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
+    }
+  }
+
+  drawHand(c: Ctx): void {
+    const side = this.side(this.me);
+    const hand = side.hand;
+    const n = hand.length;
+    rect(c, 0, 92, W, 68, '#283040');
+    rect(c, 0, 92, W, 1, '#101820');
+    // what the highlighted thing does
+    let line = '';
+    if (this.cur < n) {
+      const card = hand[this.cur]!;
+      const m = MOVES[card.m]!;
+      line = describe(m);
+      if (m.cat !== 'util') {
+        const p = planAttack(this.st, this.me, m, true);
+        if (p.dmg.length > 1 && !p.dmg.every((d) => d === p.dmg[0])) line = `${p.dmg.join('+')}=${p.total}. ${line}`;
+      }
+      const owner = side.team[card.o];
+      if (owner && owner !== act(side)) line = `${line} (${owner.name}'s move)`;
+    } else {
+      const b = this.buttons()[this.cur - n];
+      line = b?.id === 'swap' ? 'Bring in a teammate. The one leaving loses all its boosts; its moves stay in the deck.' : b?.id === 'bag' ? (this.setup.canCatch ? 'Use an item, or offer the wild Nixie a snack.' : 'Use an item.') : this.setup.kind === 'pvp' ? 'Give up the battle.' : this.setup.canRun ? 'Try to get away.' : 'There is no running from a tamer battle.';
+    }
+    wrap(line, W - 8, TINY).slice(0, 2).forEach((ln, k) => tiny(c, ln, 4, 94 + k * 6, '#e8ecf4'));
+    hand.forEach((card, i) => {
+      if (i !== this.cur) this.drawCard(c, card, i, n);
+    });
+    if (this.cur < n) this.drawCard(c, hand[this.cur]!, this.cur, n);
+    this.buttons().forEach((b, i) => {
+      const sel = this.cur === n + i;
+      panel(c, 198, 108 + i * 17, 40, 15, b.on ? (sel ? '#ffffff' : '#d8e0f0') : '#58606c', sel ? '#e04848' : '#101820');
+      tiny(c, b.label, 218, 113 + i * 17, b.on ? '#283040' : '#8890a0', 'center');
+    });
+    tiny(c, `DECK ${side.deck.length}`, 2, 86, '#283040');
+    tiny(c, `USED ${side.discard.length}`, 40, 86, '#283040');
+  }
+
+  draw(c: Ctx): void {
+    c.drawImage(backdrop(this.setup.backdrop), 0, 0);
+    // trainer portrait sliding during the intro
+    if (this.trainerX < W && this.setup.foeLook) {
+      const img = charSprite(this.setup.foeLook, 0, 0);
+      c.drawImage(img, Math.round(this.trainerX), 6, 48, 60);
+    }
+    this.drawSprite(c, this.foe);
+    this.drawSprite(c, this.me);
+    if (this.snackY >= 0) {
+      const [fx] = this.pos(this.foe);
+      rect(c, fx + 28 + Math.round(this.snackWobble), Math.round(this.snackY), 7, 6, '#784018');
+      rect(c, fx + 29 + Math.round(this.snackWobble), Math.round(this.snackY) + 1, 5, 4, '#f0a848');
+    }
+    this.drawInfo(c, this.foe, 2, 2);
+    this.drawInfo(c, this.me, 126, 50);
+    // what the computer is about to do
+    const intent = this.mode === 'pick' ? this.s.intent() : null;
+    if (intent && !this.hidden[this.foe]) {
+      let str = '';
+      let col = '#606878';
+      if (intent.t === 'cards') {
+        const cards = intent.idx.map((k) => this.side(this.foe).hand[k]).filter((k): k is Card => !!k);
+        const last = cards[cards.length - 1];
+        if (last) {
+          const m = MOVES[last.m]!;
+          str = `${cards.length > 1 ? `${cards.length} MOVES: ` : ''}${m.name.toUpperCase()}${(m.hits ?? 1) > 1 ? ` ×${m.hits}` : ''}`;
+          col = KIND_COLOR[m.cat];
+        }
+      } else if (intent.t === 'swap') str = 'SWAPPING OUT';
+      if (str) {
+        const w = measure(`NEXT ▶ ${str}`, TINY) + 6;
+        panel(c, 118, 4, w, 9, '#f8f8f8', col);
+        tiny(c, `NEXT ▶ ${str}`, 121, 6, col);
+      }
+    }
+    for (const f of this.floats) {
+      const k = f.t / 900;
+      const y = Math.round(f.y - 16 * ease.out(Math.min(1, k * 1.6)));
+      c.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
+      if (f.big) lit(c, f.text, f.x + 1, y - 1, { align: 'center', color: '#f8e078' });
+      text(c, f.text, f.x, y, { align: 'center', color: f.color, shadow: '#282830' });
+      c.globalAlpha = 1;
+    }
+    if (this.mode === 'pick') this.drawHand(c);
+    else {
+      rect(c, 0, 92, W, 68, '#283040');
+      box(c, 2, 104, W - 4, 54, 'plain');
+      wrap(this.message, W - 28).slice(0, 3).forEach((ln, i) => ink(c, ln, 12, 114 + i * 13));
+    }
+  }
+}
+
+// ------------------------------------------------------------------ running one
+
+export async function battleScene(setup: BattleSetup): Promise<BattleEnd> {
+  const v = new BattleView(setup);
+  const s = setup.session;
+  const prevSpeed = clock.speed;
+  clock.speed = [0.8, 1, 1.6, 2.6][Math.round(G.save.opts.battle)] ?? 1;
+  await fadeOut(120, '#ffffff');
+  push(v);
+  music(setup.tune);
+  v.hidden = [true, true];
+  let treat: string | undefined;
+  try {
+    await fadeIn(200);
+    const st = s.state;
+    const foeSide = st.sides[v.foe]!;
+    const mySide = st.sides[v.me]!;
+    if (setup.kind === 'wild') {
+      v.message = `A wild ${act(foeSide).name} appeared!`;
+      await v.sendOut(v.foe, foeSide.active);
+      if (act(foeSide).glitter) {
+        sfx('caught');
+        await flash('#fff8b0', 200);
+        await v.say('It glitters! You have never seen one this colour!', 900);
+      } else await wait(650);
+    } else {
+      v.trainerX = W;
+      v.message = setup.intro ?? `${setup.foeTitle} wants to battle!`;
+      await tween(280, (k) => (v.trainerX = W - 62 * ease.out(k)));
+      await v.say(v.message, 800);
+      await tween(200, (k) => (v.trainerX = W - 62 + 80 * k));
+      v.trainerX = 400;
+      v.message = `${setup.foeTitle} sent out ${act(foeSide).name}!`;
+      await v.sendOut(v.foe, foeSide.active);
+      await wait(400);
+    }
+    v.message = `Go, ${act(mySide).name}!`;
+    await v.sendOut(v.me, mySide.active);
+    await wait(300);
+    await v.play(s.opening.filter((e) => e.e !== 'draw'));
+    let gone = false;
+    s.onGone?.(() => {
+      gone = true;
+      if (v.resolvePick) v.give({ t: 'run' });
+    });
+    while (st.phase !== 'over' && !gone) {
+      if (st.phase === 'replace') {
+        let to: number | null = null;
+        if (st.sides[v.me]!.mustSwap) {
+          v.mode = 'anim';
+          v.message = 'Who goes in next?';
+          to = await v.partyPick('Send out who?', (b) => alive(b), false);
+        } else v.message = 'Waiting for the other tamer...';
+        await v.play(await s.replace(to));
+        continue;
+      }
+      const a = await v.pickAction();
+      if (a.t === 'catch') treat = a.item;
+      v.message = setup.kind === 'pvp' ? 'Waiting for the other tamer...' : '';
+      const ev = await s.submit(a);
+      if (!ev.length && (st.phase as string) !== 'over') {
+        await v.say('That can\'t be done right now.', 500);
+        continue;
+      }
+      await v.play(ev);
+    }
+    if (gone && st.phase !== 'over') {
+      st.result = 'win';
+      await v.say('The other tamer left. You win by default!', 900);
+    }
+    const res = st.result === null ? null : v.me === 0 ? st.result : st.result === 'win' ? 'lose' : st.result === 'lose' ? 'win' : st.result;
+    if (res === 'win') {
+      music('victory');
+      await v.say(setup.kind === 'wild' ? 'You won!' : `You beat ${setup.foeTitle}!`, 900);
+    } else if (res === 'lose') await v.say(setup.kind === 'pvp' ? 'You lost the battle.' : 'All of your Nixies are knocked out!', 1100);
+    return { result: res, state: st, treat: res === 'caught' ? treat : undefined };
+  } finally {
+    clock.speed = prevSpeed;
+    await fadeOut(200);
+    pop(v);
+    s.close?.();
+  }
+}
+
+/** a small canvas with a Nixie's icon, for menus that list a battle party */
+export function iconOf(sp: number, glitter?: boolean): HTMLCanvasElement {
+  return nixieIcon(sp, glitter);
+}
