@@ -349,7 +349,10 @@ export async function fadeOut(ms = 250, color = '#000000'): Promise<void> {
 }
 export async function fadeIn(ms = 250): Promise<void> {
   keepFadeOnTop();
-  await tween(ms, (k) => (fader.a = 1 - k));
+  // from however dark it is now: fading in when nothing is faded does nothing
+  const from = fader.a;
+  if (from <= 0) return;
+  await tween(ms * from, (k) => (fader.a = from * (1 - k)));
   fader.a = 0;
 }
 export async function flash(color = '#ffffff', ms = 120): Promise<void> {

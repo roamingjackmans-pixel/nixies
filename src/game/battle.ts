@@ -73,6 +73,8 @@ export interface Side {
   mustSwap: boolean;
   ai?: AiLevel;
   runTries: number;
+  /** house rules: counters every Nixie on this side gets when it comes out (FlashGames modifiers) */
+  enter?: Partial<Record<Counter, number>>;
 }
 
 export type Action =
@@ -237,6 +239,7 @@ export interface SideInit {
   team: BattlerInit[];
   handSize?: number;
   ai?: AiLevel;
+  enter?: Partial<Record<Counter, number>>;
 }
 
 function makeSide(init: SideInit): Side {
@@ -245,7 +248,7 @@ function makeSide(init: SideInit): Side {
   team.forEach((b, o) => b.moves.forEach((m) => deck.push({ m, o })));
   let active = team.findIndex(alive);
   if (active < 0) active = 0;
-  return { name: init.name, team, active, deck, discard: [], hand: [], gone: [], handSize: init.handSize ?? 4, drawBonus: 0, res: resonance(init.team), played: {}, choice: null, mustSwap: false, ai: init.ai, runTries: 0 };
+  return { name: init.name, team, active, deck, discard: [], hand: [], gone: [], handSize: init.handSize ?? 4, drawBonus: 0, res: resonance(init.team), played: {}, choice: null, mustSwap: false, ai: init.ai, runTries: 0, ...(init.enter ? { enter: init.enter } : {}) };
 }
 
 export function createBattle(kind: BattleKind, seed: number, a: SideInit, b: SideInit): { state: BattleState; events: Ev[] } {
@@ -266,6 +269,7 @@ function onEnter(st: BattleState, s: number, ev: Ev[]): void {
   if ((side.res.spiker ?? 0) >= 2) addCtr(st, s, 'thorns', Math.max(1, Math.round(b.def * 0.3)), ev);
   if ((side.res.mystic ?? 0) >= 4) addCtr(st, s, 'mana', 2, ev);
   if ((foe.res.saboteur ?? 0) >= 4) addCtr(st, s, 'expose', 2, ev);
+  for (const [c, n] of Object.entries(side.enter ?? {}) as [Counter, number][]) addCtr(st, s, c, n, ev);
 }
 
 function draw(st: BattleState, s: number, ev: Ev[]): void {

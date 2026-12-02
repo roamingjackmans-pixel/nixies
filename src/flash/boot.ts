@@ -1,7 +1,11 @@
-// FlashGames mode (?flash=...): filled in by flash/run.ts. Until a run is requested this does nothing.
+// FlashGames mode (?flash=...): see flash/run.ts. flash-run.js is the FlashGames SDK, copied in unchanged.
+import './flash-run.js';
+
 export function flashActive(): boolean {
-  return false;
+  return !!window.FlashRun?.active;
 }
+
 export async function flashBoot(): Promise<void> {
-  /* replaced below once the FlashGames run is built */
+  const { runFlash } = await import('./run');
+  await runFlash();
 }

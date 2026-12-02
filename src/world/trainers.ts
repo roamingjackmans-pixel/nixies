@@ -280,7 +280,7 @@ export function formAt(base: Species, lv: number): Species {
 const firstForms = SPECIES.filter((s) => s.stage === 1 && !s.legendary);
 const STARTERS = new Set([1, 4, 7]);
 
-function pickTeam(rng: Rng, style: StyleId, lo: number, hi: number, n: number, offStyle = 0.2): TeamSlot[] {
+export function pickTeam(rng: Rng, style: StyleId, lo: number, hi: number, n: number, offStyle = 0.2): TeamSlot[] {
   const own = firstForms.filter((s) => s.style === style && !STARTERS.has(s.id));
   const other = firstForms.filter((s) => s.style !== style && !STARTERS.has(s.id));
   const team: TeamSlot[] = [];
@@ -441,6 +441,10 @@ export function setRivalStarter(playerStarter: number): void {
     last.sp = counter + stage;
     delete last.moves;
   }
+}
+
+export function bossTeams(): TrainerDef[] {
+  return BOSSES.filter((b) => !b.id.startsWith('rival'));
 }
 
 export function allBossIds(): string[] {

@@ -28,6 +28,8 @@ export interface BattleSetup {
   canRun: boolean;
   canItems: boolean;
   dark?: boolean;
+  /** called for every event as it is played (FlashGames scoring) */
+  onEvent?: (e: Ev, me: number) => void;
 }
 
 export interface BattleEnd {
@@ -83,7 +85,7 @@ function backdrop(id: string): HTMLCanvasElement {
       g.fillRect(cx - half, cy + y, half * 2, 1);
     }
   };
-  oval(188, 60, 42, 8);
+  oval(192, 56, 42, 8);
   oval(46, 86, 50, 9);
   backs.set(id, c);
   return c;
@@ -189,7 +191,7 @@ class BattleView implements Layer {
     return i === this.me ? n : this.setup.kind === 'wild' ? `Wild ${n}` : `Foe ${n}`;
   }
   pos(i: number): [number, number] {
-    return i === this.me ? [14, 24] : [156, 0];
+    return i === this.me ? [14, 24] : [160, -5];
   }
 
   // ---------------------------------------------------------------- input while choosing
@@ -472,6 +474,7 @@ class BattleView implements Layer {
 
   async play(events: Ev[]): Promise<void> {
     for (const e of events) {
+      this.setup.onEvent?.(e, this.me);
       await this.playOne(e);
       if (e.v) this.view = e.v;
     }
@@ -668,23 +671,24 @@ class BattleView implements Layer {
     if (!b || this.hidden[i]) return;
     const v = this.view[i]!;
     const mine = i === this.me;
-    box(c, x, y, 112, mine ? 37 : 32, 'warm');
-    ink(c, b.name, x + 6, y + 5);
-    tiny(c, `LV${b.lv}`, x + 106, y + 7, '#606878', 'right');
-    tiny(c, 'HP', x + 6, y + 17, '#c88020');
+    box(c, x, y, 112, 32, 'warm');
+    ink(c, b.name, x + 6, y + 4);
+    const st = STYLES[b.style];
+    const code = st.name.slice(0, 3).toUpperCase();
+    tag(c, x + 106 - measure(code, TINY) - 4, y + 4, code, st.color[1]);
+    tiny(c, `LV${b.lv}`, x + 106 - measure(code, TINY) - 7, y + 5, '#606878', 'right');
+    tiny(c, 'HP', x + 6, y + 16, '#c88020');
     const f = Math.max(0, this.hpShown[i]! / v.maxHp);
-    rect(c, x + 16, y + 16, 62, 7, '#303840');
-    bar(c, x + 17, y + 17, 60, 5, f, hpColor(f));
-    if (mine) tiny(c, `${Math.max(0, Math.round(this.hpShown[i]!))}/${v.maxHp}`, x + 106, y + 17, '#404858', 'right');
+    rect(c, x + 16, y + 15, mine ? 52 : 62, 7, '#303840');
+    bar(c, x + 17, y + 16, mine ? 50 : 60, 5, f, hpColor(f));
+    if (mine) tiny(c, `${Math.max(0, Math.round(this.hpShown[i]!))}/${v.maxHp}`, x + 106, y + 16, '#404858', 'right');
     else {
       // which of the foe's team are still standing
       const team = this.side(i).team;
-      team.forEach((t, k) => rect(c, x + 84 + k * 6, y + 17, 4, 4, t.hp > 0 ? '#e85050' : '#b0b0b8'));
+      team.forEach((t, k) => rect(c, x + 84 + k * 6, y + 16, 4, 4, t.hp > 0 ? '#e85050' : '#b0b0b8'));
     }
-    conPips(c, x + 6, y + 25, v.con);
-    const st = STYLES[b.style];
-    tag(c, x + 106 - measure(st.name.toUpperCase(), TINY) - 4, y + 24, st.name.toUpperCase(), st.color[1]);
-    statusTags(c, v, x + 2, y + (mine ? 38 : 33), 112);
+    conPips(c, x + 6, y + 24, v.con);
+    statusTags(c, v, x + 22 + Math.min(v.con, 8) * 5, y + 23, 112 - 26 - Math.min(v.con, 8) * 5);
   }
 
   drawSprite(c: Ctx, i: number): void {
@@ -790,7 +794,7 @@ class BattleView implements Layer {
       const b = this.buttons()[this.cur - n];
       line = b?.id === 'swap' ? 'Bring in a teammate. The one leaving loses all its boosts; its moves stay in the deck.' : b?.id === 'bag' ? (this.setup.canCatch ? 'Use an item, or offer the wild Nixie a snack.' : 'Use an item.') : this.setup.kind === 'pvp' ? 'Give up the battle.' : this.setup.canRun ? 'Try to get away.' : 'There is no running from a tamer battle.';
     }
-    wrap(line, W - 8, TINY).slice(0, 2).forEach((ln, k) => tiny(c, ln, 4, 94 + k * 6, '#e8ecf4'));
+    wrap(line, W - 62, TINY).slice(0, 2).forEach((ln, k) => tiny(c, ln, 4, 94 + k * 6, '#e8ecf4'));
     hand.forEach((card, i) => {
       if (i !== this.cur) this.drawCard(c, card, i, n);
     });
@@ -800,8 +804,7 @@ class BattleView implements Layer {
       panel(c, 198, 108 + i * 17, 40, 15, b.on ? (sel ? '#ffffff' : '#d8e0f0') : '#58606c', sel ? '#e04848' : '#101820');
       tiny(c, b.label, 218, 113 + i * 17, b.on ? '#283040' : '#8890a0', 'center');
     });
-    tiny(c, `DECK ${side.deck.length}`, 2, 86, '#283040');
-    tiny(c, `USED ${side.discard.length}`, 40, 86, '#283040');
+    tiny(c, `DECK ${side.deck.length}  USED ${side.discard.length}`, 236, 94, '#8898b0', 'right');
   }
 
   draw(c: Ctx): void {
@@ -819,7 +822,7 @@ class BattleView implements Layer {
       rect(c, fx + 29 + Math.round(this.snackWobble), Math.round(this.snackY) + 1, 5, 4, '#f0a848');
     }
     this.drawInfo(c, this.foe, 2, 2);
-    this.drawInfo(c, this.me, 126, 50);
+    this.drawInfo(c, this.me, 126, 58);
     // what the computer is about to do
     const intent = this.mode === 'pick' ? this.s.intent() : null;
     if (intent && !this.hidden[this.foe]) {
@@ -836,8 +839,8 @@ class BattleView implements Layer {
       } else if (intent.t === 'swap') str = 'SWAPPING OUT';
       if (str) {
         const w = measure(`NEXT ▶ ${str}`, TINY) + 6;
-        panel(c, 118, 4, w, 9, '#f8f8f8', col);
-        tiny(c, `NEXT ▶ ${str}`, 121, 6, col);
+        panel(c, 4, 36, w, 9, '#f8f8f8', col);
+        tiny(c, `NEXT ▶ ${str}`, 7, 38, col);
       }
     }
     for (const f of this.floats) {
@@ -938,6 +941,8 @@ export async function battleScene(setup: BattleSetup): Promise<BattleEnd> {
     await fadeOut(200);
     pop(v);
     s.close?.();
+    // back to whatever was underneath, so the messages that follow can be seen
+    await fadeIn(200);
   }
 }
 

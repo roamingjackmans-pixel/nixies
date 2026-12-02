@@ -10,8 +10,8 @@ import type { Nixie, Species } from './types';
 export const MAX_LEVEL = 100;
 export const EV_MAX = 252;
 export const EV_TOTAL = 510;
-export const HP_BASE = 3.6;
-export const HP_PER_LEVEL = 0.11;
+export const HP_BASE = 4.6;
+export const HP_PER_LEVEL = 0.095;
 export const DEF_SCALE = 0.6;
 
 function tempMult(n: Nixie, i: number): number {
