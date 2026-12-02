@@ -107,6 +107,33 @@ export function installDebug(ow: Overworld): void {
         else void tap('a');
       }, 110);
     },
+    /** what is on top of the screen right now, for tests */
+    top(): { kind: string; labels?: string[]; title?: string } {
+      const t = layers[layers.length - 1] as unknown as { items?: { label: string }[]; o?: { title?: string }; lines?: string[]; mode?: string };
+      if ((t as unknown) === ow) return { kind: 'world' };
+      if (t.items) return { kind: 'menu', labels: t.items.map((i) => i.label), title: t.o?.title };
+      if (t.lines) return { kind: 'text' };
+      if (t.mode) return { kind: 'battle' };
+      return { kind: 'other' };
+    },
+    /** wait for a menu that has this choice, pressing A through any text on the way, then choose it */
+    async menu(label: string, ms = 30000): Promise<boolean> {
+      const t0 = Date.now();
+      while (Date.now() - t0 < ms) {
+        const t = layers[layers.length - 1] as unknown as { items?: { label: string }[]; i: number; pick(): void; lines?: string[] };
+        if (t.items) {
+          const k = t.items.findIndex((i) => i.label.startsWith(label));
+          if (k >= 0) {
+            t.i = k;
+            await sleep(60);
+            t.pick();
+            return true;
+          }
+        } else if (t.lines) await tap('a');
+        await sleep(90);
+      }
+      return false;
+    },
     /** walk to a tile (or next to it); resolves false if there is no way or something interrupted */
     async walkTo(tx: number, ty: number, adjacent = false): Promise<boolean> {
       const visits = new Map<number, number>();

@@ -422,6 +422,7 @@ export async function linkDesk(): Promise<void> {
         continue;
       }
       const code = made.room.code;
+      if (import.meta.env.DEV) (window as unknown as { __nxRoom?: string }).__nxRoom = code;
       if (inviteId) {
         const inv = await emit<{ ok?: boolean; error?: string }>(socket, 'friend:invite', { userId: inviteId });
         if (!inv.ok) await say(inv.error ?? 'Could not invite them.', { who: WHO });

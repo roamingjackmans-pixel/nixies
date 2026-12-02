@@ -1,0 +1,71 @@
+# CLAUDE.md — Nixies: Play with them All!
+
+A creature-collecting RPG in a GBA-era look (README.md). 153 Nixies in 74 family lines, ten playstyles instead of
+elemental types, eight Master Tamers and a World Tamer League. Your four Nixies pool their moves (five each) into one
+20-move deck: each turn you draw four and play one, and the Nixie that is out performs it. Browser game: Vite +
+TypeScript, one 240 x 160 canvas, no framework, all art and sound made in code. Hosted at
+`https://josephjackman.com/games/nixies/` (the games repo publishes this repo's `ready` branch). Accounts, cloud saves,
+trading and friend battles go through the shared Shoallhell server (game id `nx`).
+
+## How we work
+- The owner works on Windows 11 + PowerShell 5.1: commands you give them are exact PowerShell (chain with `;`).
+- Project path `C:\dev\Nixies`. The account server is `C:\dev\Shoallhell` (`server/index.js`: `/nx/me`, `/nx/profile`,
+  and the room relay). The games site is `C:\dev\DungeonJoe` (card, clip recipe `deploy/previews/recipes/nixies.mjs`).
+- Tone: funny, adult, cheeky PG-13 (innuendo and mild swearing at most; nothing explicit).
+- Names are plays on words: a trait plus a creature (Ocelattle = ocelot + rattle). Ocelattle is the owner's drawing.
+
+## The rules the owner set (do not change without asking)
+- Defense and Sp. Def are flat reductions, but a hit always does at least 20% of itself.
+- Constitution = how many hits of one attack get full defense; later hits face 40% of it.
+- Party is always four once you have four; a Nixie only leaves the party when another takes its place.
+- Moves of a knocked-out Nixie stay in the deck. Boosts sit on the Nixie that is out and are lost when it leaves.
+- Shuffled deck: draw 4, play 1, the rest are discarded; reshuffle when the deck runs out.
+- Playstyles only, no elemental chart. 27 lines of three forms, 25 of two, 22 single (4 legendary) = 153.
+- Every evolution is a different-looking creature (its own art recipe and usually a different body plan).
+- Fully grown Nixies are deliberately uneven (stat totals 440 to 570). The ten styles must stay within 30% of each
+  other in `npm run balance` (docs/balance/report.md).
+
+## Where things are
+- `src/game/battle.ts` — the battle rules: pure, deterministic, plain-JSON state, returns events. Never looks at a
+  move's id. `ai.ts` picks computer moves by trying each on a copy. `calc.ts` — stats, XP, evolving.
+- `src/data/` — `moves.ts` (moves are data; `describe()` writes the rules text from the same fields), `kits.ts`
+  (learnsets), `lines1.ts` / `lines2.ts` (the 74 families: stats, dex text, art recipes), `styles.ts` (playstyles,
+  Resonance text, and `STYLE_TUNE`, the per-style stat multipliers used for balancing), `items.ts`.
+- `src/art/` — `raster.ts` (pixel rasterizer), `nixieparts.ts` + `nixieart.ts` (Nixies drawn from recipes),
+  `tiles.ts`, `chars.ts`, `sprites.ts` (canvas cache).
+- `src/world/` — `gen.ts` (route / cave / town / room builders), `maps.ts` (the whole world), `trainers.ts`,
+  `story.ts` (scripts; they talk to the overworld only through the `World` handle).
+- `src/scenes/` — `overworld.ts`, `battle.ts` (the battle screen), `encounter.ts`, `progress.ts` (XP, learning,
+  evolving), `menus.ts`, `town.ts` (Care Club, Play Pen, shops), `title.ts`.
+- `src/net/` — `api.ts`, `cloud.ts` (local save first, cloud copy when signed in), `link.ts` (Friend Desk: trade and
+  battle over the room relay; the host's browser runs the battle).
+- `src/flash/` — FlashGames mode (`?flash=`): `mods.ts` is the modifier list, `public/flash.json` is written from it.
+- `src/debug.ts` — dev-only `window.__nx` with a player bot (walkTo, talkTo, auto); the e2e tests use it.
+
+## Rules that are easy to break
+- No `Math.random()` in `src/game`, `src/data` or `src/world`: use the seeded `Rng` (battles replay identically on
+  both ends of a friend battle; FlashGames days are the same for everyone).
+- `BattleState` and `Save` stay plain JSON. Change the save shape -> bump `SAVE_VERSION` and extend `migrate()`.
+- Text must use characters the pixel font has (`engine/font.ts`); tests check every name, line and sign.
+- Every map must stay walkable: `tests/unit/world.test.ts` builds all of them and checks exits, doors, people,
+  gift bags, and that every family of Nixies can be found.
+- FlashGames mode must never read or write the save or the account (`G.flash`), and `flash.json` ids stay stable.
+- No external images, fonts or audio files. Everything is drawn or synthesized in code.
+
+## Commands
+```powershell
+npm run dev                 # Shoallhell server :3031 (from ..\Shoallhell, if present) + Vite :5190; open /games/nixies/
+npm run dev:client          # Vite only (launch config "nixies-dev"): plays offline, accounts unavailable
+npm run typecheck; npm test # unit tests: battle rules, data, every map
+npm run test:e2e            # Playwright: the bot plays the opening, a catch, a Care Club visit, a tamer battle
+npm run build               # dist/
+npm run balance             # playstyle round-robin -> docs/balance/report.md
+npm run sheets              # contact sheets of all 153 Nixies -> sheets/ (look at them after touching the art)
+npx vitest run --config vitest.sim.config.ts flashjson   # rewrite public/flash.json from src/flash/mods.ts
+npx vitest run --config vitest.sim.config.ts icons       # rewrite the app icons
+```
+
+## Shipping
+Push `main` -> `.github/workflows/ready.yml` checks, builds and force-pushes `site/` to the `ready` branch -> the games
+repo picks it up within 10 minutes, or right away with `gh workflow run deploy.yml -R roamingjackmans-pixel/games`.
+Server changes ship from `C:\dev\Shoallhell` with `fly deploy`.
