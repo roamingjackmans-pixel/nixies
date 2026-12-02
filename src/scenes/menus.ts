@@ -461,12 +461,12 @@ export async function stylesScreen(): Promise<void> {
   const mine = (id: string): number => G.save.party.filter((n) => species(n.sp).style === id).length;
   await pickScreen({
     count: STYLE_IDS.length,
-    rect: (i) => [4, 20 + i * 13, 82, 13],
+    rect: (i) => [4, 20 + i * 12, 82, 12],
     draw(c, i) {
       backdrop(c, 'PLAYSTYLES');
-      box(c, 2, 16, 86, 140, 'plain');
+      box(c, 2, 16, 86, 132, 'plain');
       STYLE_IDS.forEach((id, k) => {
-        const y = 21 + k * 13;
+        const y = 22 + k * 12;
         if (k === i) text(c, '▶', 7, y + 1, { color: '#e04848' });
         const st = STYLES[id];
         rect(c, 16, y + 1, 5, 7, st.color[0]);
@@ -475,11 +475,11 @@ export async function stylesScreen(): Promise<void> {
         if (n) tiny(c, `x${n}`, 82, y + 2, n >= 2 ? '#c03030' : '#8890a0', 'right');
       });
       const st = STYLES[STYLE_IDS[i]!]!;
-      box(c, 90, 16, 148, 140, 'warm');
+      box(c, 90, 16, 148, 132, 'warm');
       styleTag(c, 96, 21, st.id);
-      let y = para(c, st.blurb, 96, 36, 136, { small: true });
+      let y = para(c, st.blurb, 96, 35, 136, { small: true });
       const part = (head: string, body: string, col: string): void => {
-        y += 4;
+        y += 3;
         tiny(c, head, 96, y, col);
         y = para(c, body, 96, y + 7, 136, { small: true });
       };

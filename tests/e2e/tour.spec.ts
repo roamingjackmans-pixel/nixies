@@ -1,6 +1,7 @@
 // The world tour: the bot visits every map, talks to everyone (which means fighting every tamer), walks through
 // every door and stairway and off every edge. It fails on a script error or on anything the bot cannot get out of.
-// Slow, so it only runs when asked:  $env:TOUR = '1'; npx playwright test tour   (PART=1..4 runs a quarter of it)
+// Slow, so it only runs when asked:  $env:TOUR = '1'; npx playwright test tour
+// PARTS=6 PART=1..6 runs one sixth of the maps, so several can run side by side.
 import { expect, test } from '@playwright/test';
 
 interface Report {
@@ -31,7 +32,8 @@ test('world tour', async ({ page }) => {
   }
   await page.waitForFunction(() => !!(window as unknown as { __nx?: unknown }).__nx, undefined, { timeout: 20_000 });
   const part = Number(process.env.PART ?? 0);
-  await page.evaluate((part) => {
+  const parts = Number(process.env.PARTS ?? 4);
+  await page.evaluate(([part, parts]) => {
     /* eslint-disable @typescript-eslint/no-explicit-any */
     const nx = (window as any).__nx;
     const rep: Report = { done: false, at: '', stuck: [], notes: [], battles: 0 };
@@ -59,23 +61,25 @@ test('world tour', async ({ page }) => {
     void (async () => {
       for (const who of ['Squirrage', 'Armadillord', 'Axolunar', 'Jaguarattle']) nx.give(who, 95);
       for (const it of ['katana', 'fireworks', 'flamingo', 'headlamp', 'scooter', 'leaguepass']) nx.item(it);
-      nx.speed(8);
+      nx.turbo(10);
       nx.auto(true);
       await settle('start');
       let ids: string[] = nx.allMapIds();
-      if (part) ids = ids.filter((_id: string, i: number) => i % 4 === part - 1);
+      if (part) ids = ids.filter((_id: string, i: number) => i % parts! === part - 1);
       for (const id of ids) {
         await nx.warp(id);
         if (!(await settle(`warp ${id}`))) break;
         const m = nx.ow.map;
         if (m.id !== id) rep.notes.push(`warp ${id} landed in ${m.id}`);
         let ok = true;
-        for (const n of [...m.npcs] as { id: string; trainer?: string }[]) {
+        for (const n of [...m.npcs] as { id: string; trainer?: string; script?: string }[]) {
+          // the Friend Desk opens the sign-in panel; friends.spec.ts covers it
+          if (n.script === 'link') continue;
           if (!(await back(id))) { ok = false; break; }
           nx.heal();
           if (!nx.ow.npcs.some((x: any) => x.def.id === n.id)) continue;
           // a shop or a desk keeps the conversation open for as long as you keep buying: give it a while, then back out
-          const talked = await Promise.race([nx.talkTo(n.id), sleep(n.trainer ? 240_000 : 15_000).then(() => 'slow')]);
+          const talked = await Promise.race([nx.talkTo(n.id), sleep(n.trainer ? 120_000 : 6_000).then(() => 'slow')]);
           if (talked === 'slow') {
             nx.auto(false);
             for (let i = 0; i < 80 && !nx.idle(); i++) {
@@ -122,7 +126,7 @@ test('world tour', async ({ page }) => {
       }
       rep.done = true;
     })();
-  }, part);
+  }, [part, parts]);
   let last = '';
   await expect.poll(async () => {
     const r = await page.evaluate(() => (window as unknown as { __tour: Report }).__tour);

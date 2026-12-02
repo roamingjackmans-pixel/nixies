@@ -17,8 +17,8 @@ export interface StyleDef {
 export const STYLES: Record<StyleId, StyleDef> = {
   flurry: {
     id: 'flurry', name: 'Flurry', color: ['#f08838', '#a04818', '#ffd098'],
-    blurb: 'Lots of little hits. Each one builds Momentum, and defenses crumble after the first hit unless the target has Constitution.',
-    counter: 'Bulwarks and Spikers. High Constitution shrugs off the little hits, and Thorns bite back on every one.',
+    blurb: 'Lots of little hits that build Momentum. After the first hit, only Constitution keeps a Defense up.',
+    counter: 'Bulwarks and Spikers. Constitution shrugs off the little hits, and Thorns bite back on each one.',
     two: 'Multi-hit moves build +1 Momentum per play.',
     four: 'Multi-hit moves hit one extra time.',
   },
@@ -73,15 +73,15 @@ export const STYLES: Record<StyleId, StyleDef> = {
   },
   trickster: {
     id: 'trickster', name: 'Trickster', color: ['#30b0c0', '#106070', '#a8ecf4'],
-    blurb: 'Fast and annoying. A Quick move lets it play two in a turn; it draws extra, dodges, and tags out.',
+    blurb: 'Fast and annoying. A Quick move lets it play two in a turn. It draws extra, dodges, and tags out.',
     counter: 'Nurturers out-heal the jabs, Thorns punish them, and a Bulwark simply does not care.',
     two: '+15% Speed.',
     four: 'Draw one more move every turn.',
   },
   saboteur: {
     id: 'saboteur', name: 'Saboteur', color: ['#b89030', '#685010', '#f0dc98'],
-    blurb: 'Makes everything worse for you: lowers stats, trips Constitution, exposes weak spots. Sets up for friends.',
-    counter: 'Flurries need no big numbers, and Nurturers heal through the paperwork. Swapping out sheds every drop.',
+    blurb: 'Makes everything worse for you: lowers stats, trips Constitution, exposes weak spots.',
+    counter: 'Flurries need no big numbers. Nurturers heal through it. Swapping out sheds every drop.',
     two: 'Stat drops you inflict are 1 stage bigger.',
     four: 'Foes enter the fight Exposed for 2 turns.',
   },

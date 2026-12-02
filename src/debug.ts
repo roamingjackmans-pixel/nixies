@@ -14,11 +14,14 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 const DX = [0, 0, -1, 1];
 const DY = [1, -1, 0, 0];
 
+/** true while the game is fast-forwarded: the bot then presses and looks again much more often */
+const fast = (): boolean => clock.turbo > 1;
+
 async function tap(b: 'a' | 'b' | 'up' | 'down' | 'left' | 'right' | 'menu', hold = 60): Promise<void> {
   press(b, 'bot');
-  await sleep(hold);
+  await sleep(fast() ? 20 : hold);
   release(b, 'bot');
-  await sleep(40);
+  await sleep(fast() ? 14 : 40);
 }
 
 export function installDebug(ow: Overworld): void {
@@ -28,7 +31,7 @@ export function installDebug(ow: Overworld): void {
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
       if (idle()) return true;
-      await sleep(50);
+      await sleep(fast() ? 8 : 50);
     }
     return false;
   };
@@ -96,6 +99,8 @@ export function installDebug(ow: Overworld): void {
     allMapIds,
     /** run the game clock faster (tests) */
     speed: (n: number) => void (clock.speed = n),
+    /** fast-forward the whole game: n logic frames for every one drawn (tests) */
+    turbo: (n: number) => void (clock.turbo = n),
     /** press A (and sometimes move the cursor) whenever something other than walking is on screen */
     auto(on: boolean): void {
       window.clearInterval(autoTimer);
@@ -108,7 +113,7 @@ export function installDebug(ow: Overworld): void {
         // a menu whose highlighted row is greyed out: move down
         if (top.items && top.i !== undefined && top.items[top.i]?.disabled) void tap('down');
         else void tap('a');
-      }, 110);
+      }, fast() ? 45 : 110);
     },
     /** what is on top of the screen right now, for tests */
     top(): { kind: string; labels?: string[]; title?: string } {
@@ -151,7 +156,7 @@ export function installDebug(ow: Overworld): void {
         if (!p.length) return true;
         const map = ow.map.id;
         ow.tryMove(p[0]!);
-        await sleep(30);
+        await sleep(fast() ? 4 : 30);
         await waitIdle();
         if (ow.map.id !== map) return true;
       }

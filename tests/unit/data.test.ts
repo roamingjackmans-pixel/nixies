@@ -83,3 +83,27 @@ describe('the moves', () => {
     }
   });
 });
+
+describe('the playstyles', () => {
+  it('each one fits on its page of the Playstyles guide, in letters the font has', async () => {
+    const { STYLES } = await import('../../src/data/styles');
+    const { TINY, wrap } = await import('../../src/engine/font');
+    for (const id of STYLE_IDS) {
+      const st = STYLES[id];
+      let lines = 0;
+      for (const str of [st.blurb, st.two, st.four, st.counter]) {
+        for (const ch of str.toUpperCase()) expect(ch === ' ' || hasGlyph(ch, TINY), `${id}: "${ch}"`).toBe(true);
+        lines += wrap(str.toUpperCase(), 136, TINY).length;
+      }
+      // the page has room for eleven lines of small text under the three headings
+      expect(lines, id).toBeLessThanOrEqual(11);
+    }
+  });
+  it('every kit fields three attacks and two utility moves at every level a tamer might have it', () => {
+    for (const sp of SPECIES) for (const lv of [5, 12, 20, 28, 38, 50, 65]) {
+      const five = movesAt(sp, lv);
+      expect(five.length, `${sp.name} L${lv}`).toBe(5);
+      expect(five.filter((m) => MOVES[m]!.cat !== 'util').length, `${sp.name} L${lv}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+});

@@ -41,7 +41,8 @@ export let now = 0;
 /** frames drawn, for cheap animation phases */
 export let frame = 0;
 /** multiplies time for waits and tweens (the battle speed option) */
-export const clock = { speed: 1 };
+/** speed: how fast waits and tweens run (the battle speed option). turbo: whole-game fast-forward, for tests. */
+export const clock = { speed: 1, turbo: 1 };
 
 export function wait(ms: number): Promise<void> {
   return new Promise((done) => tasks.push({ t: 0, dur: ms, done }));
@@ -122,15 +123,16 @@ function tick(t: number): void {
   requestAnimationFrame(tick);
   const d = Math.min(100, t - last);
   last = t;
-  acc += d;
+  acc += d * clock.turbo;
   const t0 = performance.now();
   let n = 0;
-  while (acc >= STEP && n < 5) {
+  const most = 5 * clock.turbo;
+  while (acc >= STEP && n < most) {
     logic(STEP);
     acc -= STEP;
     n++;
   }
-  if (n === 5) acc = 0;
+  if (n === most) acc = 0;
   if (n > 0) render();
   perf.ms = perf.ms * 0.9 + (performance.now() - t0) * 0.1;
   fpsN++;

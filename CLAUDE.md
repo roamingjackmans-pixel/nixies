@@ -63,7 +63,9 @@ npm run test:e2e            # Playwright: the bot plays the opening, a catch, a 
 npm run build               # dist/
 npm run balance             # playstyle round-robin at level 50 -> docs/balance/report.md
 npx vitest run --config vitest.sim.config.ts bands      # the same at levels 6 to 50 -> docs/balance/bands.md
-npx vitest run --config vitest.sim.config.ts pacing     # your level at each Master Tamer, and how hard they are
+npx vitest run --config vitest.sim.config.ts pacing     # your level when you reach each Master Tamer
+npx vitest run --config vitest.sim.config.ts counters   # every style, a two-pair team and a no-synergy team against
+                                                        #   every boss -> docs/balance/counters.md (set boss levels from it)
 npx vitest run --config vitest.sim.config.ts autotune   # suggests attack powers that even the styles out;
 node scripts/apply-tune.mjs                             #   ...and this writes them into src/data/moves.ts
 $env:TOUR = '1'; npx playwright test tour               # the bot visits every map, person, door and tamer (slow)
