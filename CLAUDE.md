@@ -47,6 +47,10 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 ## Rules that are easy to break
 - No `Math.random()` in `src/game`, `src/data` or `src/world`: use the seeded `Rng` (battles replay identically on
   both ends of a friend battle; FlashGames days are the same for everyone).
+- Nothing is saved until a save has been chosen on the title screen (`live` in `net/cloud.ts`): before that `G.save`
+  is a blank placeholder, and writing it once wiped real saves when the page was hidden on the title.
+- A move learned later must not be weaker than the one it replaces: the auto-tuner's `BOUNDS` hold each style's
+  ladder in order. Balance young forms with `GROWTH_TUNE` (data/styles.ts), not by inflating an early move.
 - `BattleState` and `Save` stay plain JSON. Change the save shape -> bump `SAVE_VERSION` and extend `migrate()`.
 - Text must use characters the pixel font has (`engine/font.ts`); tests check every name, line and sign.
 - Every map must stay walkable: `tests/unit/world.test.ts` builds all of them and checks exits, doors, people,
