@@ -128,17 +128,24 @@ export function installDebug(ow: Overworld): void {
         const top = layers[layers.length - 1] as unknown as { items?: { disabled?: boolean }[]; i?: number; mode?: string; cur?: number; queued?: number[] };
         if ((top as unknown) === ow) return;
         n++;
-        if (smart && top.mode === 'pick') {
-          const view = top as unknown as { s: { state: BattleState }; me: number; busy?: boolean; resolvePick: unknown; give(a: Action): void };
-          if (!view.busy && view.resolvePick && view.s.state.phase === 'choose') {
-            const a = chooseAction(view.s.state, view.me, 'smart');
-            if (a.t === 'cards' || a.t === 'swap') return void view.give(a);
-          }
-        }
+        if (smart && nx.playSmart()) return;
         // a menu whose highlighted row is greyed out: move down
         if (top.items && top.i !== undefined && top.items[top.i]?.disabled) void tap('down');
         else void tap('a');
       }, fast() ? 45 : 110);
+    },
+    /** when a battle is waiting for your move, play what a computer tamer would; false if it is not waiting */
+    playSmart(): boolean {
+      const view = layers[layers.length - 1] as unknown as { mode?: string; s: { state: BattleState }; me: number; busy?: boolean; resolvePick: unknown; give(a: Action): void };
+      if (view.mode !== 'pick' || view.busy || !view.resolvePick || view.s.state.phase !== 'choose') return false;
+      const a = chooseAction(view.s.state, view.me, 'smart');
+      if (a.t !== 'cards' && a.t !== 'swap') return false;
+      view.give(a);
+      return true;
+    },
+    /** 'pick' while a battle is waiting for your move */
+    battleMode(): string | null {
+      return (layers[layers.length - 1] as unknown as { mode?: string }).mode ?? null;
     },
     /** what is on top of the screen right now, for tests */
     top(): { kind: string; labels?: string[]; title?: string } {

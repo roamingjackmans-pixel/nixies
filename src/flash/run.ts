@@ -4,6 +4,7 @@ import { SPECIES, movesAt, species } from '../data/species';
 import { STYLE_IDS } from '../data/styles';
 import { music, sfx } from '../engine/audio';
 import { overlays, pop, push, wait, type Layer } from '../engine/core';
+import { TINY, measure } from '../engine/font';
 import { H, W, box, ink, lit, rect, tiny } from '../engine/gfx';
 import { para } from '../engine/ui';
 import { nixieIcon } from '../art/sprites';
@@ -64,13 +65,15 @@ export async function runFlash(): Promise<void> {
   const detail = (): string => `${won} tamer${won === 1 ? '' : 's'} beaten, ${kos} knock-out${kos === 1 ? '' : 's'}`;
   const mods = FLASH_MODS.filter((m) => has(m.id));
 
-  // the day's modifiers stay in the corner
+  // the day's modifiers stay in the top right corner, one to a line, clear of the hand of cards
   const badge: Layer = {
     draw(c) {
-      if (!mods.length) return;
-      const str = mods.map((m) => m.name.toUpperCase()).join('  ');
-      rect(c, 0, H - 7, W, 7, 'rgba(16,20,32,0.7)');
-      tiny(c, str.slice(0, 58), 2, H - 6, '#f8d040');
+      mods.forEach((m, k) => {
+        const str = m.name.toUpperCase();
+        const w = measure(str, TINY) + 4;
+        rect(c, W - w, k * 7, w, 7, 'rgba(16,20,32,0.7)');
+        tiny(c, str, W - 2, 1 + k * 7, '#f8d040', 'right');
+      });
     },
   };
 

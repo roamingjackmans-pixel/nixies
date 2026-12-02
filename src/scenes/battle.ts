@@ -207,7 +207,7 @@ class BattleView implements Layer {
 
   cardRect(i: number, n: number): [number, number, number, number] {
     const cw = n <= 4 ? 47 : n === 5 ? 38 : 31;
-    return [2 + i * (cw + 2), 108, cw, 50];
+    return [2 + i * (cw + 2), 110, cw, 48];
   }
 
   update(dt: number, top: boolean): void {
@@ -731,7 +731,7 @@ class BattleView implements Layer {
     const [x, y0, w, h] = this.cardRect(i, n);
     const sel = this.mode === 'pick' && this.cur === i;
     const q = this.queued.indexOf(i);
-    const y = y0 - (sel ? 4 : 0) - (q >= 0 ? 7 : 0);
+    const y = y0 - (sel ? 3 : 0) - (q >= 0 ? 3 : 0);
     const st = m.style === 'any' ? null : STYLES[m.style];
     const edge = st ? st.color[1] : '#585868';
     const fill = st ? st.color[2] : '#e8e8f0';
@@ -804,7 +804,7 @@ class BattleView implements Layer {
       const b = this.buttons()[this.cur - n];
       line = b?.id === 'swap' ? 'Bring in a teammate. The one leaving loses all its boosts; its moves stay in the deck.' : b?.id === 'bag' ? (this.setup.canCatch ? 'Use an item, or offer the wild Nixie a snack.' : 'Use an item.') : this.setup.kind === 'pvp' ? 'Give up the battle.' : this.setup.canRun ? 'Try to get away.' : 'There is no running from a tamer battle.';
     }
-    wrap(line, W - 62, TINY).slice(0, 2).forEach((ln, k) => tiny(c, ln, 4, 94 + k * 6, '#e8ecf4'));
+    wrap(line, W - 62, TINY).slice(0, 2).forEach((ln, k) => tiny(c, ln, 4, 93 + k * 6, '#e8ecf4'));
     hand.forEach((card, i) => {
       if (i !== this.cur) this.drawCard(c, card, i, n);
     });
