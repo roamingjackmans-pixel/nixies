@@ -30,7 +30,7 @@ export function flashJson(): unknown {
     id: 'nixies',
     name: 'Nixies: Play with them All!',
     tagline: 'A creature-collecting RPG where your team of four pools its moves into one deck',
-    goal: 'Beat as many tamers in a row as you can in 15 minutes.',
+    goal: 'Beat as many tamers in a row as you can before time runs out.',
     scoring: '100 per Nixie knocked out, 300 per tamer beaten plus 25 for every tamer before them, 2 per HP your team has left after each win.',
     maxScore: 1000000,
     pick: [2, 3],
