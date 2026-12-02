@@ -697,7 +697,7 @@ export function genTown(s: TownSpec): MapDef {
 
 const ROOM_KEY: Record<string, number> = {
   '#': T.IWALL, '.': -1, W: T.WINDOW, C: T.COUNTER, T: T.TABLE, r: T.RUG, M: T.MAT, B: T.BED, P: T.PLANT, S: T.SHELF, V: T.TV, G: T.PEN, H: T.HEALER,
-  c: T.CHAIR, D: T.DESK, X: T.MACHINE, U: T.STATUE, t: T.TILE, s: T.STAIRS, K: T.CRATE, o: T.STOOL, L: T.LAMP, p: T.PODIUM, k: T.CARPET, ' ': T.VOID, f: T.FLOOR, O: T.HOLE, b: T.BLOCK, w: T.WATER,
+  c: T.CHAIR, D: T.DESK, X: T.MACHINE, U: T.STATUE, t: T.TILE, s: T.STAIRS, K: T.CRATE, o: T.STOOL, L: T.LAMP, p: T.PODIUM, k: T.CARPET, ' ': T.VOID, f: T.FLOOR, O: T.HOLE, b: T.BLOCK, w: T.WATER, N: T.NEST,
 };
 
 export interface RoomSpec {

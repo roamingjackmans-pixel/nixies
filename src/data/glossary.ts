@@ -3,6 +3,7 @@
 // apostrophes or quotation marks: tests/unit/glossary.test.ts checks every letter, and that each entry fits.
 import { EV_MAX, EV_TOTAL } from '../game/calc';
 import { EXPOSE_MULT, MOMENTUM_BONUS, POISON_PER_STACK, REGEN_PCT } from '../game/battle';
+import { BASKET_MAX, EGG_STEPS, SHELF_MAX } from '../game/breed';
 
 const pct = (x: number): string => `${Math.round(x * 1000) / 10}%`;
 
@@ -57,6 +58,10 @@ const ENTRIES: GlossaryEntry[] = [
   { word: 'Befriending', text: 'Wear a wild Nixie down, then offer it a Snack. A full Nixie has standards: the more worn down, poisoned or troubled it is, the likelier it says yes.' },
   { word: 'Mixtape', text: 'Teaches a Nixie a move. It never wears out.' },
   { word: 'Play Pen', text: 'Where your other Nixies wait, at every Care Club. You always keep four with you. A Nixie only leaves your party when another takes its place.' },
+  { word: 'Daycare', text: `From Port Brine on, every Care Club has a Nanny who looks after two Nixies. If they share an egg group, and one is female and the other male, an egg turns up on her shelf every ${EGG_STEPS} steps or so. She keeps up to ${SHELF_MAX}.` },
+  { word: 'Egg group', text: 'Every kind of Nixie is in one of ten groups: Fuzzballs, Prowlers, Herd, Big Units, Flappers, Crawlies, Scalies, Splashers, Slowpokes and Oddballs. Only two of the same group can have eggs. A Nixie summary and the Nixipedia say which. The Four Good Boys are Unique and cannot be bred.' },
+  { word: 'Eggs', text: `Carry an egg and it hatches as you walk. You can carry ${BASKET_MAX}. The baby is its mother kind, in its first form, at level 1. It gets one gene from each parent, the rest are new, and it may know moves its parents know, if its mother family could ever learn them.` },
+  { word: 'Breeder gear', text: 'Things the Nanny uses for as long as she holds them. Egg Cozy: eggs hatch twice as fast. Mood Lighting: eggs come twice as fast. Baby Book and Family Tree: two or three genes from each parent. Spitting Image and Carbon Copy: three or five from the parent you pick.' },
   { word: 'Stamps', text: 'One for each Master Tamer you beat. Eight get you into the World Tamer League.' },
 ];
 

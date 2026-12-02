@@ -15,6 +15,7 @@ import { BattleRecorder } from '../game/records';
 import type { Session } from '../game/session';
 import { G, have, take } from '../game/state';
 import { STAGE_STATS, STAT_NAMES, STAT_SHORT, type Counter, type Move } from '../game/types';
+import { drawSex } from './sexmark';
 
 export interface BattleSetup {
   session: Session;
@@ -797,9 +798,13 @@ class BattleView implements Layer {
     const v = this.view[i]!;
     const mine = i === this.me;
     box(c, x, y, 112, 32, 'warm');
-    ink(c, b.name, x + 6, y + 4);
+    const nameEnd = ink(c, b.name, x + 6, y + 4);
     const st = STYLES[b.style];
     const code = st.name.slice(0, 3).toUpperCase();
+    // its sign after the name, when the name leaves room before the level; a wild one's goes by its heart instead
+    // (below), where there is always room: that is the one you might want for the Daycare
+    const wild = !mine && this.setup.kind === 'wild';
+    if (!wild && nameEnd + 10 <= x + 106 - measure(code, TINY) - 7 - measure(`LV${b.lv}`, TINY)) drawSex(c, b.sex, nameEnd + 3, y + 4);
     tag(c, x + 106 - measure(code, TINY) - 4, y + 4, code, st.color[1]);
     tiny(c, `LV${b.lv}`, x + 106 - measure(code, TINY) - 7, y + 5, '#606878', 'right');
     tiny(c, 'HP', x + 6, y + 16, '#c88020');
@@ -810,6 +815,7 @@ class BattleView implements Layer {
     else if (this.setup.kind === 'wild') {
       // a wild Nixie is on its own: instead of team dots, a heart if you have already tamed one of its kind
       if (!G.flash && G.save.caught.includes(b.sp)) text(c, '♥', x + 88, y + 15, { color: '#e04868', shadow: '#f8d8e0' });
+      drawSex(c, b.sex, x + 98, y + 15);
     } else {
       // which of the tamer's team are still standing
       const team = this.side(i).team;

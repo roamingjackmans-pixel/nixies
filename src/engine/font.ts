@@ -183,6 +183,8 @@ const T: Record<string, string> = {
   '>': '#..|.#.|..#|.#.|#..',
   '&': '.#.|#.#|.#.|#.#|.##',
   '#': '#.#|###|#.#|###|#.#',
+  '♀': '.#.|#.#|.#.|###|.#.',
+  '♂': '..###|...##|.##.#|#..#.|.##..',
 };
 
 function build(src: Record<string, string>, h: number, space: number): FontDef {

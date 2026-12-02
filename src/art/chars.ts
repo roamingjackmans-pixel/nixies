@@ -63,6 +63,7 @@ export const LOOKS: Record<string, Look> = {
   elite4: { skin: SKINS[5]!, hair: '#5868c8', style: 'spiky', top: '#f8f8f8', bottom: '#5868c8', extra: 'scarf' },
   trader: { skin: SKINS[3]!, hair: '#484038', style: 'short', top: '#786050', bottom: '#484038', hat: 'hood', hatColor: '#585060', extra: 'coat' },
   baby: { skin: SKINS[0]!, hair: '#a07040', style: 'bald', top: '#a8d8f8', bottom: '#a8d8f8' },
+  nanny: { skin: SKINS[3]!, hair: '#e8e0f0', style: 'bun', top: '#58b8a0', bottom: '#f8f0e0', extra: 'apron' },
 };
 
 export const CH_W = 16;

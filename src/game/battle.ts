@@ -28,6 +28,8 @@ export interface BattlerInit {
   /** catch rate (wild battles) */
   rate?: number;
   glitter?: boolean;
+  /** shown next to its name; nothing in a battle depends on it */
+  sex?: 'f' | 'm';
 }
 
 export interface Timed {

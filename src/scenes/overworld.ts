@@ -7,6 +7,7 @@ import { Input, now, pop, push, tween, wait, type Layer } from '../engine/core';
 import { H, W, box, ctxOf, ink, lit, makeCanvas, rect, type Ctx } from '../engine/gfx';
 import { measure } from '../engine/font';
 import { ask, choose, fadeIn, fadeOut, say, toast } from '../engine/ui';
+import { readyEgg, stepDaycare } from '../game/breed';
 import { G, flag, give, have, healParty, partyAlive, setFlag } from '../game/state';
 import { getMap, townOfRoom } from '../world/maps';
 import { afterBattle, runScript, type World } from '../world/story';
@@ -16,6 +17,7 @@ import { layToRest, nuzlocke } from '../world/rules';
 import { runOver } from './funeral';
 import { tileAt, type MapDef, type NpcDef } from '../world/types';
 import { fightTrainer, fightWild, rollWild } from './encounter';
+import { daycare, eggScreen, hatchEgg } from './daycare';
 import { bagScreen, dexScreen, infoScreen, partyScreen } from './menus';
 import { bondCheck, careHeal, judge, moveTutor, playPen, shadyTrader, shop, tapeShop } from './town';
 
@@ -193,6 +195,7 @@ export class Overworld implements Layer {
       tutor: () => moveTutor(),
       bond: () => bondCheck(),
       trader: () => shadyTrader(),
+      daycare: () => daycare(),
       credits: () => credits(),
       setHome: () => {
         G.save.home = { map: ow.map.id, x: ow.pl.x, y: ow.pl.y };
@@ -415,6 +418,12 @@ export class Overworld implements Layer {
     const p = this.pl;
     G.save.steps++;
     p.jump = 0;
+    // the Daycare: every step brings the pair nearer an egg and the eggs you carry nearer hatching (src/game/breed.ts)
+    if (!G.flash) {
+      const shelf = G.save.daycare.shelf.length;
+      stepDaycare(G.save.daycare, G.save.eggs, G.rng, { ot: G.save.name, otId: G.save.id });
+      if (G.save.daycare.shelf.length > shelf) toast('The Nanny texts you: "Egg."', 2200);
+    }
     const w = this.map.warps.find((x) => x.x === p.x && x.y === p.y);
     if (w) {
       await this.go(w.to, w.tx >= 0 ? [w.tx, w.ty, w.dir ?? p.dir] : undefined, true);
@@ -428,6 +437,7 @@ export class Overworld implements Layer {
       return;
     }
     if (await this.checkSight()) return;
+    if (await this.hatchEggs()) return;
     const t = this.tile(p.x, p.y);
     const info = INFO[t]!;
     if (info.wild) sfx('grass');
@@ -449,6 +459,20 @@ export class Overworld implements Layer {
       if (r === 'lose') await this.blackout();
       this.aborted = false;
     }
+  }
+
+  /** hatch every egg in the basket that is ready; true if any did */
+  async hatchEggs(): Promise<boolean> {
+    if (G.flash || readyEgg(G.save.eggs) < 0) return false;
+    for (let i = readyEgg(G.save.eggs); i >= 0; i = readyEgg(G.save.eggs)) {
+      const egg = G.save.eggs.splice(i, 1)[0]!;
+      await hatchEgg(egg, this.map.name);
+    }
+    music(this.map.music);
+    await fadeIn(250);
+    this.hooks.save();
+    this.grace = 4;
+    return true;
   }
 
   /** does a tamer see the player? If so they walk over and battle. */
@@ -553,6 +577,7 @@ export class Overworld implements Layer {
       await say(have('flamingo') ? 'Deborah the flamingo is ready. Just walk in.' : 'Deep water. You would need something to float on.');
       return;
     }
+    if (t === T.NEST) return void (await say('A basket, a knitted blanket, and two eggs that are definitely looking at you.'));
     // TVs, bookshelves, plants and the like: each one has its own line (src/world/flavor.ts)
     const line = t >= 0 ? flavorAt(this.map.id, tx, ty, t) : null;
     if (line) await say(line);
@@ -562,10 +587,12 @@ export class Overworld implements Layer {
     for (;;) {
       // no Close: B, a tap outside the menu or the Menu button again closes it ("extra" returns -2 - n for Menu)
       // Info holds the Playstyles guide, the Glossary, your Tamer Card and Options, as tabs
-      const items = ['Nixies', 'Bag', 'Nixipedia', 'Info', 'Save', 'Quit'];
+      // Eggs only shows while you are carrying some
+      const items = ['Nixies', ...(G.save.eggs.length ? ['Eggs'] : []), 'Bag', 'Nixipedia', 'Info', 'Save', 'Quit'];
       const i = await choose(items.map((label) => ({ label, disabled: label === 'Nixipedia' && !have('nixipedia') })), { x: W - 4, right: true, y: 4, title: G.save.name, extra: true });
       const pick = items[i] ?? '';
       if (pick === 'Nixies') await partyScreen();
+      else if (pick === 'Eggs') await eggScreen();
       else if (pick === 'Bag') await bagScreen();
       else if (pick === 'Nixipedia') await dexScreen();
       else if (pick === 'Info') await infoScreen();

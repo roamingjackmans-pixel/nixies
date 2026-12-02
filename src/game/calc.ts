@@ -4,8 +4,8 @@ import { TEMPERAMENTS } from '../data/items';
 import { MOVES } from '../data/moves';
 import { bst, movesAt, species } from '../data/species';
 import type { BattlerInit } from './battle';
-import type { Rng } from './rng';
-import type { Nixie, Species } from './types';
+import { Rng, hash } from './rng';
+import type { Nixie, Sex, Species } from './types';
 
 export const MAX_LEVEL = 100;
 export const EV_MAX = 252;
@@ -75,6 +75,18 @@ export interface MakeOpts {
   temp?: number;
   moves?: string[];
   nick?: string;
+  /** fixed sex (eggs roll their own); ignored for the Four Good Boys */
+  sex?: Sex;
+}
+
+/**
+ * The sex of a Nixie of this species with this uid: female as often as its family's ratio says. Worked out from the
+ * uid rather than rolled, so making a Nixie uses the same random numbers it always did (battles and FlashGames days
+ * stay as they were) and a Nixie from before sexes existed always gets the same answer.
+ */
+export function sexFor(sp: Species, uid: string): Sex | undefined {
+  if (sp.female === null) return undefined;
+  return new Rng(hash(`sex:${uid}`)).next() < sp.female ? 'f' : 'm';
 }
 
 export function makeNixie(spId: number, lv: number, rng: Rng, o: MakeOpts = {}): Nixie {
@@ -98,6 +110,8 @@ export function makeNixie(spId: number, lv: number, rng: Rng, o: MakeOpts = {}):
     metLv: lv,
   };
   if (o.nick) n.nick = o.nick;
+  const sex = sp.female === null ? undefined : (o.sex ?? sexFor(sp, n.uid));
+  if (sex) n.sex = sex;
   if (rng.next() < (o.glitter ?? 1 / 400)) n.glitter = true;
   n.hp = maxHp(n);
   return n;
@@ -109,7 +123,7 @@ export function toBattler(n: Nixie): BattlerInit {
   return {
     uid: n.uid, sp: n.sp, name: nameOf(n), lv: n.lv, style: sp.style,
     maxHp: st[0]!, hp: Math.min(n.hp, st[0]!), atk: st[1]!, def: st[2]!, spa: st[3]!, spd: st[4]!, spe: st[5]!,
-    con: sp.con, moves: [...n.moves], rate: sp.rate, glitter: n.glitter,
+    con: sp.con, moves: [...n.moves], rate: sp.rate, glitter: n.glitter, ...(n.sex ? { sex: n.sex } : {}),
   };
 }
 

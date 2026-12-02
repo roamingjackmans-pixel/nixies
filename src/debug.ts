@@ -6,6 +6,7 @@ import { clock, layers } from './engine/core';
 import { press, release } from './engine/input';
 import { fadeIn } from './engine/ui';
 import { chooseAction } from './game/ai';
+import { stepDaycare } from './game/breed';
 import type { Action, BattleState } from './game/battle';
 import { G, addNixie, give, healParty, mint, setFlag } from './game/state';
 import { fightTrainer, fightWild } from './scenes/encounter';
@@ -110,6 +111,10 @@ export function installDebug(ow: Overworld): void {
     item: (id: string, n = 1) => give(id, n),
     flag: (k: string, v = 1) => setFlag(k, v),
     heal: () => healParty(),
+    /** count n steps for the Daycare without walking them: eggs are laid, and the ones you carry get nearer hatching */
+    steps(n: number): void {
+      for (let i = 0; i < n; i++) stepDaycare(G.save.daycare, G.save.eggs, G.rng, { ot: G.save.name, otId: G.save.id });
+    },
     warp: (map: string) => ow.run(() => ow.go(map)),
     wild: (who: string | number, lv = 5) => ow.run(async () => {
       const r = await fightWild(mint(typeof who === 'number' ? who : sid(who), lv), ow.map);

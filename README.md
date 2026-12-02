@@ -31,8 +31,14 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
   runs still show the other tamer's next move, except on No Peeking days.)
 - **Seven stats, plus genes, effort and temperament.** HP, Attack, Defense, Sp. Atk, Sp. Def, Speed, Constitution.
   Every Nixie is born with genes (graded D to S), earns effort from what it beats, and has one of 25 Temperaments.
-- **Care Clubs** heal your Nixies with treats and playtime, hold the Play Pen (storage and team changes), and have a
-  Friend Desk for trading and battling. If your whole team is knocked out, the local Nixies carry you back.
+- **Care Clubs** heal your Nixies with treats and playtime, hold the Play Pen (storage and team changes), and (from
+  the second on) have a Friend Desk for trading and battling. If your whole team is knocked out, the local Nixies
+  carry you back.
+- **The Daycare.** From the third Care Club (Port Brine) on, a Nanny looks after two Nixies. Every Nixie is female or
+  male and belongs to one of ten egg groups; a female and a male of one group make eggs as you walk. The baby is its
+  mother's kind in its first form, gets a gene from each parent, and sometimes knows moves they know. Carry the egg
+  and it hatches. Breeder gear handed to the Nanny makes eggs come or hatch twice as fast, or passes on more genes.
+  The Four Good Boys are one of a kind and cannot be bred.
 - **Key items instead of field moves:** a katana for bamboo, fireworks for cracked boulders, an inflatable flamingo
   for water, a headlamp for the dark. **Mixtapes** teach moves and never wear out.
 - **Eight Master Tamers** (the first will not see you with fewer than four Nixies), **Synergy Solutions LLC**, a rival

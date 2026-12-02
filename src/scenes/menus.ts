@@ -2,6 +2,7 @@
 import { flatSprite, nixieIcon, nixieSprite } from '../art/sprites';
 import { ITEMS, ITEM_LIST, TEMPERAMENTS, itemLabel, tapeFits } from '../data/items';
 import { MOVES, describe } from '../data/moves';
+import { GROUPS } from '../data/breeding';
 import { SPECIES, species } from '../data/species';
 import { GLOSSARY } from '../data/glossary';
 import { STYLES, STYLE_IDS } from '../data/styles';
@@ -19,6 +20,7 @@ import { INSTALL_TEXT, installOffer, promptInstall } from '../net/install';
 import { UPDATE_TEXT, switchNow, updateWaiting } from '../net/update';
 import { areaName, levelCap, nuzlocke, wildAreas } from '../world/rules';
 import { checkEvolutions, evolutionScene, learnMove, resonanceText } from './progress';
+import { SEX_COLOR, SEX_WORD, drawSex } from './sexmark';
 
 const BG = '#3a6ea5';
 const BG2 = '#2c5888';
@@ -63,6 +65,7 @@ export async function summary(list: Nixie[], start = 0): Promise<void> {
         c.drawImage(nixieSprite(n.sp, { glitter: n.glitter, frame: Math.floor(t / 500) % 2 }), 8, 18);
         ink(c, nameOf(n), 40, 84, { align: 'center' });
         tiny(c, `LV ${n.lv}`, 40, 96, '#606878', 'center');
+        drawSex(c, n.sex, 62, 93);
         styleTag(c, 40 - Math.floor((measure(STYLES[sp.style].name) + 8) / 2), 100, sp.style);
         const f = n.hp / st[0]!;
         box(c, 2, 114, 76, 32, 'plain');
@@ -102,6 +105,9 @@ export async function summary(list: Nixie[], start = 0): Promise<void> {
             tiny(c, `NEXT LEVEL IN ${b2 - n.xp} XP`, x, y, '#606878');
             bar(c, x, y + 7, 140, 3, (n.xp - a) / (b2 - a), '#48a0e8');
           }
+          // who it could have eggs with at the Daycare
+          if (n.sex) tiny(c, `${SEX_WORD[n.sex].toUpperCase()}   EGG GROUP: ${GROUPS[sp.group].name.toUpperCase()}`, x, 135, SEX_COLOR[n.sex]);
+          else tiny(c, 'ONE OF A KIND. IT CANNOT BE BRED.', x, 135, '#806040');
         } else if (page === 1) {
           tiny(c, 'STAT', x, y, '#606878');
           tiny(c, 'EFFORT', x + 78, y, '#606878');
@@ -158,7 +164,7 @@ function drawSlot(c: Ctx, n: Nixie | undefined, i: number, sel: boolean, t: numb
   }
   const sp = species(n.sp);
   c.drawImage(nixieIcon(n.sp, n.glitter, sel ? Math.floor(t / 300) % 2 : 0), 6, y);
-  ink(c, nameOf(n), 42, y + 5);
+  drawSex(c, n.sex, ink(c, nameOf(n), 42, y + 5) + 3, y + 5);
   tiny(c, `LV ${n.lv}`, 42, y + 18, '#606878');
   styleTag(c, 70, y + 17, sp.style);
   const mh = maxHp(n);
@@ -234,6 +240,10 @@ export async function useItem(id: string): Promise<boolean> {
   }
   if (it.sell && !it.heal) {
     await say('It might be worth something at a shop.');
+    return false;
+  }
+  if (it.gear) {
+    await say('Breeder gear. Hand it to the Nanny at a Daycare desk: every Care Club from Port Brine on has one.');
     return false;
   }
   const cap = levelCap();
@@ -390,6 +400,12 @@ async function dexEntry(id: number): Promise<number> {
           bar(c, 124, 60 + i * 5, 60, 3, sp.base[i]! / 160, '#48a0e8', '#d8e0e8');
         });
         tiny(c, `CON ${sp.con}`, 196, 60, '#c89010');
+        // the Daycare: who it can have eggs with, and how many in a hundred are female
+        tiny(c, GROUPS[sp.group].name.toUpperCase(), 196, 67, '#a03868');
+        if (sp.female !== null) {
+          tiny(c, `♀ ${Math.round(sp.female * 100)}%`, 196, 74, SEX_COLOR.f);
+          tiny(c, `♂ ${Math.round((1 - sp.female) * 100)}%`, 196, 81, SEX_COLOR.m);
+        }
       } else tiny(c, 'BEFRIEND ONE TO LEARN MORE', 88, 64, '#8898a8');
       box(c, 2, 94, 236, 54, 'plain');
       if (caught) {

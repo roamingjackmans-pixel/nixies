@@ -1,11 +1,11 @@
 // The save file and the things the rest of the game does to it (party, Play Pen, bag, flags, the Nixipedia).
 import { ITEMS } from '../data/items';
 import { species } from '../data/species';
-import { heal, makeNixie, maxHp, type MakeOpts } from './calc';
+import { heal, makeNixie, maxHp, sexFor, type MakeOpts } from './calc';
 import { Rng, hash } from './rng';
-import type { Nixie } from './types';
+import type { Daycare, Egg, Nixie } from './types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const PARTY_MAX = 4;
 export const PEN_MAX = 240;
 
@@ -83,7 +83,14 @@ export interface Save {
   fallen: Fallen[];
   /** Nuzlocke: the whole party fell, the run is over, and the save is a memorial */
   over?: number;
+  /** the Daycare: the pair staying there, their eggs on the shelf, and the gear the Nanny holds (version 3) */
+  daycare: Daycare;
+  /** eggs you are carrying; they hatch as you walk (version 3) */
+  eggs: Egg[];
 }
+
+/** an empty Daycare (the rules are in src/game/breed.ts) */
+export const newDaycare = (): Daycare => ({ pair: [], steps: 0, shelf: [], gear: [], fav: 'f' });
 
 export function newSave(name: string, look = 0, rules: Rules = NO_RULES): Save {
   const seed = (Date.now() ^ hash(name + Math.random())) | 0;
@@ -95,6 +102,7 @@ export function newSave(name: string, look = 0, rules: Rules = NO_RULES): Save {
     opts: { text: 1, battle: 1, sound: 0.7, music: 0.5, pad: false },
     updated: Date.now(), started: Date.now(),
     rules: { ...rules }, areas: {}, fallen: [],
+    daycare: newDaycare(), eggs: [],
   };
 }
 
@@ -117,14 +125,32 @@ export function migrate(raw: unknown): Save | null {
   s.rules = { ...NO_RULES, ...(s.rules ?? {}) };
   s.areas ??= {};
   s.fallen ??= [];
+  // version 3: the Daycare, the eggs you carry, and every Nixie female or male (but for the Four Good Boys)
+  const d = (s.daycare ?? {}) as Partial<Daycare>;
+  s.daycare = {
+    pair: Array.isArray(d.pair) ? d.pair.slice(0, 2) : [],
+    steps: Math.max(0, Math.floor(Number(d.steps) || 0)),
+    shelf: Array.isArray(d.shelf) ? d.shelf.filter((e) => e && e.n) : [],
+    gear: Array.isArray(d.gear) ? d.gear.filter((id) => !!ITEMS[id]?.gear) : [],
+    fav: d.fav === 'm' ? 'm' : 'f',
+  };
+  s.eggs = Array.isArray(s.eggs) ? s.eggs.filter((e) => e && e.n) : [];
   s.v = SAVE_VERSION;
-  for (const n of [...s.party, ...s.pen]) {
+  for (const n of everyNixie(s)) {
     n.ev ??= [0, 0, 0, 0, 0, 0];
     n.iv ??= [15, 15, 15, 15, 15, 15];
     n.bond ??= 70;
     n.hp = Math.max(0, Math.min(n.hp ?? 0, maxHp(n)));
+    const sex = n.sex === 'f' || n.sex === 'm' ? n.sex : sexFor(species(n.sp), n.uid);
+    if (sex && species(n.sp).female !== null) n.sex = sex;
+    else delete n.sex;
   }
   return s;
+}
+
+/** every Nixie a save holds: the party, the Play Pen, the pair at the Daycare, and the ones still in eggs */
+export function everyNixie(s: Save): Nixie[] {
+  return [...s.party, ...s.pen, ...(s.daycare?.pair ?? []), ...(s.daycare?.shelf ?? []).map((e) => e.n), ...(s.eggs ?? []).map((e) => e.n)];
 }
 
 // ------------------------------------------------------------------ the game in play

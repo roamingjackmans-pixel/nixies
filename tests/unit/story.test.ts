@@ -18,7 +18,7 @@ function strings(file: string): string[] {
 }
 
 describe('the story', () => {
-  const files = ['src/world/story.ts', 'src/world/trainers.ts', 'src/world/maps.ts', 'src/scenes/title.ts', 'src/data/flavor.ts', 'src/data/items.ts'];
+  const files = ['src/world/story.ts', 'src/world/trainers.ts', 'src/world/maps.ts', 'src/scenes/title.ts', 'src/data/flavor.ts', 'src/data/items.ts', 'src/scenes/daycare.ts', 'src/data/breeding.ts'];
 
   it('uses only letters the pixel font has', () => {
     // it does read the lines (a broken pattern would find none and pass)

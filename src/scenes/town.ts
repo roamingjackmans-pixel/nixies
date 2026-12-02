@@ -16,6 +16,7 @@ import { shopStock, tapeStock } from '../world/maps';
 import { layToRest } from '../world/rules';
 import { funeral } from './funeral';
 import { pickParty, summary } from './menus';
+import { drawSex } from './sexmark';
 import { checkEvolutions, evolutionScene, learnMove } from './progress';
 
 /** treats and playtime: every Nixie in the party is healed, with a little show */
@@ -71,7 +72,8 @@ function penRow(c: Ctx, n: Nixie | undefined, x: number, y: number, w: number, s
   }
   const sp = species(n.sp);
   rect(c, x + 2, y + 2, 3, 11, STYLES[sp.style].color[0]);
-  ink(c, nameOf(n), x + 8, y + 3, n.dead ? { color: '#9098a8' } : {});
+  const end = ink(c, nameOf(n), x + 8, y + 3, n.dead ? { color: '#9098a8' } : {});
+  if (!n.dead) drawSex(c, n.sex, end + 3, y + 3);
   // Nuzlocke: the dead are marked until another Nixie takes their place
   tiny(c, n.dead ? 'DEAD' : `LV${n.lv}`, x + w - 4, y + 5, n.dead ? '#c03030' : '#606878', 'right');
 }
@@ -241,7 +243,11 @@ export async function playPen(): Promise<void> {
 
 // ------------------------------------------------------------------ shops
 
-async function buyList(ids: string[], title: string, who: string): Promise<void> {
+/** things bought once: a mixtape never wears out, and one of each piece of breeder gear is all the Nanny uses */
+const single = (id: string): boolean => ITEMS[id]!.pocket === 'tapes' || !!ITEMS[id]!.gear;
+const owned = (id: string): boolean => single(id) && (have(id) > 0 || G.save.daycare.gear.includes(id));
+
+export async function buyList(ids: string[], title: string, who: string): Promise<void> {
   let cur = 0;
   for (;;) {
     const r = await pickScreen({
@@ -266,9 +272,9 @@ async function buyList(ids: string[], title: string, who: string): Promise<void>
           const it = ITEMS[id]!;
           const y = 24 + k * 12;
           if (top + k === i) text(c, '▶', 8, y + 1, { color: '#e04848' });
-          const owned = it.pocket === 'tapes' && have(id) > 0;
-          ink(c, itemLabel(id).slice(0, 19), 16, y, owned ? { color: '#a0a0a8', shadow: '#d8d8e0' } : {});
-          ink(c, owned ? 'owned' : String(it.price ?? 0), 152, y, { align: 'right', color: (it.price ?? 0) > G.save.money ? '#c03030' : '#484850' });
+          const got = owned(id);
+          ink(c, itemLabel(id).slice(0, 19), 16, y, got ? { color: '#a0a0a8', shadow: '#d8d8e0' } : {});
+          ink(c, got ? 'owned' : String(it.price ?? 0), 152, y, { align: 'right', color: (it.price ?? 0) > G.save.money ? '#c03030' : '#484850' });
         }
         box(c, 160, 16, 78, 108, 'warm');
         const it = ITEMS[ids[i]!]!;
@@ -282,8 +288,8 @@ async function buyList(ids: string[], title: string, who: string): Promise<void>
     const id = ids[r]!;
     const it = ITEMS[id]!;
     const price = it.price ?? 0;
-    if (it.pocket === 'tapes' && have(id) > 0) {
-      await say('You already have that tape. One lasts forever.', { who });
+    if (owned(id)) {
+      await say(it.gear ? 'You have one of those already, sugar. One is all it takes.' : 'You already have that tape. One lasts forever.', { who });
       continue;
     }
     if (price > G.save.money) {
@@ -291,7 +297,7 @@ async function buyList(ids: string[], title: string, who: string): Promise<void>
       await say('You can\'t afford that. No judgment. Some judgment.', { who });
       continue;
     }
-    const max = it.pocket === 'tapes' ? 1 : Math.min(99, Math.floor(G.save.money / Math.max(1, price)), 999 - have(id));
+    const max = single(id) ? 1 : Math.min(99, Math.floor(G.save.money / Math.max(1, price)), 999 - have(id));
     const n = max <= 1 ? 1 : await pickNumber(max, (k) => `x${k}   ${k * price} coins`);
     if (n <= 0) continue;
     G.save.money -= n * price;

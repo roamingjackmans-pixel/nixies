@@ -35,6 +35,7 @@ export interface World {
   tutor(): Promise<void>;
   bond(): Promise<void>;
   trader(): Promise<void>;
+  daycare(): Promise<void>;
   credits(): Promise<void>;
   setHome(): void;
   save(): void;
@@ -294,6 +295,22 @@ export const SCRIPTS: Record<string, Script> = {
     if (!G.save.party.length) return void (await w.say('The Play Pen is where your extra Nixies wait. You have no Nixies. So. It\'s just a pen.', 'Pen Pal'));
     await w.say(`This is the Play Pen! You keep ${PARTY_MAX} Nixies with you; the rest play here. Swap any time. Nobody leaves your party unless someone takes their place.`, 'Pen Pal');
     await w.pen();
+    w.save();
+  },
+
+  /** the Nanny at the Daycare desk (every Care Club from the third, Port Brine, on) */
+  async daycare(w) {
+    const who = 'Nanny';
+    if (!G.save.party.length) return void (await w.say('This is the Daycare, sugar. I look after Nixies. You do not appear to have any. Awkward.', who));
+    // Nuzlocke: one Nixie an area means no eggs either
+    if (G.save.rules?.nuz) return void (await w.say('A Nuzlocke, is it? One Nixie an area, sugar, and no stork. I don\'t make the rules. You did.', who));
+    const shelf = G.save.daycare.shelf.length;
+    if (!flag('metNanny')) {
+      setFlag('metNanny');
+      await w.say('Welcome to the Daycare, sugar. Leave two Nixies with me, go for a long walk, and don\'t ask questions. Sometimes there is an egg.', who);
+    } else if (shelf) await w.say(shelf > 1 ? 'Well, well. Somebody has been busy. There are eggs on my shelf with your name on them.' : 'Well, well. Somebody has been busy. There is an egg on my shelf with your name on it.', who);
+    else await w.say(['Back again, sugar? I\'ve put the kettle on.', 'Mind the basket. Everything in this corner is somebody\'s baby.', 'Every Care Club from here on has a Nanny. We share one nursery. Don\'t ask how. Union rules.'][G.save.steps % 3]!, who);
+    await w.daycare();
     w.save();
   },
 

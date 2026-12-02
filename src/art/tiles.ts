@@ -9,9 +9,9 @@ export const T = {
   GRASS: 0, TALL: 1, PATH: 2, WATER: 3, TREE: 4, ROCK: 5, BAMBOO: 6, BOULDER: 7, FLOWER: 8, SAND: 9, LEDGE: 10, FENCE: 11, SIGN: 12,
   WALL: 13, CAVE: 14, FLOOR: 15, TILE: 16, IWALL: 17, COUNTER: 18, TABLE: 19, RUG: 20, MAT: 21, BED: 22, PLANT: 23, SHELF: 24, TV: 25,
   PEN: 26, HEALER: 27, SNOW: 28, ICE: 29, LAVA: 30, BRIDGE: 31, PAVE: 32, MUD: 33, STAIRS: 34, CRATE: 35, CHAIR: 36, WINDOW: 37, DESK: 38,
-  MACHINE: 39, STATUE: 40, BLOCK: 41, VOID: 42, CARPET: 43, STOOL: 44, LAMP: 45, PODIUM: 46, GRAVE: 47, CACTUS: 48, STUMP: 49, HOLE: 50,
+  MACHINE: 39, STATUE: 40, BLOCK: 41, VOID: 42, CARPET: 43, STOOL: 44, LAMP: 45, PODIUM: 46, GRAVE: 47, CACTUS: 48, STUMP: 49, HOLE: 50, NEST: 51,
 } as const;
-export const TILE_COUNT = 51;
+export const TILE_COUNT = 52;
 
 export interface TileInfo {
   solid?: boolean;
@@ -70,6 +70,7 @@ set(T.PODIUM, { solid: true, on: -2 });
 set(T.GRAVE, { solid: true, on: -1 });
 set(T.CACTUS, { solid: true, tall: true, on: -1 });
 set(T.HOLE, { solid: true });
+set(T.NEST, { solid: true, on: -2 });
 
 export interface Biome {
   id: string;
@@ -551,6 +552,25 @@ function draw(b: Biome, id: number, frame: number): Raster {
       r.rect(4, 8, 8, 4, w.l);
       r.rect(4, 12, 2, 3, w.d);
       r.rect(10, 12, 2, 3, w.d);
+      r.outline(w.o);
+      return r;
+    }
+    case T.NEST: {
+      // the Daycare's basket: a knitted blanket and two eggs
+      const w = ramp('#b88848');
+      const shell = ramp('#f4ecd8');
+      r.oval(8, 11, 7, 4, w.m);
+      r.rect(1, 9, 14, 2, w.l);
+      for (let x = 2; x < 14; x += 3) r.rect(x, 11, 1, 3, w.d);
+      r.rect(2, 8, 12, 2, hex('#f090a8'));
+      r.oval(5.5, 5.5, 2.6, 3.4, shell.m);
+      r.oval(10.5, 6, 2.4, 3, shell.m);
+      r.set(4, 4, shell.l);
+      r.set(9, 5, shell.l);
+      r.set(6, 6, hex('#58a8d8'));
+      r.set(5, 7, hex('#58a8d8'));
+      r.set(11, 6, hex('#e06088'));
+      r.set(10, 8, hex('#e06088'));
       r.outline(w.o);
       return r;
     }

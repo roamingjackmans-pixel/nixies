@@ -11,7 +11,7 @@ import { promptText } from '../engine/dom';
 import { H, W, box, ink, tiny } from '../engine/gfx';
 import { ask, choose, closeSay, say } from '../engine/ui';
 import { createBattle, legal, replace, resolveTurn, type Action, type BattleState, type BattlerInit, type Ev } from '../game/battle';
-import { evolvesInto, maxHp, nameOf, newUid, toBattler } from '../game/calc';
+import { evolvesInto, maxHp, nameOf, newUid, sexFor, toBattler } from '../game/calc';
 import { Rng } from '../game/rng';
 import type { Session } from '../game/session';
 import { G, registerCaught, stat } from '../game/state';
@@ -160,6 +160,9 @@ export function cleanNixie(raw: unknown): Nixie | null {
   const nick = typeof r.nick === 'string' ? r.nick.replace(/[^\x20-\x7e]/g, '').trim().slice(0, 12) : '';
   if (nick) n.nick = nick;
   if (r.glitter) n.glitter = true;
+  // its sex comes with it (one sent by an older version of the game gets one now); the Four Good Boys have none
+  const sex = r.sex === 'f' || r.sex === 'm' ? r.sex : sexFor(s, n.uid);
+  if (sex && s.female !== null) n.sex = sex;
   n.hp = maxHp(n);
   return n;
 }

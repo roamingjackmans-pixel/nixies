@@ -1,6 +1,7 @@
 // All 153 Nixies, built from the family lines in lines*.ts. A line gives the final form's base stats; earlier
 // forms are scaled down from them. Final forms are deliberately uneven: a line's stat total says how good it is.
 import type { EvoRule, Species } from '../game/types';
+import { femaleChance, groupOfLine } from './breeding';
 import { KITS } from './kits';
 import { MOVES } from './moves';
 import { GROWTH_TUNE, STYLE_TUNE } from './styles';
@@ -67,6 +68,8 @@ function build(): Species[] {
         rate,
         yield: [[best, pts]],
         legendary: line.legendary,
+        group: groupOfLine(line.forms[0]!.name, line.legendary),
+        female: femaleChance(line.forms[0]!.name, line.legendary),
         // the last form of a line is drawn grown-up unless its recipe says otherwise
         art: form.art.age ? form.art : { ...form.art, age: i === n - 1 ? 3 : i === 0 ? 1 : 2 },
       });
@@ -124,6 +127,13 @@ export function movesAt(s: Species, lv: number): string[] {
 export function learnedBy(s: Species, lv: number): string[] {
   const known = [...s.start];
   for (const [l, m] of s.learn) if (l <= lv && !known.includes(m)) known.push(m);
+  return known;
+}
+
+/** every move a family learns by growing up: what it starts with and everything in its learnset (all forms share it) */
+export function everLearns(s: Species): string[] {
+  const known = [...s.start];
+  for (const [, m] of s.learn) if (!known.includes(m)) known.push(m);
   return known;
 }
 

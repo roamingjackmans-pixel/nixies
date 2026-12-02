@@ -56,7 +56,7 @@ async function start(ctx: BrowserContext, token: string, name: string, team: str
   await page.evaluate(async (names) => {
     const nx = (window as unknown as { __nx: Bot }).__nx;
     for (const n of names) nx.give(n, 30);
-    await nx.warp('pebblebrook_care');
+    await nx.warp('mulchhollow_care');
     await nx.waitIdle();
   }, team);
   return page;

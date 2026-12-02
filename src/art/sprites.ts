@@ -2,7 +2,7 @@
 import { species } from '../data/species';
 import { CH_H, CH_W, LOOKS, drawAlert, drawChar } from './chars';
 import { renderNixie } from './nixieart';
-import { Raster, toCanvas } from './raster';
+import { Raster, hex, ramp, toCanvas } from './raster';
 import { TILE_COUNT, buildTiles, drawBuilding, drawGiftBag } from './tiles';
 
 type Canvas = HTMLCanvasElement;
@@ -91,6 +91,41 @@ export function flamingoSprite(): Canvas {
     r.set(1, 4, 0xff30a0f8);
     r.set(3, 2, 0xff181820);
     r.outline(0xff402060);
+    return r;
+  });
+}
+
+/**
+ * An egg, 16 x 18: a cream shell with spots in the colour of the playstyle inside. `crack` 0 whole, 1 a first crack,
+ * 2 about to burst.
+ */
+export function eggSprite(color: string, crack = 0): Canvas {
+  return cached(`egg${color}${crack}`, () => {
+    const r = new Raster(16, 18);
+    const shell = ramp('#f4ecd8');
+    const spot = hex(color);
+    r.oval(8, 8, 4.6, 7, shell.m);
+    r.oval(8, 11, 6, 6, shell.m);
+    r.oval(10.5, 12.5, 3, 3.6, shell.d);
+    r.oval(9.5, 11.5, 3, 3.6, shell.m);
+    r.oval(5.5, 6, 1.6, 2.4, shell.l);
+    r.oval(5, 12, 1.6, 1.4, spot);
+    r.oval(10, 7, 1.4, 1.2, spot);
+    r.oval(8.5, 14.5, 1.2, 1, spot);
+    r.set(11, 11, spot);
+    if (crack >= 1) {
+      const d = hex('#584838');
+      r.line(3, 9, 5, 8, d);
+      r.line(5, 8, 7, 10, d);
+      r.line(7, 10, 9, 8, d);
+    }
+    if (crack >= 2) {
+      const d = hex('#584838');
+      r.line(9, 8, 11, 10, d);
+      r.line(11, 10, 13, 9, d);
+      r.line(7, 10, 7, 12, d);
+    }
+    r.outline(shell.o);
     return r;
   });
 }

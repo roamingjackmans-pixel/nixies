@@ -24,6 +24,13 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - Every evolution is a different-looking creature (its own art recipe and usually a different body plan).
 - Fully grown Nixies are deliberately uneven (stat totals 440 to 570). The ten styles must stay within 30% of each
   other in `npm run balance` (docs/balance/report.md).
+- The Daycare (2026-12-02). Every family is in exactly one of ten egg groups; two Nixies breed when they share a
+  group and one is female, the other male. Sexes are 50/50 except the families listed in `data/breeding.ts` (70/30
+  or 90/10). The four legendaries are in the group Unique, have no sex and cannot be bred. The baby is always its
+  mother's kind in its first form. Each parent passes on one gene (IV); each move a parent knows right now has an
+  even chance of passing, but only moves the mother's family could learn. There are no held items: breeder gear is
+  handed to the Nanny (eggs hatch 2x, eggs come 2x, two or three genes from each parent, three or five from the one
+  you pick). The Nanny is in every Care Club from the third (Port Brine) on; the first Care Club has no Friend Desk.
 
 ## Where things are
 - A wild or tamer's Nixie fields its three newest attacks and two newest utility moves (`fieldFive` in
@@ -33,6 +40,9 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - `src/data/` — `moves.ts` (moves are data; `describe()` writes the rules text from the same fields), `kits.ts`
   (learnsets), `lines1.ts` / `lines2.ts` (the 74 families: stats, dex text, art recipes), `styles.ts` (playstyles,
   Resonance text, and `STYLE_TUNE`, the per-style stat multipliers used for balancing), `items.ts`.
+- `src/game/breed.ts` — the Daycare's rules: pure and seeded like the battle rules (who can breed, what a baby gets,
+  eggs over steps). `src/data/breeding.ts` — the egg groups and sex ratios. `src/scenes/daycare.ts` — the Nanny's
+  desk, the eggs you carry (pause menu > Eggs) and the hatching scene. `Save.daycare` and `Save.eggs` hold it all.
 - `src/art/` — `raster.ts` (pixel rasterizer), `nixieparts.ts` + `nixieart.ts` (Nixies drawn from recipes),
   `tiles.ts`, `chars.ts`, `sprites.ts` (canvas cache).
 - `src/world/` — `gen.ts` (route / cave / town / room builders), `maps.ts` (the whole world), `trainers.ts`,
@@ -51,6 +61,10 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   is a blank placeholder, and writing it once wiped real saves when the page was hidden on the title.
 - A move learned later must not be weaker than the one it replaces: the auto-tuner's `BOUNDS` hold each style's
   ladder in order. Balance young forms with `GROWTH_TUNE` (data/styles.ts), not by inflating an early move.
+- A Nixie's sex comes from its uid (`sexFor` in `calc.ts`), not from the random stream: `makeNixie` must go on using
+  exactly the random numbers it always did, or battles, sims and FlashGames days all shift. Eggs roll theirs.
+- Nixies now live in four places: the party, the Play Pen, the Daycare pair, and eggs (`everyNixie` in `state.ts`).
+  Anything that walks "every Nixie in the save" (like `migrate`) must use it.
 - `BattleState` and `Save` stay plain JSON. Change the save shape -> bump `SAVE_VERSION` and extend `migrate()`.
 - Text must use characters the pixel font has (`engine/font.ts`); tests check every name, line and sign.
 - Every map must stay walkable: `tests/unit/world.test.ts` builds all of them and checks exits, doors, people,

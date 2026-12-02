@@ -89,6 +89,8 @@ test('world tour', async ({ page }) => {
         for (const n of [...m.npcs] as { id: string; trainer?: string; script?: string }[]) {
           // the Friend Desk opens the sign-in panel; friends.spec.ts covers it
           if (n.script === 'link') continue;
+          // the Nanny's desk would have the bot hand its own team over; daycare.spec.ts covers it
+          if (n.script === 'daycare') continue;
           if (!(await back(id))) { ok = false; break; }
           nx.heal();
           if (!nx.ow.npcs.some((x: any) => x.def.id === n.id)) continue;

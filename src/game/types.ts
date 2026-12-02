@@ -26,6 +26,10 @@ export type Counter =
   | 'endure' // cannot drop below 1 HP this turn
   | 'jam'; // draws this many fewer moves next turn
 
+/** who a Nixie can have eggs with (src/data/breeding.ts); 'unique' is the Four Good Boys, who cannot be bred */
+export type BreedGroup = 'fuzz' | 'prowl' | 'herd' | 'big' | 'flap' | 'crawl' | 'scale' | 'splash' | 'slow' | 'odd' | 'unique';
+export type Sex = 'f' | 'm';
+
 export type Who = 'self' | 'foe';
 
 export type Fx =
@@ -153,6 +157,10 @@ export interface Species {
   /** effort points given when beaten: [stat index, points] */
   yield: [number, number][];
   legendary?: boolean;
+  /** breeding group: two Nixies of one group, a female and a male, can have eggs */
+  group: BreedGroup;
+  /** the chance one is female (0..1); null for the Four Good Boys, who are neither */
+  female: number | null;
   art: ArtRecipe;
 }
 
@@ -178,6 +186,8 @@ export interface Nixie {
   otId: string;
   metMap: string;
   metLv: number;
+  /** female or male; the Four Good Boys are neither */
+  sex?: Sex;
   /** rare sparkly colouring */
   glitter?: boolean;
   /** which treat befriended it */
@@ -210,4 +220,35 @@ export interface ItemDef {
   evoItem?: boolean;
   bond?: number;
   sell?: number;
+  /** breeder gear, handed to the Nanny at the Daycare: what it does while she has it (src/game/breed.ts) */
+  gear?: GearKind;
+}
+
+/**
+ * What a piece of breeder gear does: eggs hatch twice as fast, the pair make eggs twice as fast, each parent passes
+ * on two or three genes, or the one parent you pick passes on three or five.
+ */
+export type GearKind = 'hatch' | 'pace' | 'each2' | 'each3' | 'one3' | 'one5';
+
+/** an egg: the Nixie inside it, made the moment the egg was laid, and how far it has to go */
+export interface Egg {
+  n: Nixie;
+  /** steps still to walk before it hatches */
+  left: number;
+  /** steps it needed when it was laid */
+  total: number;
+}
+
+/** the Daycare (one nursery, with a desk at every Care Club from the third, Port Brine, on) */
+export interface Daycare {
+  /** the Nixies staying there: two at most */
+  pair: Nixie[];
+  /** steps walked towards the pair's next egg */
+  steps: number;
+  /** eggs waiting on the Nanny's shelf to be collected */
+  shelf: Egg[];
+  /** breeder gear the Nanny is holding (item ids) */
+  gear: string[];
+  /** which parent a "one parent" piece of gear favours */
+  fav: Sex;
 }

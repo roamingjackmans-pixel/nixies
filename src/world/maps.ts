@@ -40,19 +40,29 @@ export function allMapIds(): string[] {
 // ------------------------------------------------------------------ rooms that every town has
 
 const CARE = ['############', '#P..H...P..#', '#.CCCCC.CC.#', '#..........#', '#.T......GG#', '#.c..rr....#', '#....rr..o.#', '#....MM....#', '############'];
+/** a Care Club with a Daycare desk: the Nanny stands where the table was, with her basket beside her */
+const CARE_NURSERY = CARE.map((row, y) => (y === 4 ? '#N.......GG#' : row));
 const SHOP = ['##########', '#SS.SS.SS#', '#........#', '#.CCC....#', '#........#', '#.K....K.#', '#...MM...#', '##########'];
 const HOUSE_A = ['#########', '#S.V..B.#', '#.......#', '#.TT....#', '#.....P.#', '#..MM...#', '#########'];
 const HOUSE_B = ['#########', '#WW.SS.P#', '#.......#', '#..rr.T.#', '#..rr.c.#', '#...MM..#', '#########'];
 const HALL = ['#############', '#U....p....U#', '#...........#', '#..kkkkkkk..#', '#..k.....k..#', '#..k.....k..#', '#.L.......L.#', '#...........#', '#..kkkkkkk..#', '#...........#', '#.U.......U.#', '#.....M.....#', '#############'];
 
-function care(town: string, townName: string): void {
+/**
+ * A town's Care Club. Every one has Dale, the Play Pen and the Old Timer. The Friend Desk is in all but the first
+ * (Pebblebrook), and the Daycare desk (the Nanny and her basket: one nursery shared by them all) from the third
+ * (Port Brine) on.
+ */
+function care(town: string, townName: string, o: { friendDesk?: boolean; nanny?: boolean } = {}): void {
+  const friendDesk = o.friendDesk ?? true;
+  const nanny = o.nanny ?? true;
   def(`${town}_care`, () => genRoom({
-    id: `${town}_care`, name: `${townName} Care Club`, rows: CARE, exit: { to: town, x: -1, y: -1 }, music: 'care',
+    id: `${town}_care`, name: `${townName} Care Club`, rows: nanny ? CARE_NURSERY : CARE, exit: { to: town, x: -1, y: -1 }, music: 'care',
     npcs: [
       { id: 'dale', x: 5, y: 1, dir: 0, look: 'dale', name: 'Dale', script: 'heal' },
       { id: 'pen', x: 9, y: 1, dir: 0, look: 'ranger', name: 'Pen Pal', script: 'pen' },
-      { id: 'link', x: 2, y: 1, dir: 0, look: 'girl', name: 'Friend Desk', script: 'link' },
+      ...(friendDesk ? [{ id: 'link', x: 2, y: 1, dir: 0, look: 'girl', name: 'Friend Desk', script: 'link' }] : []),
       { id: 'judge', x: 9, y: 6, dir: 2, look: 'retiree', name: 'Old Timer', script: 'judge' },
+      ...(nanny ? [{ id: 'nanny', x: 2, y: 4, dir: 3, look: 'nanny', name: 'Nanny', script: 'daycare' }] : []),
     ],
   }));
 }
@@ -137,7 +147,7 @@ def('route1', () => genRoute({
   wild: W(['Peepsqueak', 2, 4, 18], ['Larvalous', 2, 4, 14], ['Nibblit', 2, 5, 14], ['Bookwurm', 3, 5, 12], ['Knuckub', 3, 5, 8], ['Hisskid', 3, 5, 10], ['Sheepish', 3, 5, 8], ['Rascoon', 3, 5, 8], ['Chickpea', 2, 4, 8]),
   npcs: [npc('r1a', 'hiker', ['Wear a wild Nixie down before you offer it a Snack. A full Nixie has standards.', 'Poison or a few stat drops make them hungrier, too.'])],
 }));
-care('pebblebrook', 'Pebblebrook');
+care('pebblebrook', 'Pebblebrook', { friendDesk: false, nanny: false });
 shop('pebblebrook', 'Pebblebrook');
 hall(1, 'pebblebrook', 'Pebblebrook', 1, [8, 10]);
 house('pb_house1', 'pebblebrook', 'A House', 0, [{ id: 'a', x: 5, y: 3, dir: 2, look: 'barista', talk: ['Brenda fined me for having a "non-conforming mailbox."', 'It was a normal mailbox. It was a little bit blue.'] }]);
@@ -179,7 +189,7 @@ def('mulchwood', () => genRoute({
     { id: 'legend150', look: 'baby', dir: 0, nixie: sid('Melancollie'), script: 'legend:Melancollie', showIf: 'champion', hideIf: 'got_Melancollie' },
   ],
 }));
-care('mulchhollow', 'Mulch Hollow');
+care('mulchhollow', 'Mulch Hollow', { nanny: false });
 shop('mulchhollow', 'Mulch Hollow');
 hall(2, 'mulchhollow', 'Mulch Hollow', 2, [14, 16]);
 house('mh_house1', 'mulchhollow', 'A House', 0, [{ id: 'a', x: 5, y: 3, dir: 2, look: 'gymbro', talk: ['Coach Kyle\'s whole team hits five, six times a move. Each hit builds Momentum.', 'You know what doesn\'t care about that? Constitution. And Thorns. Thorns love that.'] }]);
@@ -232,7 +242,7 @@ house('pt_house2', 'portbrine', 'A House', 1, [{ id: 'a', x: 2, y: 3, dir: 3, lo
 def('portbrine', () => genTown({
   id: 'portbrine', name: 'Port Brine', biome: 'beach', exits: { s: true, e: true }, zone: 3, pond: true,
   buildings: [
-    { kind: 'care', to: 'portbrine_care', sign: 'CARE CLUB. Dale is in.' },
+    { kind: 'care', to: 'portbrine_care', sign: 'CARE CLUB & DAYCARE. Dale is in. So is the Nanny.' },
     { kind: 'hall', to: 'portbrine_hall', sign: 'PORT BRINE TAMER HALL. Master Tamer: MARGUERITE. "Pick Your Poison."' },
     { kind: 'shop', to: 'portbrine_shop', sign: 'CORNER STORE. Bait. Tackle. Chardonnay.' },
     { kind: 'house', to: 'pt_house1' },
@@ -242,7 +252,7 @@ def('portbrine', () => genTown({
   npcs: [
     npc('pt1', 'winemom', ['Marguerite once out-waited a hurricane.', 'Bring something that cleanses, or something that ends things quickly. She does neither.']),
     npc('pt2', 'swimmer', ['The desert road east is blocked by cracked boulders. You\'d need to blow them up.', 'Synergy has crates of fireworks in the Sea Cave. For "team-building."'], { wander: true }),
-    npc('pt3', 'kid', ['Some Nixies only evolve if you trade them to a friend! The Friend Desk at any Care Club does it.', 'My friend\'s Nixie got a lanyard for its birthday. Now it doesn\'t play tag. It just stands where you put it.']),
+    npc('pt3', 'kid', ['Some Nixies only evolve if you trade them to a friend! The Friend Desk at a Care Club does it. There\'s one right here.', 'My friend\'s Nixie got a lanyard for its birthday. Now it doesn\'t play tag. It just stands where you put it.']),
   ],
   pickups: [['goodsnack', 2]],
 }));
@@ -576,6 +586,13 @@ export function shopStock(stamps: number): string[] {
   if (stamps >= 5) s.push('gummyhp', 'gummyatk', 'gummydef', 'gummyspa', 'gummyspd', 'gummyspe');
   if (stamps >= 6) s.push('brunch', 'espresso', 'glowstick', 'plantfood', 'scentedcandle', 'oldsweater', 'blueprints');
   if (stamps >= 8) s.push('birthdaycake');
+  return s;
+}
+
+/** breeder gear the Nanny sells at the Daycare, by stamps */
+export function gearStock(stamps: number): string[] {
+  const s = ['eggcozy', 'moodlighting', 'babybook', 'spittingimage'];
+  if (stamps >= 5) s.push('familytree', 'carboncopy');
   return s;
 }
 

@@ -26,6 +26,13 @@ const list: ItemDef[] = [
   { id: 'scentedcandle', name: 'Scented Candle', pocket: 'items', desc: '"Ocean Regret." Certain Nixies respond to it. Strongly.', price: 3000, evoItem: true },
   { id: 'oldsweater', name: 'Old Sweater', pocket: 'items', desc: 'Wool. Slightly haunted. Something has been nibbling it.', price: 3000, evoItem: true },
   { id: 'blueprints', name: 'Blueprints', pocket: 'items', desc: 'Plans for a building with no doors. Somebody small has big ideas.', price: 3000, evoItem: true },
+  // ---- breeder gear: handed to the Nanny at the Daycare, who keeps using it until you take it back
+  { id: 'eggcozy', name: 'Egg Cozy', pocket: 'items', desc: 'Daycare gear. Knitted, snug, slightly too warm. While the Nanny has it, your eggs hatch twice as fast.', price: 3000, gear: 'hatch' },
+  { id: 'moodlighting', name: 'Mood Lighting', pocket: 'items', desc: 'Daycare gear. A lamp with one setting. While the Nanny has it, her guests make eggs twice as fast.', price: 3000, gear: 'pace' },
+  { id: 'babybook', name: 'Baby Book', pocket: 'items', desc: 'Daycare gear. Each parent passes on two genes instead of one.', price: 5000, gear: 'each2' },
+  { id: 'spittingimage', name: 'Spitting Image', pocket: 'items', desc: 'Daycare gear. A tiny portrait. The parent you pick passes on three genes, the other one.', price: 5000, gear: 'one3' },
+  { id: 'familytree', name: 'Family Tree', pocket: 'items', desc: 'Daycare gear. Each parent passes on three genes, so all six come from the family.', price: 15000, gear: 'each3' },
+  { id: 'carboncopy', name: 'Carbon Copy', pocket: 'items', desc: 'Daycare gear. The parent you pick passes on five genes, the other one. Triplicate not included.', price: 15000, gear: 'one5' },
   // ---- to sell
   { id: 'giftcard', name: 'Gift Card', pocket: 'items', desc: 'For a shop that closed. Sells for a decent price anyway.', sell: 2500 },
   { id: 'shinyrock', name: 'Shiny Rock', pocket: 'items', desc: 'A rock. Shiny. People pay for these.', sell: 800 },
