@@ -156,7 +156,12 @@ export interface MenuOpts {
   right?: boolean;
   /** an extra button: returns -2 - n when pressed ('menu' key) */
   extra?: boolean;
+  /** when this settles while the menu is still open, the menu closes and returns INTERRUPTED (to redraw it) */
+  interrupt?: Promise<unknown>;
 }
+
+/** what choose() returns when its `interrupt` came first */
+export const INTERRUPTED = -100;
 
 class Menu implements Layer {
   i = 0;
@@ -238,7 +243,10 @@ class Menu implements Layer {
     sfx('select');
     this.finish(this.i);
   }
+  finished = false;
   finish(v: number): void {
+    if (this.finished) return;
+    this.finished = true;
     pop(this);
     this.done(v);
   }
@@ -269,6 +277,10 @@ class Menu implements Layer {
 export function choose(items: (string | MenuItem)[], o: MenuOpts = {}): Promise<number> {
   const m = new Menu(items.map((it) => (typeof it === 'string' ? { label: it } : it)), o);
   push(m);
+  void o.interrupt?.then(
+    () => m.finish(INTERRUPTED),
+    () => m.finish(INTERRUPTED),
+  );
   return new Promise((res) => (m.done = res));
 }
 

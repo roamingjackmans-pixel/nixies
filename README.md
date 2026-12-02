@@ -37,6 +37,14 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
   who peaked in high school, and the **World Tamer League**.
 - **Accounts** are optional: the game plays offline and saves on the device. Sign in (the same account as the other
   games on the site) to keep the save in the cloud and to trade and battle with friends.
+- **Install it** on a phone, tablet or computer: **Install app** on the title menu (or in Options) when the browser
+  offers it (Chrome, Edge, Android). On iPhone and iPad it explains Share > Add to Home Screen; that copy keeps its own
+  save, so sign in first. Installed, it opens with no browser bars, starts with no connection after the first visit,
+  and loads the newest version whenever it is opened (switching right after the title if the connection is slow,
+  never in the middle of a game; Options > New version when one turns up mid-game).
+- **Fullscreen** (title menu and Options) turns full screen on and off where the browser can (not iPhone Safari). The
+  installed app goes full screen by itself on the first tap or key; a browser tab does if you left it on last time.
+  The choice is kept on the device, not in the save.
 
 ## FlashGames mode
 

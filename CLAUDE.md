@@ -10,7 +10,7 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 ## How we work
 - The owner works on Windows 11 + PowerShell 5.1: commands you give them are exact PowerShell (chain with `;`).
 - Project path `C:\dev\Nixies`. The account server is `C:\dev\Shoallhell` (`server/index.js`: `/nx/me`, `/nx/profile`,
-  and the room relay). The games site is `C:\dev\DungeonJoe` (card, clip recipe `deploy/previews/recipes/nixies.mjs`).
+  and the room relay). The games site is `C:\dev\GamesSite` (card, clip recipe `deploy/previews/recipes/nixies.mjs`).
 - Tone: funny, adult, cheeky PG-13 (innuendo and mild swearing at most; nothing explicit).
 - Names are plays on words: a trait plus a creature (Ocelattle = ocelot + rattle). Ocelattle is the owner's drawing.
 

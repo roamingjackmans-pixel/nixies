@@ -1,13 +1,17 @@
 // Boot: set up the screen, input and sound, find a save (this device or the cloud), show the title, then play.
+// first, so the browser's one install offer is caught however early it comes
+import { isInstalledApp, isIos } from './net/install';
 import { pauseAudio, setVolume, unlockAudio } from './engine/audio';
+import { startFullscreen } from './engine/fullscreen';
 import { push, startLoop } from './engine/core';
 import { initScreen } from './engine/gfx';
 import { initInput } from './engine/input';
 import { initPad, setPadAlways } from './engine/pad';
 import { fadeIn, uiOpts } from './engine/ui';
 import { G } from './game/state';
-import { adopt, resume, saveOnExit, saveSoon } from './net/cloud';
+import { adopt, resume, saveIsLive, saveOnExit, saveSoon } from './net/cloud';
 import { linkDesk } from './net/link';
+import { startUpdates } from './net/update';
 import { Overworld } from './scenes/overworld';
 import { titleScreen } from './scenes/title';
 import { setRivalStarter } from './world/trainers';
@@ -33,6 +37,10 @@ async function boot(): Promise<void> {
     await flashBoot();
     return;
   }
+  // the offline copy and new builds (src/net/update.ts): not in FlashGames runs, which must never reload mid-run
+  startUpdates({ playing: saveIsLive, save: saveOnExit });
+  // the installed app goes full screen on the first tap or key (src/engine/fullscreen.ts)
+  startFullscreen(isInstalledApp(), isIos());
 
   // a cloud save, if a session is already open (never wait long for it)
   const cloudSave = await Promise.race([resume(), new Promise<null>((r) => setTimeout(() => r(null), 3500))]);

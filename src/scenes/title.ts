@@ -5,10 +5,13 @@ import { music, sfx } from '../engine/audio';
 import { pop, push, type Layer } from '../engine/core';
 import { button, h, openPanel, promptText } from '../engine/dom';
 import { H, W, ctxOf, lit, makeCanvas, rect, text, tiny, type Ctx } from '../engine/gfx';
-import { ask, choose, fadeIn, fadeOut, say } from '../engine/ui';
+import { FULLSCREEN_TEXT, fullscreenChanged, fullscreenSupported, isFullscreen, toggleFullscreen } from '../engine/fullscreen';
+import { ask, choose, fadeIn, fadeOut, INTERRUPTED, say } from '../engine/ui';
 import { newSave, type Save } from '../game/state';
 import { Api, setToken, type ApiError } from '../net/api';
 import { cloud, describeSave, readLocal, signIn, signOut, unpack } from '../net/cloud';
+import { INSTALL_TEXT, installChanged, installOffer, promptInstall } from '../net/install';
+import { setTitleIdle } from '../net/update';
 
 declare const __GAME_VERSION__: string;
 
@@ -199,16 +202,52 @@ export async function titleScreen(cloudSave: Save | null): Promise<Save> {
   music('title');
   await fadeIn(300);
   let fromCloud = cloudSave;
+  /** where the cursor was when the menu was redrawn (the install option came or went, full screen changed) */
+  let keep = 0;
   try {
     for (;;) {
       const local = readLocal();
       const best = fromCloud && local ? (fromCloud.updated >= local.updated ? fromCloud : local) : fromCloud ?? local;
-      const items: { label: string; disabled?: boolean }[] = [];
+      const items: { label: string; right?: string; disabled?: boolean }[] = [];
       if (best) items.push({ label: 'Continue' });
       items.push({ label: 'New game' });
       items.push({ label: cloud.user ? 'Sign out' : 'Sign in' });
-      const i = await choose(items, { x: 76, y: 78, w: 88, cancel: null, start: 0 });
+      if (fullscreenSupported()) items.push({ label: FULLSCREEN_TEXT.label, right: isFullscreen() ? FULLSCREEN_TEXT.on : FULLSCREEN_TEXT.off });
+      const offer = installOffer();
+      if (offer) items.push({ label: INSTALL_TEXT.label });
+      let cur = keep;
+      keep = 0;
+      // a new build that turns up while the menu waits is switched to now (src/net/update.ts): nothing to lose yet
+      setTitleIdle(true);
+      const i = await choose(items, {
+        x: 70,
+        y: items.length > 4 ? 72 : 78,
+        w: 100,
+        cancel: null,
+        start: cur,
+        onMove: (k) => (cur = k),
+        interrupt: Promise.race([installChanged(), fullscreenChanged()]),
+      });
+      setTitleIdle(false);
+      if (i === INTERRUPTED) {
+        keep = cur;
+        continue;
+      }
       const label = items[i]!.label;
+      if (label === FULLSCREEN_TEXT.label) {
+        keep = i;
+        toggleFullscreen();
+        continue;
+      }
+      if (label === INSTALL_TEXT.label) {
+        keep = i;
+        if (offer === 'ios') await say(INSTALL_TEXT.ios);
+        else if ((await promptInstall()) === 'accepted') {
+          sfx('save');
+          await say(INSTALL_TEXT.done);
+        }
+        continue;
+      }
       if (label === 'Continue' && best) {
         let pick = best;
         if (fromCloud && local && Math.abs(fromCloud.updated - local.updated) > 60000 && (fromCloud.playMs !== local.playMs)) {

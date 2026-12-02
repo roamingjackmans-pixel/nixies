@@ -5,6 +5,7 @@ import { MOVES, describe } from '../data/moves';
 import { SPECIES, species } from '../data/species';
 import { STYLES, STYLE_IDS } from '../data/styles';
 import { setVolume, sfx } from '../engine/audio';
+import { FULLSCREEN_TEXT, fullscreenSupported, isFullscreen, toggleFullscreen } from '../engine/fullscreen';
 import { promptText } from '../engine/dom';
 import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { measure } from '../engine/font';
@@ -12,6 +13,8 @@ import { ask, choose, hint, para, pickScreen, say, uiOpts } from '../engine/ui';
 import { EV_MAX, addBond, allStats, evolvesInto, gainXp, maxHp, nameOf, xpFor } from '../game/calc';
 import { G, PARTY_MAX, dexCounts, have, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie } from '../game/types';
+import { INSTALL_TEXT, installOffer, promptInstall } from '../net/install';
+import { UPDATE_TEXT, switchNow, updateWaiting } from '../net/update';
 import { checkEvolutions, evolutionScene, learnMove, resonanceText } from './progress';
 
 const BG = '#3a6ea5';
@@ -528,36 +531,62 @@ export async function cardScreen(): Promise<void> {
 
 export async function optionsScreen(): Promise<void> {
   const o = G.save.opts;
-  const rows: [string, () => string, (d: number) => void][] = [
+  const settings: [string, () => string, (d: number) => void][] = [
     ['Text speed', () => ['Slow', 'Normal', 'Fast', 'Instant'][o.text]!, (d) => (o.text = (o.text + d + 4) % 4)],
     ['Battle speed', () => ['Relaxed', 'Normal', 'Fast', 'Very fast'][o.battle]!, (d) => (o.battle = (o.battle + d + 4) % 4)],
     ['Sound', () => `${Math.round(o.sound * 10)}`, (d) => (o.sound = Math.max(0, Math.min(1, Math.round((o.sound + d * 0.1) * 10) / 10)))],
     ['Music', () => `${Math.round(o.music * 10)}`, (d) => (o.music = Math.max(0, Math.min(1, Math.round((o.music + d * 0.1) * 10) / 10)))],
     ['On-screen buttons', () => (o.pad ? 'Always' : 'Touch only'), () => (o.pad = !o.pad)],
   ];
+  // kept on this device, not in the save (src/engine/fullscreen.ts); not offered where the browser cannot do it
+  if (fullscreenSupported()) settings.push([FULLSCREEN_TEXT.label, () => (isFullscreen() ? FULLSCREEN_TEXT.on : FULLSCREEN_TEXT.off), () => toggleFullscreen()]);
   let cur = 0;
   for (;;) {
+    // Install app (when the browser offers it, or the steps on an iPhone or iPad) and New version (when one is
+    // ready): rows that do something when picked rather than change a setting
+    const offer = installOffer();
+    const actions: [string, () => string, () => Promise<void>][] = [];
+    if (offer)
+      actions.push([INSTALL_TEXT.label, () => (offer === 'ios' ? INSTALL_TEXT.howValue : INSTALL_TEXT.value), async () => {
+        if (offer === 'ios') await say(INSTALL_TEXT.ios);
+        else if ((await promptInstall()) === 'accepted') {
+          sfx('save');
+          await say(INSTALL_TEXT.done);
+        }
+      }]);
+    if (updateWaiting())
+      actions.push([UPDATE_TEXT.label, () => UPDATE_TEXT.value, async () => {
+        if (await ask(UPDATE_TEXT.ask)) switchNow();
+      }]);
+    const rows = [...settings, ...actions].map(([label, val]) => [label, val] as const);
+    // up to eight rows fit in the box
+    const step = Math.min(18, Math.floor(112 / rows.length));
+    cur = Math.min(cur, rows.length - 1);
     const r = await pickScreen({
       count: rows.length,
       start: cur,
       lr: true,
       onMove: (i) => (cur = i),
-      rect: (i) => [10, 26 + i * 18, 220, 16],
+      rect: (i) => [10, 26 + i * step, 220, step - 2],
       draw(c, i) {
         backdrop(c, 'OPTIONS');
         box(c, 6, 18, 228, 128, 'plain');
         rows.forEach(([label, val], k) => {
-          const y = 30 + k * 18;
+          const y = 30 + k * step;
           if (k === i) text(c, '▶', 14, y + 1, { color: '#e04848' });
           ink(c, label, 24, y);
-          ink(c, `◀ ${val()} ▶`, 222, y, { align: 'right', color: '#3868b0' });
+          ink(c, k < settings.length ? `◀ ${val()} ▶` : `${val()} ▶`, 222, y, { align: 'right', color: '#3868b0' });
         });
-        hint(c, '◀▶ CHANGE   B: BACK');
+        hint(c, i < settings.length ? '◀▶ CHANGE   B: BACK' : 'A: OK   B: BACK');
       },
     });
     if (r === -1) break;
-    if (r === -10) rows[cur]![2](-1);
-    else if (r === -11 || r >= 0) rows[cur]![2](1);
+    if (cur >= settings.length) {
+      await actions[cur - settings.length]![2]();
+      continue;
+    }
+    if (r === -10) settings[cur]![2](-1);
+    else if (r === -11 || r >= 0) settings[cur]![2](1);
     uiOpts.textSpeed = o.text;
     setVolume(o.sound, o.music);
     sfx('move');

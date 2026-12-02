@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
 
 // Served at josephjackman.com/games/nixies/ (published by the games repo from this repo's `ready` branch).
 const BASE = '/games/nixies/';
@@ -21,9 +22,57 @@ function gameVersion(): string {
   }
 }
 
+/**
+ * This build's id: when it was built, in base 36 (eight characters until 2059, so ids sort in build order). The page
+ * carries it (__BUILD_ID__, and a <meta name="nx-build"> in index.html) and so does sw.js; src/net/update.ts compares
+ * them to tell an old page from a new one. NX_BUILD overrides it (the e2e test builds use their own).
+ */
+const BUILD_ID = process.env.NX_BUILD || Date.now().toString(36);
+
+/** every file under `dir`, as paths relative to it with forward slashes */
+function filesIn(dir: string): string[] {
+  const out: string[] = [];
+  const walk = (d: string): void => {
+    for (const name of readdirSync(d)) {
+      const p = join(d, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else out.push(relative(dir, p).split('\\').join('/'));
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+/**
+ * Installing on a phone and playing offline: the build gets sw.js (src/net/sw.js with this build's id and file list
+ * filled in) and index.html gets the build id. The dev server has no service worker (src/net/update.ts skips it).
+ */
+function pwaPlugin(): Plugin {
+  let publicDir = '';
+  return {
+    name: 'nixies-pwa',
+    enforce: 'post',
+    configResolved(c) {
+      publicDir = c.publicDir;
+    },
+    transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'nx-build', content: BUILD_ID }, injectTo: 'head' }],
+    generateBundle(_opts, bundle) {
+      const files = new Set<string>();
+      for (const f of Object.keys(bundle)) files.add(f);
+      if (publicDir) for (const f of filesIn(publicDir)) files.add(f);
+      // the page is kept on its own (it must be this build's); source maps are not published
+      const list = [...files].filter((f) => f !== 'index.html' && f !== 'sw.js' && !f.endsWith('.map')).sort();
+      const template = readFileSync(new URL('./src/net/sw.js', import.meta.url), 'utf8');
+      const source = template.replace('__NX_BUILD__', () => JSON.stringify(BUILD_ID)).replace('__NX_FILES__', () => JSON.stringify(list));
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source });
+    },
+  };
+}
+
 export default defineConfig({
   base: BASE,
-  define: { __GAME_VERSION__: JSON.stringify(gameVersion()) },
+  plugins: [pwaPlugin()],
+  define: { __GAME_VERSION__: JSON.stringify(gameVersion()), __BUILD_ID__: JSON.stringify(BUILD_ID) },
   build: { target: 'es2022', outDir: 'dist', sourcemap: true, chunkSizeWarningLimit: 4000, assetsInlineLimit: 0 },
   server: {
     port: 5190,
