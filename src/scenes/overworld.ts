@@ -11,6 +11,7 @@ import { G, flag, give, have, healParty, partyAlive, setFlag } from '../game/sta
 import { getMap, townOfRoom } from '../world/maps';
 import { afterBattle, runScript, type World } from '../world/story';
 import { trainer } from '../world/trainers';
+import { flavorAt } from '../world/flavor';
 import { tileAt, type MapDef, type NpcDef } from '../world/types';
 import { fightTrainer, fightWild, rollWild } from './encounter';
 import { bagScreen, cardScreen, dexScreen, optionsScreen, partyScreen, stylesScreen } from './menus';
@@ -533,20 +534,9 @@ export class Overworld implements Layer {
       await say(have('flamingo') ? 'Deborah the flamingo is ready. Just walk in.' : 'Deep water. You would need something to float on.');
       return;
     }
-    const flavor: Partial<Record<number, string>> = {
-      [T.TV]: 'A show about people buying houses they cannot afford. Riveting.',
-      [T.SHELF]: 'Self-help books. None of them have been opened.',
-      [T.BED]: 'It is not bedtime. It is never bedtime when you want it to be.',
-      [T.HEALER]: 'The treat machine. It dispenses treats when Dale presses the button. Dale will not let you press the button.',
-      [T.PEN]: 'The gate of the Play Pen. Something on the other side is squeaking a toy.',
-      [T.MACHINE]: 'It hums. A sticky note says "DO NOT TURN OFF. EVER. - F."',
-      [T.STATUE]: 'A statue of a Nixie. The plaque has worn away.',
-      [T.DESK]: 'A desk with a computer. The screen says "Quarterly Synergies.xls (Not Responding)".',
-      [T.PLANT]: 'A houseplant. It is thriving. Somebody here has their life together.',
-      [T.GRAVE]: 'It reads: "Here lies my free time."',
-      [T.PODIUM]: 'A podium. You feel a sudden urge to thank your mother.',
-    };
-    if (t >= 0 && flavor[t]) await say(flavor[t]!);
+    // TVs, bookshelves, plants and the like: each one has its own line (src/world/flavor.ts)
+    const line = t >= 0 ? flavorAt(this.map.id, tx, ty, t) : null;
+    if (line) await say(line);
   }
 
   async pause(): Promise<void> {

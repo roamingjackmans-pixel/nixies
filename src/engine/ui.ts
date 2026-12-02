@@ -102,7 +102,8 @@ class MessageBox implements Layer {
     let left = Math.floor(this.shown);
     const cur = this.pageText();
     cur.forEach((line, i) => {
-      const part = line.slice(0, left);
+      // nothing of a line until the one above it is done (a negative end would count back from the end of the line)
+      const part = line.slice(0, Math.max(0, left));
       left -= line.length;
       if (part) (this.style === 'dark' ? lit : ink)(c, part, 12, this.y + 9 + i * 14);
     });

@@ -148,11 +148,11 @@ export function installDebug(ow: Overworld): void {
       return (layers[layers.length - 1] as unknown as { mode?: string }).mode ?? null;
     },
     /** what is on top of the screen right now, for tests */
-    top(): { kind: string; labels?: string[]; title?: string } {
+    top(): { kind: string; labels?: string[]; title?: string; text?: string } {
       const t = layers[layers.length - 1] as unknown as { items?: { label: string }[]; o?: { title?: string }; lines?: string[]; mode?: string };
       if ((t as unknown) === ow) return { kind: 'world' };
       if (t.items) return { kind: 'menu', labels: t.items.map((i) => i.label), title: t.o?.title };
-      if (t.lines) return { kind: 'text' };
+      if (t.lines) return { kind: 'text', text: t.lines.join(' ') };
       if (t.mode) return { kind: 'battle' };
       return { kind: 'other' };
     },

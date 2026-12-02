@@ -230,3 +230,39 @@ test('five save slots: a new game goes in the first empty slot, Load picks any, 
   expect(await bot((b) => b.G.save.name)).toBe('Keeper');
   expect(errors).toEqual([]);
 });
+
+test('every TV says its own thing, and the same thing every time you look', async ({ page }) => {
+  const errors = await newGame(page);
+  await page.evaluate(() => window.__nx.waitIdle());
+  await page.evaluate(() => window.__nx.auto(false));
+  type Bot = { top(): { kind: string; text?: string }; walkTo(x: number, y: number): Promise<boolean>; waitIdle(): Promise<boolean>; ow: { map: { id: string }; pl: { dir: number } } };
+  const bot = <T,>(fn: string): Promise<T> => page.evaluate(`(async (b) => ${fn})(window.__nx)`) as Promise<T>;
+  /** stand below the thing at (x, y), face it, press A, and read what it says */
+  const look = async (x: number, y: number): Promise<string> => {
+    expect(await bot<boolean>(`b.walkTo(${x}, ${y + 1})`)).toBe(true);
+    await bot('b.waitIdle()');
+    await bot('(b.ow.pl.dir = 1)');
+    await page.keyboard.press('z');
+    await expect.poll(() => bot<string>('b.top().kind')).toBe('text');
+    await page.waitForTimeout(300);
+    const text = await bot<string>('b.top().text');
+    for (let i = 0; i < 12 && (await bot<string>('b.top().kind')) === 'text'; i++) {
+      await page.keyboard.press('z');
+      await page.waitForTimeout(250);
+    }
+    return text;
+  };
+  expect(await bot<string>('b.ow.map.id')).toBe('home2f');
+  // your bedroom TV, twice
+  const first = await look(3, 1);
+  expect(first).toContain('buying houses');
+  expect(await look(3, 1)).toBe(first);
+  // downstairs, the family TV says something else
+  expect(await bot<boolean>('b.walkTo(8, 5)')).toBe(true);
+  await bot('b.waitIdle()');
+  await expect.poll(() => bot<string>('b.ow.map.id')).toBe('home1f');
+  const downstairs = await look(7, 3);
+  expect(downstairs).not.toBe(first);
+  expect(downstairs).toContain('cooking show');
+  expect(errors).toEqual([]);
+});
