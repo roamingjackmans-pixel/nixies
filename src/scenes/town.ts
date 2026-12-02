@@ -9,6 +9,7 @@ import { pop, push, wait, type Layer } from '../engine/core';
 import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { ask, choose, closeSay, hint, para, pickNumber, pickScreen, say } from '../engine/ui';
 import { addBond, evolvesInto, ivRating, maxHp, nameOf } from '../game/calc';
+import { count } from '../game/records';
 import { G, PARTY_MAX, PEN_MAX, give, have, healParty, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie } from '../game/types';
 import { shopStock, tapeStock } from '../world/maps';
@@ -278,6 +279,7 @@ async function buyList(ids: string[], title: string, who: string): Promise<void>
     const n = max <= 1 ? 1 : await pickNumber(max, (k) => `x${k}   ${k * price} coins`);
     if (n <= 0) continue;
     G.save.money -= n * price;
+    count('coinsSpent', n * price);
     give(id, n);
     sfx('coin');
     G.onChange();
@@ -302,6 +304,7 @@ async function sellList(who: string): Promise<void> {
     if (n <= 0) continue;
     take(id, n);
     G.save.money += n * value(id);
+    count('coinsEarned', n * value(id));
     sfx('coin');
     G.onChange();
   }
@@ -397,6 +400,7 @@ export async function shadyTrader(): Promise<void> {
   if (G.save.money < 5000) return void (await say('Five thousand. I don\'t do layaway.', { who }));
   if (!(await ask(`Pay 5000 coins to send ${nameOf(n)} on a trip?`))) return;
   G.save.money -= 5000;
+  count('coinsSpent', 5000);
   await say('Back in a jiffy. Don\'t ask where we went.', { who });
   await wait(600);
   const to = evolvesInto(n, { traded: true });

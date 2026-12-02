@@ -8,6 +8,7 @@ import { G, PARTY_MAX, addNixie, flag, give, have, mint, setFlag, stamps } from 
 import { nameOf } from '../game/calc';
 import type { Result } from '../game/battle';
 import type { Nixie } from '../game/types';
+import { count } from '../game/records';
 import { setRivalStarter, trainer } from './trainers';
 import type { NpcDef } from './types';
 
@@ -284,6 +285,7 @@ export const SCRIPTS: Record<string, Script> = {
     if (!G.save.party.length) return void (await w.say(`${greet} Come back when you have a Nixie to spoil.`, who));
     if (!(await w.ask(`${greet} Shall we feed your Nixies treats and play with them until they feel better?`, who))) return;
     await w.heal();
+    count('careVisits');
     w.setHome();
     w.save();
   },

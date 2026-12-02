@@ -338,3 +338,29 @@ test('in a battle, tapping a name box lists everything affecting that Nixie', as
   await expect.poll(() => bot<string>('b.top().kind')).toBe('battle');
   expect(errors).toEqual([]);
 });
+
+test('Info > Stats counts the save slot: a wild battle shows up in the numbers', async ({ page }) => {
+  const errors = await newGame(page);
+  await page.evaluate(() => {
+    const nx = window.__nx;
+    nx.give('Chipmunch', 20);
+    nx.give('Knuckub', 20);
+    nx.G.save.flags.starter = 1;
+  });
+  await page.evaluate(() => window.__nx.wild('Nibblit', 3));
+  await page.evaluate(() => window.__nx.waitIdle(120_000));
+  const s = await page.evaluate(() => (window.__nx.G.save as unknown as { stats: Record<string, number> }).stats);
+  expect(s.battles).toBeGreaterThanOrEqual(1);
+  expect(s.moves).toBeGreaterThanOrEqual(1);
+  expect(s.dmgDealt).toBeGreaterThan(0);
+  expect(s.bestHit).toBeGreaterThan(0);
+  expect(Object.keys(s).some((k) => k.startsWith('m:'))).toBe(true);
+  // Info opens, and left from the first tab is Stats, the last
+  await page.evaluate(() => window.__nx.auto(false));
+  await page.keyboard.press('m');
+  expect(await page.evaluate(() => (window.__nx as unknown as { menu(l: string): Promise<boolean> }).menu('Info'))).toBe(true);
+  await page.waitForTimeout(300);
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(300);
+  expect(errors).toEqual([]);
+});

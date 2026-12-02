@@ -12,6 +12,7 @@ import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } 
 import { measure } from '../engine/font';
 import { ask, choose, hint, para, pickScreen, say, TAPPED, uiOpts } from '../engine/ui';
 import { EV_MAX, addBond, allStats, evolvesInto, gainXp, maxHp, nameOf, xpFor } from '../game/calc';
+import { STAT_COLUMNS, count, favouriteMove, grouped, statValue } from '../game/records';
 import { G, PARTY_MAX, dexCounts, have, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie } from '../game/types';
 import { INSTALL_TEXT, installOffer, promptInstall } from '../net/install';
@@ -357,7 +358,7 @@ export async function bagScreen(): Promise<void> {
     else if (r === -11) pocket = (pocket + 1) % 4;
     else if (r >= 0 && list[r]) {
       cur[pocket] = r;
-      await useItem(list[r]!.id);
+      if (await useItem(list[r]!.id)) count('itemsUsed');
     }
   }
 }
@@ -460,7 +461,7 @@ export async function dexScreen(): Promise<void> {
 
 // ------------------------------------------------------------------ Info: playstyles, glossary, tamer card, options
 
-const TABS = ['PLAYSTYLES', 'GLOSSARY', 'TAMER CARD', 'OPTIONS'];
+export const TABS = ['PLAYSTYLES', 'GLOSSARY', 'TAMER CARD', 'OPTIONS', 'STATS'];
 const TAB_W = W / TABS.length;
 /** the tab bar, for taps */
 const TAB_TAPS = TABS.map((_, k): [number, number, number, number] => [k * TAB_W, 0, TAB_W, 14]);
@@ -498,7 +499,7 @@ function tabMove(r: number, cur: number, sides = true): TabGo | null {
  * button or a tap there.
  */
 export async function infoScreen(start = 0): Promise<void> {
-  const tabs = [stylesTab, glossaryTab, cardTab, optionsTab];
+  const tabs = [stylesTab, glossaryTab, cardTab, optionsTab, statsTab];
   let tab = start;
   for (;;) {
     const go = await tabs[tab]!();
@@ -712,5 +713,40 @@ async function optionsTab(): Promise<TabGo> {
     setVolume(o.sound, o.music);
     sfx('move');
     window.dispatchEvent(new Event('nx-options'));
+  }
+}
+
+/**
+ * Fun numbers for this whole save slot, not per Nixie: battles, knockouts, the biggest hit, damage both ways, coins,
+ * steps, and the move you play most (src/game/records.ts counts them).
+ */
+async function statsTab(): Promise<TabGo> {
+  for (;;) {
+    const r = await pickScreen({
+      count: 1,
+      lr: true,
+      menuCode: NEXT_TAB,
+      taps: TAB_TAPS,
+      draw(c) {
+        tabPage(c, 4);
+        box(c, 2, 16, 236, 132, 'warm');
+        STAT_COLUMNS.forEach((col, k) => {
+          const x = 10 + k * 116;
+          col.forEach(([label, key], row) => {
+            const y = 20 + row * 8;
+            const v = statValue(key);
+            tiny(c, label, x, y, '#806040');
+            tiny(c, grouped(v), x + 106, y, v ? '#283040' : '#b0a080', 'right');
+          });
+        });
+        rect(c, 10, 138, 220, 1, '#e0c898');
+        const fav = favouriteMove();
+        const name = fav ? MOVES[fav.id]!.name.toUpperCase() : '';
+        tiny(c, fav ? `FAVOURITE MOVE: ${name} (${grouped(fav.n)} TIME${fav.n === 1 ? '' : 'S'})` : 'FAVOURITE MOVE: NONE YET. GO AND PLAY ONE.', 120, 141, '#3868b0', 'center');
+        hint(c, `${G.save.name.toUpperCase()}   ◀▶ TABS   B: BACK`);
+      },
+    });
+    const go = tabMove(r, 4);
+    if (go !== null) return go;
   }
 }

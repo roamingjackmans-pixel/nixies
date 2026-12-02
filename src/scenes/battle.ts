@@ -11,6 +11,7 @@ import { TINY, measure, wrap } from '../engine/font';
 import { H, W, bar, box, hpColor, ink, lit, makeCanvas, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { choose, fadeIn, fadeOut, flash } from '../engine/ui';
 import { EXPOSE_MULT, MOMENTUM_BONUS, POISON_PER_STACK, REGEN_PCT, act, alive, canSwap, conNow, ctr, hitCount, planAttack, snaps, stageMult, stageOf, thornsNow, type Action, type BattleKind, type BattleState, type Battler, type Card, type Ev, type HitPlan, type Result, type Snap } from '../game/battle';
+import { BattleRecorder } from '../game/records';
 import type { Session } from '../game/session';
 import { G, have, take } from '../game/state';
 import { STAGE_STATS, STAT_NAMES, STAT_SHORT, type Counter, type Move } from '../game/types';
@@ -171,10 +172,13 @@ class BattleView implements Layer {
   snackWobble = 0;
   hidden = [false, false];
 
+  rec: BattleRecorder;
+
   constructor(public setup: BattleSetup) {
     this.s = setup.session;
     this.me = this.s.me;
     this.foe = 1 - this.me;
+    this.rec = new BattleRecorder(this.me);
     this.view = snaps(this.s.state);
     this.hpShown = [this.view[0].hp, this.view[1].hp];
   }
@@ -591,9 +595,13 @@ class BattleView implements Layer {
   async play(events: Ev[]): Promise<void> {
     for (const e of events) {
       this.setup.onEvent?.(e, this.me);
+      // Info > Stats: the save slot's battle numbers (not in FlashGames runs)
+      this.rec.event(e);
       await this.playOne(e);
       if (e.v) this.view = e.v;
     }
+    // a turn's events come together, and no move spans two turns
+    this.rec.flush();
     this.view = snaps(this.st);
   }
 

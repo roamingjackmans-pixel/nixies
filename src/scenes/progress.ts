@@ -10,6 +10,7 @@ import { H, W, box, ink, lit, rect, tiny, type Ctx } from '../engine/gfx';
 import { ask, choose, fadeIn, fadeOut, para, say } from '../engine/ui';
 import type { BattleState } from '../game/battle';
 import { addBond, addEffort, allStats, evolve, evolvesInto, gainXp, nameOf, teach, xpGain, type EvoContext } from '../game/calc';
+import { count } from '../game/records';
 import { G, registerCaught, stat } from '../game/state';
 import { STAT_SHORT, STATS, type Nixie } from '../game/types';
 
@@ -164,6 +165,7 @@ export async function awardBattle(state: BattleState, me: number, trainer: boole
     }
     addBond(n, b.seen ? 3 : 1);
     const ups = gainXp(n, total);
+    count('levelUps', ups.length);
     await say(`${nameOf(n)} gained ${total} experience${ups.length ? '!' : '.'}`, { auto: ups.length ? 500 : 420 });
     for (const u of ups) {
       sfx('levelUp');

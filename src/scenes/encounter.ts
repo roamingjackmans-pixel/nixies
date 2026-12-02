@@ -6,6 +6,7 @@ import { ask, say } from '../engine/ui';
 import type { BattlerInit, Result } from '../game/battle';
 import { addBond, makeNixie, maxHp, nameOf, toBattler } from '../game/calc';
 import { soloSession } from '../game/session';
+import { count } from '../game/records';
 import { G, PARTY_MAX, addNixie, see, setFlag, stat } from '../game/state';
 import type { Nixie } from '../game/types';
 import { slotMoves, trainer, type TrainerDef } from '../world/trainers';
@@ -41,6 +42,7 @@ export async function fightWild(wild: Nixie, map: MapDef, opts: { legend?: boole
   });
   writeBack(session.state.sides[0].team);
   stat('battles');
+  if (end.result === 'lose') count('wipeouts');
   if (end.result === 'caught') {
     const b = session.state.sides[1].team[0]!;
     wild.hp = Math.max(1, b.hp);
@@ -87,6 +89,7 @@ export async function fightTrainer(id: string, map: MapDef): Promise<boolean> {
   });
   writeBack(session.state.sides[0].team);
   stat('battles');
+  if (end.result === 'lose') count('wipeouts');
   if (end.result !== 'win') {
     G.onChange();
     return false;
@@ -96,6 +99,7 @@ export async function fightTrainer(id: string, map: MapDef): Promise<boolean> {
   await awardBattle(session.state, 0, true);
   await say(t.outro, { who: t.name });
   G.save.money += t.money;
+  count('coinsEarned', t.money);
   sfx('coin');
   await say(`You got ${t.money} coins for winning!`);
   await checkEvolutions({ dark: isDark(map) });
