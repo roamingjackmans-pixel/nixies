@@ -115,3 +115,21 @@ test('a wild battle can be won, a Nixie befriended, and the party healed at a Ca
   expect(await page.evaluate(() => window.__nx.G.save.flags.t_r1_1)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('sitting on the title screen never touches the save', async ({ page }) => {
+  // a save from an earlier visit: hiding or closing the page before choosing Continue must leave it exactly as it was
+  const kept = JSON.stringify({ v: 1, name: 'Keeper', party: [], pen: [], map: 'home1f', x: 4, y: 4, dir: 0, flags: { starter: 1 }, bag: {}, seen: [], caught: [1, 2, 3], stats: {}, playMs: 3_600_000, updated: 1, started: 1 });
+  await page.addInitScript((raw) => {
+    if (!localStorage.getItem('nixies.save.v1')) localStorage.setItem('nixies.save.v1', raw);
+  }, kept);
+  await page.goto('./');
+  await page.waitForSelector('#screen');
+  await page.waitForTimeout(2500);
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('pagehide'));
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => localStorage.getItem('nixies.save.v1'))).toBe(kept);
+});

@@ -5,6 +5,14 @@ import { Api, ApiError, getToken, setToken, type CloudSave, type User } from './
 
 const LOCAL_KEY = 'nixies.save.v1';
 
+/**
+ * True once a save has been chosen on the title screen. Until then G.save is only a blank placeholder, and writing
+ * it (the page is hidden or closed while the title is up) would replace the player's real save with an empty one,
+ * here and in the cloud.
+ */
+let live = false;
+export const saveIsLive = (): boolean => live;
+
 export const cloud = {
   user: null as User | null,
   rev: 0,
@@ -23,7 +31,7 @@ export function readLocal(): Save | null {
 }
 
 export function writeLocal(): void {
-  if (G.flash) return;
+  if (G.flash || !live) return;
   try {
     G.save.updated = Date.now();
     localStorage.setItem(LOCAL_KEY, JSON.stringify(G.save));
@@ -58,7 +66,7 @@ let sending = false;
 let again = false;
 
 async function push(keepalive = false): Promise<void> {
-  if (!cloud.user || G.flash) return;
+  if (!cloud.user || G.flash || !live) return;
   if (sending) {
     again = true;
     return;
@@ -97,7 +105,7 @@ async function push(keepalive = false): Promise<void> {
 
 /** save here now, and to the cloud shortly */
 export function saveSoon(now = false): void {
-  if (G.flash) return;
+  if (G.flash || !live) return;
   writeLocal();
   if (!cloud.user) return;
   window.clearTimeout(timer);
@@ -107,7 +115,7 @@ export function saveSoon(now = false): void {
 
 /** called when the page is being closed */
 export function saveOnExit(): void {
-  if (G.flash) return;
+  if (G.flash || !live) return;
   writeLocal();
   if (cloud.user) void push(true);
 }
@@ -153,6 +161,7 @@ export async function signOut(): Promise<void> {
 /** start playing a save */
 export function adopt(s: Save): void {
   loadSave(s);
+  live = true;
   G.onChange = () => saveSoon();
 }
 
