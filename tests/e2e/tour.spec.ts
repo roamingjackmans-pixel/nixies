@@ -22,7 +22,11 @@ test('world tour', async ({ page }) => {
   await page.goto('./');
   await page.waitForSelector('#screen');
   await page.waitForTimeout(1200);
-  await page.keyboard.press('z');
+  // New game: on a cold dev server the title menu can take a moment, so ask until the name box shows
+  for (let i = 0; i < 60 && !(await page.locator('.nx-panel input').count()); i++) {
+    await page.keyboard.press('z');
+    await page.waitForTimeout(400);
+  }
   await page.locator('.nx-panel input').fill('Tour');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(400);
