@@ -42,6 +42,8 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
 - **Five save slots.** New game asks which slot to start in (the first empty one is picked for you), **Load** on the
   title screen lists all five (who, where, stamps, Nixies, time played), and **Continue** picks up the one played
   last. Signed in, all five travel to the cloud together. **Quit** in the pause menu saves and goes back to the title.
+- **Info** in the pause menu has four tabs: **Playstyles**, a **Glossary** of every word the game uses (HP,
+  Constitution, Momentum, Poison and the rest, with the real numbers), your **Tamer Card**, and **Options**.
 - **Install it** on a phone, tablet or computer: **Install app** on the title menu (or in Options) when the browser
   offers it (Chrome, Edge, Android). On iPhone and iPad it explains Share > Add to Home Screen; that copy keeps its own
   save, so sign in first. Installed, it opens with no browser bars, starts with no connection after the first visit,

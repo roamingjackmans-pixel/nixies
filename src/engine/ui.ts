@@ -435,9 +435,16 @@ export interface PickOpts {
   lr?: boolean;
   /** the menu button returns -2 - i */
   extra?: boolean;
+  /** the menu button returns this instead (tabs: next tab) */
+  menuCode?: number;
+  /** more places to tap (a row of tabs): tapping zone k returns TAPPED - k */
+  taps?: [number, number, number, number][];
   opaque?: boolean;
   onMove?(i: number): void;
 }
+
+/** what pickScreen returns for a tap on its `taps` zone 0 (zone k is TAPPED - k) */
+export const TAPPED = -100;
 
 /** a full-screen picker drawn by the caller: resolves to the chosen index, or a negative code */
 export function pickScreen(o: PickOpts): Promise<number> {
@@ -470,6 +477,14 @@ export function pickScreen(o: PickOpts): Promise<number> {
           if (cols > 1) move(1);
         }
         const tap = Input.tap();
+        if (tap && o.taps) {
+          const k = o.taps.findIndex(([x, y, w, h]) => tap.x >= x && tap.x < x + w && tap.y >= y && tap.y < y + h);
+          if (k >= 0) {
+            Input.eatTap();
+            sfx('move');
+            return done(TAPPED - k);
+          }
+        }
         if (tap && o.rect) {
           for (let k = 0; k < o.count; k++) {
             const [x, y, w, h] = o.rect(k);
@@ -496,6 +511,11 @@ export function pickScreen(o: PickOpts): Promise<number> {
           Input.eat();
           sfx('back');
           return done(-1);
+        }
+        if (o.menuCode !== undefined && Input.hit('menu')) {
+          Input.eat();
+          sfx('move');
+          return done(o.menuCode);
         }
         if (o.extra && Input.hit('menu')) {
           Input.eat();

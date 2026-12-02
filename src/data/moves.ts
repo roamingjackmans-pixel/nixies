@@ -1,7 +1,7 @@
 // Every move in the game. A move is data: the battle engine (game/battle.ts) reads these fields and never looks at
 // a move's id. `describe()` writes the rules text from the same fields, so text and behaviour cannot drift apart.
 import type { Counter, Fx, Move, StageStat, StyleId, Who } from '../game/types';
-import { STAT_SHORT } from '../game/types';
+import { STAT_NAMES, STAT_SHORT } from '../game/types';
 
 type Extra = Partial<Omit<Move, 'id' | 'name' | 'style' | 'cat' | 'tier' | 'pow' | 'hits'>>;
 const list: Move[] = [];
@@ -237,15 +237,24 @@ const COUNTER_NAME: Record<Counter, string> = {
   dodge: 'Dodge', extra: 'extra hits', expose: 'Exposed', stun: 'Stun', endure: 'Endure', jam: 'Jam',
 };
 
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
+
+/** "Raises Speed by one stage", "Lowers the foe's Defense by two stages": plain words for a stat change */
+function stageText(who: 'self' | 'foe', stat: string, n: number, unit: 'stage' | ''): string {
+  const k = Math.abs(n);
+  const amount = unit ? `${NUMBER_WORDS[k] ?? k} stage${k === 1 ? '' : 's'}` : String(k);
+  return `${n > 0 ? 'Raises' : 'Lowers'} ${who === 'foe' ? 'the foe\'s ' : ''}${stat} by ${amount}`;
+}
+
 function fxText(f: Fx): string {
   switch (f.k) {
     case 'stage': {
       const t = f.turns ? ` for ${f.turns} turn${f.turns > 1 ? 's' : ''}` : '';
-      return `${f.who === 'foe' ? 'Foe ' : ''}${f.n > 0 ? '+' : ''}${f.n} ${STAT_SHORT[f.stat]}${t}`;
+      return `${stageText(f.who, STAT_NAMES[f.stat], f.n, 'stage')}${t}`;
     }
     case 'con': {
       const t = f.turns ? (f.turns === 1 ? ' this turn' : ` for ${f.turns} turns`) : '';
-      return `${f.who === 'foe' ? 'Foe ' : ''}${f.n > 0 ? '+' : ''}${f.n} CON${t}`;
+      return `${stageText(f.who, 'Constitution', f.n, '')}${t}`;
     }
     case 'add':
       if (f.c === 'charge') return `Next attack +${f.n}%`;
@@ -287,6 +296,32 @@ function fxText(f: Fx): string {
   }
 }
 
+/**
+ * The effects in words, with stat changes that go together said once: "Raises Defense and Sp. Def by one stage"
+ * rather than two sentences (the battle screen has two short lines for all of it).
+ */
+function fxTexts(fx: Fx[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < fx.length; i++) {
+    const f = fx[i]!;
+    if (f.k !== 'stage') {
+      out.push(fxText(f));
+      continue;
+    }
+    const stats = [STAT_NAMES[f.stat]];
+    while (i + 1 < fx.length) {
+      const g = fx[i + 1]!;
+      if (g.k !== 'stage' || g.who !== f.who || g.n !== f.n || g.turns !== f.turns) break;
+      stats.push(STAT_NAMES[g.stat]);
+      i++;
+    }
+    const named = stats.length === 1 ? stats[0]! : `${stats.slice(0, -1).join(', ')} and ${stats[stats.length - 1]}`;
+    const t = f.turns ? ` for ${f.turns} turn${f.turns > 1 ? 's' : ''}` : '';
+    out.push(`${stageText(f.who, named, f.n, 'stage')}${t}`);
+  }
+  return out;
+}
+
 const SCALE_TEXT: Record<string, (pct: number) => string> = {
   mom: (p) => `+${p}% per Momentum`,
   mana: (p) => `Spends all Mana: +${p}% each`,
@@ -321,12 +356,12 @@ function describeNow(m: Move): string {
     if (m.growHits) parts.push('+1 hit each time it is played');
     if (m.pierce) parts.push(m.pierce >= 1 ? 'Ignores defense' : `Ignores ${Math.round(m.pierce * 100)}% of defense`);
     if (m.scale) parts.push(SCALE_TEXT[m.scale.per]!(m.scale.pct));
-    if (m.onHit?.length) parts.push(`Each hit: ${m.onHit.map(fxText).join(', ')}`);
+    if (m.onHit?.length) parts.push(`Each hit: ${fxTexts(m.onHit).join(', ')}`);
     if (m.drain) parts.push(`Heal ${m.drain}% of damage dealt`);
     if (m.recoil) parts.push(`Take ${m.recoil}% of it back`);
   }
   if (m.cost) parts.push(`Costs ${m.cost}% HP`);
-  for (const f of m.fx ?? []) parts.push(fxText(f));
+  parts.push(...fxTexts(m.fx ?? []));
   if (m.prio) parts.push(m.prio > 0 ? 'Goes first' : 'Goes last');
   if (m.quick) parts.push('Quick: play one more move this turn');
   if (m.exhaust) parts.push('Once per battle');

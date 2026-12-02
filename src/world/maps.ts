@@ -196,7 +196,7 @@ def('mulchhollow', () => genTown({
   sign: 'MULCH HOLLOW. Home of the Hollow Hustle 5K, 10K and 100K.',
   npcs: [
     npc('mh1', 'jogger', ['Everyone here runs. I don\'t know from what.'], { wander: true }),
-    npc('mh2', 'barista', ['Two of the same playstyle on your team and they Resonate. All four, and it gets silly.', 'Check your tamer card. It tells you what\'s Resonating.']),
+    npc('mh2', 'barista', ['Two of the same playstyle on your team and they Resonate. All four, and it gets silly.', 'Check Info in your menu, on the Tamer Card tab. It tells you what\'s Resonating.']),
     npc('mh3', 'hiker', ['When you swap, the Nixie that leaves loses every boost. Its moves stay in your deck, though. Even if it\'s knocked out.']),
   ],
   pickups: [['juicebox', 2]],

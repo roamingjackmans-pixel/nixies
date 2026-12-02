@@ -14,7 +14,7 @@ import { trainer } from '../world/trainers';
 import { flavorAt } from '../world/flavor';
 import { tileAt, type MapDef, type NpcDef } from '../world/types';
 import { fightTrainer, fightWild, rollWild } from './encounter';
-import { bagScreen, cardScreen, dexScreen, optionsScreen, partyScreen, stylesScreen } from './menus';
+import { bagScreen, dexScreen, infoScreen, partyScreen } from './menus';
 import { bondCheck, careHeal, judge, moveTutor, playPen, shadyTrader, shop, tapeShop } from './town';
 
 const DX = [0, 0, -1, 1];
@@ -542,19 +542,19 @@ export class Overworld implements Layer {
   async pause(): Promise<void> {
     for (;;) {
       // no Close: B, a tap outside the menu or the Menu button again closes it ("extra" returns -2 - n for Menu)
-      const items = ['Nixies', 'Bag', 'Nixipedia', 'Playstyles', 'Tamer card', 'Save', 'Options', 'Quit'];
-      const i = await choose(items.map((label, k) => ({ label, disabled: k === 2 && !have('nixipedia') })), { x: W - 4, right: true, y: 4, title: G.save.name, extra: true });
-      if (i === 0) await partyScreen();
-      else if (i === 1) await bagScreen();
-      else if (i === 2) await dexScreen();
-      else if (i === 3) await stylesScreen();
-      else if (i === 4) await cardScreen();
-      else if (i === 5) {
+      // Info holds the Playstyles guide, the Glossary, your Tamer Card and Options, as tabs
+      const items = ['Nixies', 'Bag', 'Nixipedia', 'Info', 'Save', 'Quit'];
+      const i = await choose(items.map((label) => ({ label, disabled: label === 'Nixipedia' && !have('nixipedia') })), { x: W - 4, right: true, y: 4, title: G.save.name, extra: true });
+      const pick = items[i] ?? '';
+      if (pick === 'Nixies') await partyScreen();
+      else if (pick === 'Bag') await bagScreen();
+      else if (pick === 'Nixipedia') await dexScreen();
+      else if (pick === 'Info') await infoScreen();
+      else if (pick === 'Save') {
         this.hooks.save();
         sfx('save');
         await say('Saved. Your progress is safe on this device, and in the cloud if you are signed in.');
-      } else if (i === 6) await optionsScreen();
-      else if (i === 7) {
+      } else if (pick === 'Quit') {
         if (!(await ask(QUIT_ASK, {}, false))) continue;
         // where you stand goes into the save before it is written (run() only does this once it has finished)
         G.save.x = this.pl.x;

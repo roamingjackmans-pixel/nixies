@@ -10,10 +10,10 @@ import { Input, clock, ease, pop, push, tween, wait, type Layer } from '../engin
 import { TINY, measure, wrap } from '../engine/font';
 import { H, W, bar, box, hpColor, ink, lit, makeCanvas, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { choose, fadeIn, fadeOut, flash } from '../engine/ui';
-import { act, alive, canSwap, hitCount, planAttack, snaps, type Action, type BattleKind, type BattleState, type Battler, type Card, type Ev, type HitPlan, type Result, type Snap } from '../game/battle';
+import { EXPOSE_MULT, MOMENTUM_BONUS, POISON_PER_STACK, REGEN_PCT, act, alive, canSwap, conNow, ctr, hitCount, planAttack, snaps, stageMult, stageOf, thornsNow, type Action, type BattleKind, type BattleState, type Battler, type Card, type Ev, type HitPlan, type Result, type Snap } from '../game/battle';
 import type { Session } from '../game/session';
 import { G, have, take } from '../game/state';
-import { STAT_SHORT, type Counter, type Move } from '../game/types';
+import { STAGE_STATS, STAT_NAMES, STAT_SHORT, type Counter, type Move } from '../game/types';
 
 export interface BattleSetup {
   session: Session;
@@ -158,6 +158,9 @@ class BattleView implements Layer {
   mode: 'anim' | 'pick' = 'anim';
   message = '';
   cur = 0;
+  /** the description strip: which card it is showing, and since when (for turning its pages) */
+  descFor = -1;
+  descAt = 0;
   queued: number[] = [];
   resolvePick: ((a: Action) => void) | null = null;
   t = 0;
@@ -181,6 +184,105 @@ class BattleView implements Layer {
   }
   side(i: number): BattleState['sides'][0] {
     return this.st.sides[i]!;
+  }
+
+  /**
+   * Everything affecting side i's Nixie right now, in words: the name box only has room for a few tags, and more
+   * than that happens. From the battle as it stands (only opened while you pick, when nothing is mid-animation).
+   */
+  effectLines(i: number): { text: string; color: string }[] {
+    const side = this.side(i);
+    const b = act(side);
+    const out: { text: string; color: string }[] = [];
+    const add = (text: string, color = '#404858'): void => void out.push({ text, color });
+    const turns = (n: number): string => `${n} more turn${n === 1 ? '' : 's'}`;
+    add(`HP ${Math.max(0, b.hp)} of ${b.maxHp}.`);
+    const con = conNow(side, b);
+    const timedCon = b.timed.filter((t) => t.stat === 'con');
+    const full = con <= 0 ? 'no hit of an attack meets full defense' : con === 1 ? 'the first hit of an attack meets full defense' : `the first ${con} hits of an attack meet full defense`;
+    add(`Constitution ${con}: ${full}.${con !== b.con ? ` Normally ${b.con}.` : ''}${timedCon.map((t) => ` ${t.n > 0 ? '+' : ''}${t.n} of it for ${turns(t.turns)}.`).join('')}`, con < b.con ? '#3868b8' : con > b.con ? '#c84838' : '#404858');
+    for (const s of STAGE_STATS) {
+      const n = stageOf(b, s);
+      if (!n) continue;
+      const timed = b.timed.filter((t) => t.stat === s);
+      const k = Math.abs(n);
+      add(`${STAT_NAMES[s]} ${n > 0 ? 'raised' : 'lowered'} ${k} stage${k === 1 ? '' : 's'}: x${stageMult(n).toFixed(2)}.${timed.map((t) => ` ${t.n > 0 ? '+' : ''}${t.n} of it for ${turns(t.turns)}.`).join('')}`, n > 0 ? '#c84838' : '#3868b8');
+    }
+    const c = (k: Counter): number => ctr(b, k);
+    if (c('poison')) add(`Poison ${c('poison')}: loses ${Math.max(1, Math.floor(b.maxHp * POISON_PER_STACK * c('poison')))} HP at the end of the turn, then one stack wears off. Swapping out clears it.`, '#a050c0');
+    if (c('mom')) add(`Momentum ${c('mom')}: +${Math.round(Math.min(25, c('mom')) * MOMENTUM_BONUS * 100)}% damage.`, '#e07028');
+    if (c('mana')) add(`Mana ${c('mana')}: saved up for a big spell.`, '#5868d0');
+    const th = thornsNow(b);
+    if (th) add(`Thorns ${th}: hurts whatever hits it, ${th} for the first hit of an attack and half for the rest.`, '#409038');
+    if (c('guard')) add(`Guard ${c('guard')}: blocks the next ${c('guard')} damage this turn.`, '#687890');
+    if (c('dodge')) add(`Dodge ${c('dodge')}: the next ${c('dodge') === 1 ? 'hit misses' : `${c('dodge')} hits miss`}.`, '#289aa8');
+    if (c('expose')) add(`Exposed: takes ${Math.round((EXPOSE_MULT - 1) * 100)}% more damage, for ${turns(c('expose'))}. Swapping out clears it.`, '#b08020');
+    if (c('regen')) add(`Regen: heals ${REGEN_PCT}% HP at the end of each turn, for ${turns(c('regen'))}.`, '#d85890');
+    if (c('charge')) add(`Charge: the next attack does ${c('charge')}% more.`, '#c84838');
+    if (c('extra')) add(`Extra hits: +${c('extra')} on the next multi-hit move.`, '#e07028');
+    if (c('stun')) add('Stunned: loses its move this turn.', '#806040');
+    if (c('endure')) add('Enduring: cannot drop below 1 HP this turn.', '#c03060');
+    if (c('jam')) add(`Jammed: draws ${c('jam')} fewer move${c('jam') === 1 ? '' : 's'} next turn.`, '#806040');
+    const res = (Object.entries(side.res) as [keyof typeof STYLES, number][]).filter(([, n]) => n >= 2);
+    if (res.length) add(`Team Resonance: ${res.map(([id, n]) => `${STYLES[id].name} (${n >= 4 ? 'all four' : 'two'})`).join(', ')}. See Info, Playstyles.`, '#2868b0');
+    if (out.length === 2 && !res.length) add('Nothing else is affecting it right now.', '#8890a0');
+    return out;
+  }
+
+  /** the effects list over the battle: left / right for the other Nixie, up / down to scroll, A, B or a tap to close */
+  openEffects(start: number): void {
+    if (this.hidden[start]) return;
+    sfx('select');
+    let who = start;
+    let scroll = 0;
+    const rows = (): string[][] => this.effectLines(who).map((l) => wrap(l.text, 206, TINY));
+    const fits = 15;
+    // effects: true lets the dev test bot (src/debug.ts) tell this list apart
+    const layer: Layer & { effects: true; text: () => string } = {
+      effects: true,
+      text: () => this.effectLines(who).map((l) => l.text).join(' '),
+      update: (_dt, top) => {
+        if (!top) return;
+        const total = rows().reduce((a, r) => a + r.length, 0);
+        if ((Input.rep('left') || Input.rep('right')) && !this.hidden[1 - who]) {
+          who = 1 - who;
+          scroll = 0;
+          sfx('move');
+        } else if (Input.rep('down') && scroll < total - fits) scroll++;
+        else if (Input.rep('up') && scroll > 0) scroll--;
+        const tap = Input.tap();
+        if (tap || Input.hit('a') || Input.hit('b') || Input.hit('menu')) {
+          if (tap) Input.eatTap();
+          Input.eat();
+          sfx('back');
+          pop(layer);
+        }
+      },
+      draw: (c) => {
+        c.fillStyle = 'rgba(16,20,32,0.72)';
+        c.fillRect(0, 0, W, H);
+        box(c, 6, 4, 228, 152, 'warm');
+        const b = act(this.side(who));
+        ink(c, b.name, 14, 10);
+        tiny(c, `LV${b.lv}  ${STYLES[b.style].name.toUpperCase()}  ${who === this.me ? 'YOURS' : this.setup.kind === 'wild' ? 'WILD' : 'THEIRS'}`, 226, 12, '#806040', 'right');
+        let line = 0;
+        let y = 26;
+        for (const [k, l] of this.effectLines(who).entries()) {
+          for (const ln of rows()[k]!) {
+            if (line >= scroll && line < scroll + fits) {
+              tiny(c, ln, 16, y, l.color);
+              y += 7;
+            }
+            line++;
+          }
+          if (line > scroll && line <= scroll + fits) y += 1;
+        }
+        if (scroll > 0) text(c, '▲', 222, 22, { color: '#806040' });
+        if (line > scroll + fits) text(c, '▼', 222, 136, { color: '#806040' });
+        tiny(c, '◀▶ OTHER NIXIE   B: CLOSE', 120, 146, '#806040', 'center');
+      },
+    };
+    push(layer);
   }
   /** the battler whose sprite is showing for a side */
   shownB(i: number): Battler | null {
@@ -244,8 +346,21 @@ class BattleView implements Layer {
       this.cur = n;
       sfx('move');
     }
+    // the menu button, or a tap on a name box: everything affecting that Nixie
+    if (Input.hit('menu')) {
+      Input.eat();
+      this.openEffects(this.me);
+      return;
+    }
     const tap = Input.tap();
     if (tap) {
+      for (const [who, [bx, by]] of [[this.foe, [2, 2]], [this.me, [126, 58]]] as [number, [number, number]][]) {
+        if (tap.x >= bx && tap.x < bx + 112 && tap.y >= by && tap.y < by + 32) {
+          Input.eatTap();
+          this.openEffects(who);
+          return;
+        }
+      }
       for (let i = 0; i < n; i++) {
         const [x, y, w, h] = this.cardRect(i, n);
         if (tap.x >= x && tap.x < x + w && tap.y >= y - 6 && tap.y < y + h) {
@@ -683,8 +798,11 @@ class BattleView implements Layer {
     rect(c, x + 16, y + 15, mine ? 52 : 62, 7, '#303840');
     bar(c, x + 17, y + 16, mine ? 50 : 60, 5, f, hpColor(f));
     if (mine) tiny(c, `${Math.max(0, Math.round(this.hpShown[i]!))}/${v.maxHp}`, x + 106, y + 16, '#404858', 'right');
-    else {
-      // which of the foe's team are still standing
+    else if (this.setup.kind === 'wild') {
+      // a wild Nixie is on its own: instead of team dots, a heart if you have already tamed one of its kind
+      if (!G.flash && G.save.caught.includes(b.sp)) text(c, '♥', x + 88, y + 15, { color: '#e04868', shadow: '#f8d8e0' });
+    } else {
+      // which of the tamer's team are still standing
       const team = this.side(i).team;
       team.forEach((t, k) => rect(c, x + 84 + k * 6, y + 16, 4, 4, t.hp > 0 ? '#e85050' : '#b0b0b8'));
     }
@@ -804,7 +922,18 @@ class BattleView implements Layer {
       const b = this.buttons()[this.cur - n];
       line = b?.id === 'swap' ? 'Bring in a teammate. The one leaving loses all its boosts; its moves stay in the deck.' : b?.id === 'bag' ? (this.setup.canCatch ? 'Use an item, or offer the wild Nixie a snack.' : 'Use an item.') : this.setup.kind === 'pvp' ? 'Give up the battle.' : this.setup.canRun ? 'Try to get away.' : 'There is no running from a tamer battle.';
     }
-    wrap(line, W - 62, TINY).slice(0, 2).forEach((ln, k) => tiny(c, ln, 4, 93 + k * 6, '#e8ecf4'));
+    // two lines fit above the cards: a longer description turns its pages every few seconds, from the first page
+    // each time the cursor moves
+    if (this.cur !== this.descFor) {
+      this.descFor = this.cur;
+      this.descAt = this.t;
+    }
+    const lines = wrap(line, W - 62, TINY);
+    const pages = Math.ceil(lines.length / 2);
+    const page = pages > 1 ? Math.floor((this.t - this.descAt) / 2600) % pages : 0;
+    lines.slice(page * 2, page * 2 + 2).forEach((ln, k) => tiny(c, ln, 4, 93 + k * 6, '#e8ecf4'));
+    // under the deck count, where the second line leaves room
+    if (pages > 1) tiny(c, `PAGE ${page + 1}/${pages}`, 236, 100, '#8898b0', 'right');
     hand.forEach((card, i) => {
       if (i !== this.cur) this.drawCard(c, card, i, n);
     });

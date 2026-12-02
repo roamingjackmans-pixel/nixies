@@ -296,3 +296,45 @@ test('the ending: your old badge switches the Engine off, and the TVs show what 
   expect(await bot<string>('b.top().text')).toContain('parmesan');
   expect(errors).toEqual([]);
 });
+
+test('in a battle, tapping a name box lists everything affecting that Nixie', async ({ page }) => {
+  const errors = await newGame(page);
+  await page.evaluate(() => {
+    const nx = window.__nx;
+    nx.auto(false);
+    nx.give('Chipmunch', 20);
+    nx.give('Knuckub', 20);
+    nx.give('Axolittle', 20);
+    nx.give('Dillow', 20);
+    nx.G.save.flags.starter = 1;
+  });
+  type Bot = { top(): { kind: string; text?: string }; battleMode(): string | null; battleView(): { foe: number; st: { sides: { team: { c: Record<string, number>; stage: Record<string, number> }[] }[] } } };
+  const bot = <T,>(fn: string): Promise<T> => page.evaluate(`(async (b) => ${fn})(window.__nx)`) as Promise<T>;
+  void page.evaluate(() => window.__nx.wild('Nibblit', 5)).catch(() => undefined);
+  for (let i = 0; i < 40 && (await bot<string | null>('b.battleMode()')) !== 'pick'; i++) {
+    await page.keyboard.press('z');
+    await page.waitForTimeout(250);
+  }
+  expect(await bot<string | null>('b.battleMode()')).toBe('pick');
+  // more going on than the name box has room for
+  await bot(`(() => { const v = b.battleView(); const w = v.st.sides[v.foe].team[0]; Object.assign(w.c, { poison: 3, mom: 5, expose: 2, guard: 20, regen: 3, jam: 1 }); w.stage.def = -2; })()`);
+  // tap the wild Nixie's name box (top left of the 240 x 160 screen)
+  const box = (await page.locator('#screen').boundingBox())!;
+  const k = box.width / 240;
+  await page.mouse.click(box.x + 40 * k, box.y + 12 * k);
+  await expect.poll(() => bot<string>('b.top().kind')).toBe('effects');
+  const text = await bot<string>('b.top().text');
+  for (const s of ['Poison 3', 'Momentum 5', 'Exposed', 'Guard 20', 'Regen', 'Jammed', 'Defense lowered 2 stages', 'Constitution']) expect(text).toContain(s);
+  // the other Nixie: yours, with nothing on it but the basics
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+  expect(await bot<string>('b.top().text')).toContain('Nothing else is affecting it right now.');
+  await page.keyboard.press('x');
+  await expect.poll(() => bot<string>('b.top().kind')).toBe('battle');
+  // the menu button opens it too
+  await page.keyboard.press('m');
+  await expect.poll(() => bot<string>('b.top().kind')).toBe('effects');
+  await page.keyboard.press('x');
+  await expect.poll(() => bot<string>('b.top().kind')).toBe('battle');
+  expect(errors).toEqual([]);
+});

@@ -3,13 +3,14 @@ import { flatSprite, nixieIcon, nixieSprite } from '../art/sprites';
 import { ITEMS, ITEM_LIST, TEMPERAMENTS, itemLabel, tapeFits } from '../data/items';
 import { MOVES, describe } from '../data/moves';
 import { SPECIES, species } from '../data/species';
+import { GLOSSARY } from '../data/glossary';
 import { STYLES, STYLE_IDS } from '../data/styles';
 import { setVolume, sfx } from '../engine/audio';
 import { FULLSCREEN_TEXT, fullscreenSupported, isFullscreen, toggleFullscreen } from '../engine/fullscreen';
 import { promptText } from '../engine/dom';
 import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { measure } from '../engine/font';
-import { ask, choose, hint, para, pickScreen, say, uiOpts } from '../engine/ui';
+import { ask, choose, hint, para, pickScreen, say, TAPPED, uiOpts } from '../engine/ui';
 import { EV_MAX, addBond, allStats, evolvesInto, gainXp, maxHp, nameOf, xpFor } from '../game/calc';
 import { G, PARTY_MAX, dexCounts, have, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie } from '../game/types';
@@ -457,79 +458,192 @@ export async function dexScreen(): Promise<void> {
   }
 }
 
-// ------------------------------------------------------------------ the playstyle guide
+// ------------------------------------------------------------------ Info: playstyles, glossary, tamer card, options
 
-/** the ten playstyles: what each does, what two and four of a kind give you, and what beats it */
-export async function stylesScreen(): Promise<void> {
-  const mine = (id: string): number => G.save.party.filter((n) => species(n.sp).style === id).length;
-  await pickScreen({
-    count: STYLE_IDS.length,
-    rect: (i) => [4, 20 + i * 12, 82, 12],
-    draw(c, i) {
-      backdrop(c, 'PLAYSTYLES');
-      box(c, 2, 16, 86, 132, 'plain');
-      STYLE_IDS.forEach((id, k) => {
-        const y = 22 + k * 12;
-        if (k === i) text(c, '▶', 7, y + 1, { color: '#e04848' });
-        const st = STYLES[id];
-        rect(c, 16, y + 1, 5, 7, st.color[0]);
-        ink(c, st.name, 25, y);
-        const n = mine(id);
-        if (n) tiny(c, `x${n}`, 82, y + 2, n >= 2 ? '#c03030' : '#8890a0', 'right');
-      });
-      const st = STYLES[STYLE_IDS[i]!]!;
-      box(c, 90, 16, 148, 132, 'warm');
-      styleTag(c, 96, 21, st.id);
-      let y = para(c, st.blurb, 96, 35, 136, { small: true });
-      const part = (head: string, body: string, col: string): void => {
-        y += 3;
-        tiny(c, head, 96, y, col);
-        y = para(c, body, 96, y + 7, 136, { small: true });
-      };
-      part('TWO IN YOUR PARTY', st.two, '#2868b0');
-      part('ALL FOUR', st.four, '#2868b0');
-      part('WHAT BEATS IT', st.counter, '#c03030');
-      hint(c, 'B: BACK');
-    },
+const TABS = ['PLAYSTYLES', 'GLOSSARY', 'TAMER CARD', 'OPTIONS'];
+const TAB_W = W / TABS.length;
+/** the tab bar, for taps */
+const TAB_TAPS = TABS.map((_, k): [number, number, number, number] => [k * TAB_W, 0, TAB_W, 14]);
+/** what the menu button returns on a tab: the next tab */
+const NEXT_TAB = -99;
+
+/** the page behind every tab: the striped background and the row of tabs, with this one picked */
+function tabPage(c: Ctx, cur: number): void {
+  rect(c, 0, 0, W, H, BG);
+  for (let y = 0; y < H; y += 8) rect(c, 0, y, W, 1, BG2);
+  rect(c, 0, 0, W, 14, '#283848');
+  TABS.forEach((label, k) => {
+    const x = k * TAB_W;
+    if (k === cur) rect(c, x + 1, 2, TAB_W - 2, 12, BG);
+    else if (k > 0 && k !== cur + 1) rect(c, x, 4, 1, 7, '#465868');
+    tiny(c, label, x + TAB_W / 2, 6, k === cur ? '#ffffff' : '#8898b0', 'center');
   });
 }
 
-// ------------------------------------------------------------------ tamer card and options
+type TabGo = number | 'back';
 
-export async function cardScreen(): Promise<void> {
+/** what a tab's pickScreen result means: another tab, back out of Info, or null (a pick on the tab itself) */
+function tabMove(r: number, cur: number, sides = true): TabGo | null {
+  if (r === -1) return 'back';
+  if (r <= TAPPED) return TAPPED - r;
+  if (r === NEXT_TAB) return (cur + 1) % TABS.length;
+  if (sides && r === -10) return (cur + TABS.length - 1) % TABS.length;
+  if (sides && r === -11) return (cur + 1) % TABS.length;
+  return null;
+}
+
+/**
+ * Info, from the pause menu: Playstyles, Glossary, Tamer Card and Options, as tabs. Left and right (or the menu
+ * button, or a tap on a tab) move between them; on Options, left and right change a setting, so it is the menu
+ * button or a tap there.
+ */
+export async function infoScreen(start = 0): Promise<void> {
+  const tabs = [stylesTab, glossaryTab, cardTab, optionsTab];
+  let tab = start;
+  for (;;) {
+    const go = await tabs[tab]!();
+    if (go === 'back') return;
+    tab = go;
+  }
+}
+
+/** where the cursor was on each tab, for coming back to it */
+let styleAt = 0;
+let wordAt = 0;
+
+/** the ten playstyles: what each does, what two and four of a kind give you, and what beats it */
+async function stylesTab(): Promise<TabGo> {
+  const mine = (id: string): number => G.save.party.filter((n) => species(n.sp).style === id).length;
+  for (;;) {
+    const r = await pickScreen({
+      count: STYLE_IDS.length,
+      start: styleAt,
+      lr: true,
+      menuCode: NEXT_TAB,
+      taps: TAB_TAPS,
+      onMove: (i) => (styleAt = i),
+      rect: (i) => [4, 20 + i * 12, 82, 12],
+      draw(c, i) {
+        tabPage(c, 0);
+        box(c, 2, 16, 86, 132, 'plain');
+        STYLE_IDS.forEach((id, k) => {
+          const y = 22 + k * 12;
+          if (k === i) text(c, '▶', 7, y + 1, { color: '#e04848' });
+          const st = STYLES[id];
+          rect(c, 16, y + 1, 5, 7, st.color[0]);
+          ink(c, st.name, 25, y);
+          const n = mine(id);
+          if (n) tiny(c, `x${n}`, 82, y + 2, n >= 2 ? '#c03030' : '#8890a0', 'right');
+        });
+        const st = STYLES[STYLE_IDS[i]!]!;
+        box(c, 90, 16, 148, 132, 'warm');
+        styleTag(c, 96, 21, st.id);
+        let y = para(c, st.blurb, 96, 35, 136, { small: true });
+        const part = (head: string, body: string, col: string): void => {
+          y += 3;
+          tiny(c, head, 96, y, col);
+          y = para(c, body, 96, y + 7, 136, { small: true });
+        };
+        part('TWO IN YOUR PARTY', st.two, '#2868b0');
+        part('ALL FOUR', st.four, '#2868b0');
+        part('WHAT BEATS IT', st.counter, '#c03030');
+        hint(c, '◀▶ TABS   B: BACK');
+      },
+    });
+    const go = tabMove(r, 0);
+    if (go !== null) return go;
+  }
+}
+
+/** rows of the glossary list shown at once */
+const WORD_ROWS = 10;
+/** the first row shown, keeping the picked word near the middle */
+const firstWord = (i: number): number => Math.max(0, Math.min(GLOSSARY.length - WORD_ROWS, i - Math.floor(WORD_ROWS / 2)));
+
+/** what the words in the game mean: HP, Constitution, Momentum, Poison and the rest (src/data/glossary.ts) */
+async function glossaryTab(): Promise<TabGo> {
+  for (;;) {
+    const r = await pickScreen({
+      count: GLOSSARY.length,
+      start: wordAt,
+      lr: true,
+      menuCode: NEXT_TAB,
+      taps: TAB_TAPS,
+      onMove: (i) => (wordAt = i),
+      rect: (i) => {
+        const row = i - firstWord(wordAt);
+        return row >= 0 && row < WORD_ROWS ? [4, 20 + row * 12, 82, 12] : [0, -100, 0, 0];
+      },
+      draw(c, i) {
+        tabPage(c, 1);
+        box(c, 2, 16, 86, 132, 'plain');
+        const first = firstWord(i);
+        for (let row = 0; row < WORD_ROWS; row++) {
+          const k = first + row;
+          const e = GLOSSARY[k];
+          if (!e) break;
+          const y = 22 + row * 12;
+          if (k === i) text(c, '▶', 7, y + 1, { color: '#e04848' });
+          ink(c, e.word, 16, y, k === i ? { color: '#c03030' } : {});
+        }
+        if (first > 0) text(c, '▲', 78, 19, { color: '#3868b0' });
+        if (first + WORD_ROWS < GLOSSARY.length) text(c, '▼', 78, 139, { color: '#3868b0' });
+        const e = GLOSSARY[i]!;
+        box(c, 90, 16, 148, 132, 'warm');
+        ink(c, e.word, 96, 22, { color: '#3868b0' });
+        para(c, e.text, 96, 36, 136, { small: true });
+        hint(c, `${i + 1}/${GLOSSARY.length}   ◀▶ TABS   B: BACK`);
+      },
+    });
+    const go = tabMove(r, 1);
+    if (go !== null) return go;
+  }
+}
+
+/** your Tamer Loyalty Card: name, coins, time, Nixipedia, wins, stamps and what is Resonating */
+async function cardTab(): Promise<TabGo> {
   const s = G.save;
   const mins = Math.floor(s.playMs / 60000);
   const res = resonanceText(s.party);
-  await pickScreen({
-    count: 1,
-    draw(c) {
-      backdrop(c, 'TAMER LOYALTY CARD');
-      box(c, 6, 18, 228, 128, 'warm');
-      ink(c, s.name, 16, 26);
-      tiny(c, `MEMBER NO. ${s.id}`, 16, 39, '#606878');
-      ink(c, `Coins: ${s.money}`, 16, 50);
-      ink(c, `Played: ${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`, 16, 62);
-      const d = dexCounts();
-      ink(c, `Nixipedia: ${d.caught} of ${SPECIES.length}`, 120, 50);
-      ink(c, `Battles won: ${s.stats.wins ?? 0}`, 120, 62);
-      tiny(c, 'STAMPS (8 = ENTRY TO THE WORLD TAMER LEAGUE)', 16, 77, '#606878');
-      for (let i = 1; i <= 8; i++) {
-        const x = 16 + (i - 1) * 26;
-        const got = !!s.flags[`stamp${i}`];
-        panel(c, x, 85, 22, 22, got ? '#f8d040' : '#e8dcc0', '#806030');
-        if (got) text(c, '★', x + 8, 93, { color: '#c03030' });
-        else tiny(c, String(i), x + 11, 94, '#b0a080', 'center');
-      }
-      tiny(c, 'RESONANCE (TWO OR FOUR OF A PLAYSTYLE)', 16, 112, '#606878');
-      if (!res.length) tiny(c, 'NONE. EVERY NIXIE ON YOUR TEAM HAS A DIFFERENT STYLE.', 16, 120, '#8898a8');
-      let y = 120;
-      for (const line of res) y = para(c, line, 16, y, 210, { small: true, max: 2, color: '#3868b0' });
-      hint(c, `STAMPS: ${stamps()}   B: BACK`);
-    },
-  });
+  for (;;) {
+    const r = await pickScreen({
+      count: 1,
+      lr: true,
+      menuCode: NEXT_TAB,
+      taps: TAB_TAPS,
+      draw(c) {
+        tabPage(c, 2);
+        box(c, 6, 18, 228, 128, 'warm');
+        ink(c, s.name, 16, 26);
+        tiny(c, 'TAMER LOYALTY CARD', 224, 28, '#a08060', 'right');
+        tiny(c, `MEMBER NO. ${s.id}`, 16, 39, '#606878');
+        ink(c, `Coins: ${s.money}`, 16, 50);
+        ink(c, `Played: ${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`, 16, 62);
+        const d = dexCounts();
+        ink(c, `Nixipedia: ${d.caught} of ${SPECIES.length}`, 120, 50);
+        ink(c, `Battles won: ${s.stats.wins ?? 0}`, 120, 62);
+        tiny(c, 'STAMPS (8 = ENTRY TO THE WORLD TAMER LEAGUE)', 16, 77, '#606878');
+        for (let i = 1; i <= 8; i++) {
+          const x = 16 + (i - 1) * 26;
+          const got = !!s.flags[`stamp${i}`];
+          panel(c, x, 85, 22, 22, got ? '#f8d040' : '#e8dcc0', '#806030');
+          if (got) text(c, '★', x + 8, 93, { color: '#c03030' });
+          else tiny(c, String(i), x + 11, 94, '#b0a080', 'center');
+        }
+        tiny(c, 'RESONANCE (TWO OR FOUR OF A PLAYSTYLE)', 16, 112, '#606878');
+        if (!res.length) tiny(c, 'NONE. EVERY NIXIE ON YOUR TEAM HAS A DIFFERENT STYLE.', 16, 120, '#8898a8');
+        let y = 120;
+        for (const line of res) y = para(c, line, 16, y, 210, { small: true, max: 2, color: '#3868b0' });
+        hint(c, `STAMPS: ${stamps()}   ◀▶ TABS   B: BACK`);
+      },
+    });
+    const go = tabMove(r, 2);
+    if (go !== null) return go;
+  }
 }
 
-export async function optionsScreen(): Promise<void> {
+/** text and battle speed, sound, music, on-screen buttons, full screen, and Install app / New version when offered */
+async function optionsTab(): Promise<TabGo> {
   const o = G.save.opts;
   const settings: [string, () => string, (d: number) => void][] = [
     ['Text speed', () => ['Slow', 'Normal', 'Fast', 'Instant'][o.text]!, (d) => (o.text = (o.text + d + 4) % 4)],
@@ -566,10 +680,12 @@ export async function optionsScreen(): Promise<void> {
       count: rows.length,
       start: cur,
       lr: true,
+      menuCode: NEXT_TAB,
+      taps: TAB_TAPS,
       onMove: (i) => (cur = i),
       rect: (i) => [10, 26 + i * step, 220, step - 2],
       draw(c, i) {
-        backdrop(c, 'OPTIONS');
+        tabPage(c, 3);
         box(c, 6, 18, 228, 128, 'plain');
         rows.forEach(([label, val], k) => {
           const y = 30 + k * step;
@@ -577,10 +693,15 @@ export async function optionsScreen(): Promise<void> {
           ink(c, label, 24, y);
           ink(c, k < settings.length ? `◀ ${val()} ▶` : `${val()} ▶`, 222, y, { align: 'right', color: '#3868b0' });
         });
-        hint(c, i < settings.length ? '◀▶ CHANGE   B: BACK' : 'A: OK   B: BACK');
+        hint(c, i < settings.length ? '◀▶ CHANGE   MENU: TABS   B: BACK' : 'A: OK   MENU: TABS   B: BACK');
       },
     });
-    if (r === -1) break;
+    // left and right change the setting here, so only the menu button, a tap on a tab, or B leave this tab
+    const go = tabMove(r, 3, false);
+    if (go !== null) {
+      G.onChange();
+      return go;
+    }
     if (cur >= settings.length) {
       await actions[cur - settings.length]![2]();
       continue;
@@ -592,5 +713,4 @@ export async function optionsScreen(): Promise<void> {
     sfx('move');
     window.dispatchEvent(new Event('nx-options'));
   }
-  G.onChange();
 }

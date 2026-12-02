@@ -143,6 +143,10 @@ export function installDebug(ow: Overworld): void {
       view.give(a);
       return true;
     },
+    /** the battle screen, if one is up (tests use it to set up a situation) */
+    battleView(): unknown {
+      return [...layers].reverse().find((l) => (l as unknown as { mode?: string }).mode !== undefined) ?? null;
+    },
     /** 'pick' while a battle is waiting for your move */
     battleMode(): string | null {
       return (layers[layers.length - 1] as unknown as { mode?: string }).mode ?? null;
@@ -151,6 +155,8 @@ export function installDebug(ow: Overworld): void {
     top(): { kind: string; labels?: string[]; title?: string; text?: string } {
       const t = layers[layers.length - 1] as unknown as { items?: { label: string }[]; o?: { title?: string }; lines?: string[]; mode?: string };
       if ((t as unknown) === ow) return { kind: 'world' };
+      const fx = t as { effects?: boolean; text?: () => string };
+      if (fx.effects) return { kind: 'effects', text: fx.text?.() };
       if (t.items) return { kind: 'menu', labels: t.items.map((i) => i.label), title: t.o?.title };
       if (t.lines) return { kind: 'text', text: t.lines.join(' ') };
       if (t.mode) return { kind: 'battle' };
