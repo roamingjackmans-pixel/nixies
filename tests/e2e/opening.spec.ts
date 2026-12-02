@@ -266,3 +266,33 @@ test('every TV says its own thing, and the same thing every time you look', asyn
   expect(downstairs).toContain('cooking show');
   expect(errors).toEqual([]);
 });
+
+test('the ending: your old badge switches the Engine off, and the TVs show what comes after', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = await newGame(page);
+  type Bot = { warp(m: string): Promise<void>; talkTo(id: string): Promise<boolean>; waitIdle(ms?: number): Promise<boolean>; G: { save: { flags: Record<string, number> } }; ow: { map: { id: string } } };
+  const bot = <T,>(fn: string): Promise<T> => page.evaluate(`(async (b) => ${fn})(window.__nx)`) as Promise<T>;
+  // the bot answers yes to the badge, and reads every line of the ending (credits too)
+  await bot('b.warp("halloffame")');
+  await bot('b.waitIdle()');
+  expect(await bot<boolean>('b.talkTo("fame")')).toBe(true);
+  await expect.poll(() => bot<string>('b.ow.map.id').catch(() => ''), { timeout: 150_000 }).toBe('home1f');
+  await bot('b.waitIdle()');
+  expect(await bot<number>('b.G.save.flags.engineOff')).toBe(1);
+  expect(await bot<number>('b.G.save.flags.champion')).toBe(1);
+  // Mom's TV has moved on from the cooking show disaster
+  const tv = await page.evaluate(async () => {
+    const nx = window.__nx as unknown as { walkTo(x: number, y: number): Promise<boolean>; waitIdle(): Promise<boolean>; auto(on: boolean): void; ow: { pl: { dir: number } }; top(): { kind: string; text?: string } };
+    nx.auto(false);
+    await nx.walkTo(7, 4);
+    await nx.waitIdle();
+    nx.ow.pl.dir = 1;
+    return true;
+  });
+  expect(tv).toBe(true);
+  await page.keyboard.press('z');
+  await expect.poll(() => bot<string>('b.top().kind')).toBe('text');
+  await page.waitForTimeout(300);
+  expect(await bot<string>('b.top().text')).toContain('parmesan');
+  expect(errors).toEqual([]);
+});

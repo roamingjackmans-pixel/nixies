@@ -47,7 +47,7 @@ const list: ItemDef[] = [
   { id: 'headlamp', name: 'Headlamp', pocket: 'key', desc: 'Lights up dark caves. Makes you look like a dentist.' },
   { id: 'scooter', name: 'Mom\'s Scooter', pocket: 'key', desc: 'Hold B to go fast. She wants it back with a full charge.' },
   { id: 'leaguepass', name: 'League Lanyard', pocket: 'key', desc: 'Gets you into the World Tamer League. Do not laminate it.' },
-  { id: 'staffbadge', name: 'Synergy Badge', pocket: 'key', desc: 'A Synergy Solutions staff badge. Opens their office doors. The photo is not you.' },
+  { id: 'staffbadge', name: 'Synergy Badge', pocket: 'key', desc: 'Your old Synergy Solutions staff badge. Nobody ever switched it off. The photo is you, two years and one haircut ago.' },
 ];
 
 // one mixtape for every move worth teaching

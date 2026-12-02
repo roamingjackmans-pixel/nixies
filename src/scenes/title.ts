@@ -388,6 +388,7 @@ async function newGame(): Promise<Save | null> {
   push(veil);
   await fadeIn(200);
   await say('You are thirty-four. Last month the company "restructured." You were the structure.', { style: 'dark' });
+  await say('You spent two years at Synergy Solutions building them something called Lanyard. They shipped it the day after they let you go. You never found out what it was for.', { style: 'dark' });
   await say('So you have moved back into your childhood bedroom in Dozewater. The glow-in-the-dark stars are still on the ceiling. They no longer glow.', { style: 'dark' });
   await say('Outside, small round creatures called Nixies are playing in the tall grass, without a care, or a lease.', { style: 'dark' });
   await say('Your mother is calling you downstairs. It is two in the afternoon.', { style: 'dark' });

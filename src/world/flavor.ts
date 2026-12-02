@@ -3,8 +3,10 @@
 // in allMapIds order, each read top to bottom, left to right), so no two of a kind share one while the list is long
 // enough (tests/unit/flavor.test.ts checks it is). A thing two tiles wide is one thing: both tiles say the same.
 // Worked out once, the first time anything is looked at (building every map takes a few tens of milliseconds).
+// Once the Engine is switched off (flag 'engineOff'), the TVs show what comes after instead (FLAVOR_AFTER).
 import { T } from '../art/tiles';
-import { FLAVOR, type FlavorKind } from '../data/flavor';
+import { FLAVOR, FLAVOR_AFTER, type FlavorKind } from '../data/flavor';
+import { flag } from '../game/state';
 import { allMapIds, getMap } from './maps';
 
 export const FLAVOR_TILE: Record<FlavorKind, number> = {
@@ -27,7 +29,11 @@ export interface FlavorThing {
   map: string;
   /** every tile of the thing */
   tiles: [number, number][];
+  /** which of its kind it is, in the order you travel (0 is the first) */
+  n: number;
   line: string;
+  /** what it says once the Engine is off, if that is different */
+  after?: string;
 }
 
 let things: FlavorThing[] | null = null;
@@ -60,7 +66,8 @@ export function flavorThings(): FlavorThing[] {
         const n = next[kind] ?? 0;
         next[kind] = n + 1;
         const pool = FLAVOR[kind];
-        out.push({ kind, map: id, tiles, line: pool[n % pool.length]! });
+        const later = FLAVOR_AFTER[kind];
+        out.push({ kind, map: id, tiles, n, line: pool[n % pool.length]!, after: later?.length ? later[n % later.length] : undefined });
       }
   }
   things = out;
@@ -75,6 +82,8 @@ export function flavorAt(map: string, x: number, y: number, tile: number): strin
     byTile = new Map();
     for (const th of flavorThings()) for (const [a, b] of th.tiles) byTile.set(key(th.map, a, b), th);
   }
+  const th = byTile.get(key(map, x, y));
   // a thing that is not in the map as built (none so far) gets the first line of its kind
-  return byTile.get(key(map, x, y))?.line ?? FLAVOR[kind][0]!;
+  if (!th) return FLAVOR[kind][0]!;
+  return flag('engineOff') && th.after ? th.after : th.line;
 }

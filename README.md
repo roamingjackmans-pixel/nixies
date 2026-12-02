@@ -2,7 +2,8 @@
 
 You are thirty-four, recently "restructured", and back in your childhood bedroom in Dozewater. Dr. Fennimore needs a
 field assistant the world will not miss for a year. Outside, small round creatures called Nixies are playing in the
-tall grass without a care, or a lease.
+tall grass without a care, or a lease. Somewhere out there, the thing you built at your old job is putting little
+collars on them.
 
 Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gamepad) and on phones (on-screen buttons).
 
@@ -26,7 +27,8 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
 - **Every zone plays one style.** Its tamers and its Master Tamer lean on it, so a team that is a bad match has to
   change: catch something that isn't, and swap at a Care Club's Play Pen. You always keep four; a Nixie only leaves
   your party when another takes its place.
-- **Computer opponents show their next move.** Read it, then choose. (Friends do not.)
+- **Nobody shows their next move**, computer or friend: watch what their Nixies are building up, and guess. (FlashGames
+  runs still show the other tamer's next move, except on No Peeking days.)
 - **Seven stats, plus genes, effort and temperament.** HP, Attack, Defense, Sp. Atk, Sp. Def, Speed, Constitution.
   Every Nixie is born with genes (graded D to S), earns effort from what it beats, and has one of 25 Temperaments.
 - **Care Clubs** heal your Nixies with treats and playtime, hold the Play Pen (storage and team changes), and have a

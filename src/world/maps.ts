@@ -175,7 +175,7 @@ def('mulchwood', () => genRoute({
   sign: 'MULCHWOOD. Stay on the path. The path does not stay on you.',
   wild: W(['Bumblebrat', 12, 14, 10], ['Larvalous', 10, 12, 8], ['Cocoonundrum', 12, 14, 8], ['Scarabble', 10, 14, 12], ['Fawnd', 10, 14, 8], ['Rosebuddy', 10, 14, 10], ['Weevilish', 10, 14, 10], ['Mothball', 10, 14, 10], ['Dingbat', 10, 14, 8], ['Wolverwhine', 11, 14, 5], ['Burrito', 10, 14, 8], ['Ocelattle', 11, 14, 3]),
   npcs: [
-    npc('mwa', 'intern', ['Hi! Have you considered a career in Nixie-based direct sales? No? Me neither. And yet.']),
+    npc('mwa', 'intern', ['Hi! Have you considered a career in Nixie-based direct sales? No? Me neither. And yet.', 'They gave me a lanyard. And one for my Nixie. Hers has a little light on it. She hasn\'t chased a single moth since.']),
     { id: 'legend150', look: 'baby', dir: 0, nixie: sid('Melancollie'), script: 'legend:Melancollie', showIf: 'champion', hideIf: 'got_Melancollie' },
   ],
 }));
@@ -211,7 +211,7 @@ def('route3', () => genRoute({
   doors: [{ at: 0.55, to: 'seacave1' }],
   wild: W(['Pinchkin', 14, 18, 14], ['Shrimpact', 15, 18, 5], ['Goosebump', 14, 18, 8], ['Peckpocket', 14, 18, 12], ['Tortea', 14, 18, 8], ['Urchild', 14, 18, 10], ['Capybuddy', 15, 18, 8], ['Odorable', 14, 18, 10], ['Camoleon', 15, 18, 5], ['Joeyjab', 15, 18, 8]),
   waterWild: W(['Piranhappy', 14, 19, 30], ['Jellybeam', 14, 19, 20], ['Polliwart', 14, 18, 20]),
-  npcs: [npc('r3a', 'angler', ['There\'s a cave in the cliff. Men in lanyards keep going in. None of them look happy about it.'])],
+  npcs: [npc('r3a', 'angler', ['There\'s a cave in the cliff. Men in lanyards keep going in with crates. The crates come out squeaking.', 'Then they come out quiet.'])],
 }));
 def('seacave1', () => genCave({
   id: 'seacave1', name: 'Sea Cave', w: 34, h: 30, gates: { s: 0.5 }, links: [{ to: 'seacave2', tx: -1, ty: -1 }], zone: 3, pools: 5,
@@ -242,7 +242,7 @@ def('portbrine', () => genTown({
   npcs: [
     npc('pt1', 'winemom', ['Marguerite once out-waited a hurricane.', 'Bring something that cleanses, or something that ends things quickly. She does neither.']),
     npc('pt2', 'swimmer', ['The desert road east is blocked by cracked boulders. You\'d need to blow them up.', 'Synergy has crates of fireworks in the Sea Cave. For "team-building."'], { wander: true }),
-    npc('pt3', 'kid', ['Some Nixies only evolve if you trade them to a friend! The Friend Desk at any Care Club does it.']),
+    npc('pt3', 'kid', ['Some Nixies only evolve if you trade them to a friend! The Friend Desk at any Care Club does it.', 'My friend\'s Nixie got a lanyard for its birthday. Now it doesn\'t play tag. It just stands where you put it.']),
   ],
   pickups: [['goodsnack', 2]],
 }));
@@ -273,7 +273,7 @@ def('grumblegulch', () => genTown({
   sign: 'GRUMBLE GULCH. Est. Out of Spite.',
   npcs: [
     npc('gg1', 'biker', ['Dusty\'s been sittin\' in that hall since before the road was paved. Road still ain\'t paved.']),
-    npc('gg2', 'retiree', ['The swamp up north smells like a spa. That\'s because they built a spa on it.'], { wander: true }),
+    npc('gg2', 'retiree', ['The swamp up north smells like a spa. That\'s because they built a spa on it.', 'Synergy Wellness. Nixies go in. Calm ones come out. Too calm, if you ask me. Nobody asks me.'], { wander: true }),
   ],
   pickups: [['smoothie', 1]],
 }));
@@ -304,7 +304,7 @@ def('fogbottom', () => genTown({
   ],
   sign: 'FOGBOTTOM. A Wellness Community. Cucumber Water Is Mandatory.',
   npcs: [
-    npc('fb1', 'monk', ['Breathe in the fog. Hold it. It\'s mostly swamp gas. Let it go.']),
+    npc('fb1', 'monk', ['Breathe in the fog. Hold it. It\'s mostly swamp gas. Let it go.', 'I have meditated for thirty years to quiet my mind. Those collars do it to a Nixie in a second. It is not peace. Peace is chosen.']),
     npc('fb2', 'winemom', ['Saltlick City is across the lake to the west. No bridge. You\'d need to float.', 'Fern gives her inflatable flamingo to tamers she respects.'], { wander: true }),
   ],
   pickups: [['proteinshake', 1]],
@@ -333,7 +333,7 @@ def('hq1', () => genRoom({
     { id: 'hq1_1', x: 3, y: 2, dir: 0, look: 'intern', trainer: registerTrainers(['hq1_1'], 10, [36, 39])[0], sight: 3 },
     { id: 'hq1_2', x: 10, y: 4, dir: 2, look: 'manager', trainer: registerTrainers(['hq1_2'], 10, [37, 40])[0], sight: 4 },
     { id: 'hq1_3', x: 6, y: 6, dir: 3, look: 'manager', trainer: registerTrainers(['hq1_3'], 10, [37, 40])[0], sight: 4 },
-    { id: 'desk', x: 12, y: 2, dir: 2, look: 'intern', name: 'Reception', talk: ['Welcome to Synergy Solutions! Do you have an appointment? Nobody does. Nobody ever has.'] },
+    { id: 'desk', x: 12, y: 2, dir: 2, look: 'intern', name: 'Reception', talk: ['Welcome to Synergy Solutions! Do you have an appointment? Nobody does. Nobody ever has.', 'Wait. Your face is on our wall. "Employee of the Year," two years ago. Then somebody put a sticky note over it.'] },
   ],
 }));
 def('hq2', () => genRoom({
@@ -352,7 +352,7 @@ def('hq3', () => genRoom({
   links: [{ x: 13, y: 1, to: 'hq2', tx: -1, ty: -1 }],
   npcs: [
     { id: 'syn_ceo', x: 7, y: 2, dir: 0, look: 'ceo', trainer: 'syn_ceo', sight: 0 },
-    { id: 'cage', x: 2, y: 4, dir: 3, look: 'baby', nixie: sid('Capybuddy'), talk: ['The Nixie is wearing a tiny lanyard. It looks at you with the eyes of a middle manager.'], hideIf: 't_syn_ceo' },
+    { id: 'cage', x: 2, y: 4, dir: 3, look: 'baby', nixie: sid('Capybuddy'), talk: ['A Capybuddy in a tiny lanyard. It doesn\'t look at you. It looks at the little light on its collar, and waits to be told what to feel.'], hideIf: 't_syn_ceo' },
   ],
 }));
 def('saltlick', () => genTown({
@@ -367,7 +367,7 @@ def('saltlick', () => genTown({
   ],
   sign: 'SALTLICK CITY. Business Capital of the Greater Fernwick Area.',
   npcs: [
-    npc('sl1', 'manager', ['Synergy took the whole tower. They say every Nixie is a "brand ambassador."', 'Phyllis at the Tamer Hall won\'t open until they\'re gone. She audits them weekly. She loves it.']),
+    npc('sl1', 'manager', ['Synergy took the whole tower. They say every Nixie is a "brand ambassador." Mine hasn\'t wagged in four months.', 'Phyllis at the Tamer Hall won\'t open until they\'re gone. She audits them weekly. She found things. She won\'t say what.']),
     npc('sl2', 'influencer', ['The tunnel north is pitch black. I went in to film and came out with nine minutes of screaming.'], { wander: true }),
     npc('sl3', 'nerd', ['Debuffs go away when a Nixie is swapped out. People forget that. Synergy counts on people forgetting that.']),
   ],
@@ -391,7 +391,7 @@ care('cinderhaven', 'Cinderhaven');
 shop('cinderhaven', 'Cinderhaven');
 hall(7, 'cinderhaven', 'Cinderhaven', 7, [45, 47]);
 house('ch_house1', 'cinderhaven', 'A House', 0, [{ id: 'a', x: 5, y: 3, dir: 2, look: 'wrestler', talk: ['Berserkers pay HP to hit harder, and hit harder the more hurt they are.', 'So Guard the big one, then finish them while they\'re limping. Or dodge. Dodging works on anything that hits once.'] }]);
-house('ch_house2', 'cinderhaven', 'A House', 1, [{ id: 'a', x: 2, y: 3, dir: 3, look: 'chef', talk: ['I run a hot-sauce stand at the foot of an active volcano. It\'s called "Mild."'] }]);
+house('ch_house2', 'cinderhaven', 'A House', 1, [{ id: 'a', x: 2, y: 3, dir: 3, look: 'chef', talk: ['I run a hot-sauce stand at the foot of an active volcano. It\'s called "Mild."', 'Nobody\'s buying hot sauce this week. I\'ve been giving it to the tamers going north. They need the courage more than I need the money.'] }]);
 def('mtregret1', () => genCave({
   id: 'mtregret1', name: 'Mount Regret', w: 34, h: 32, biome: 'cave', gates: { s: 0.5 }, links: [{ to: 'mtregret2', tx: -1, ty: -1 }], zone: 7, pools: 6, poolTile: T.LAVA, backdrop: 'volcano',
   trainers: tr('mr', 5, 7, [43, 47]), pickups: [['brunch', 1], ['espresso', 1], ['tape_adrenaline', 1], ['gummyatk', 1]],
@@ -414,10 +414,10 @@ def('cinderhaven', () => {
       { kind: 'house', to: 'ch_house1' },
       { kind: 'house3', to: 'ch_house2' },
     ],
-    sign: 'CINDERHAVEN. Property Values: Explosive.',
+    sign: 'CINDERHAVEN. Property Values: Explosive. Spirit: Unbroken.',
     npcs: [
-      npc('ci1', 'gymbro', ['Rex retired from wrestling nine times. Lost the hall once. Punched the trophy.']),
-      npc('ci2', 'miner', ['Past the mountain it\'s nothing but snow. Don\'t ask me how. Bad zoning.'], { wander: true }),
+      npc('ci1', 'gymbro', ['Rex retired from wrestling nine times. Lost the hall once. Punched the trophy.', 'He hasn\'t slept this week. He sits in the hall with the doors open, so the town\'s last free Nixies know where to run.']),
+      npc('ci2', 'miner', ['Past the mountain it\'s nothing but snow. Don\'t ask me how. Bad zoning.', 'The snow towns still have wild Nixies. For now. The collared herds went that way two nights ago.'], { wander: true }),
     ],
     pickups: [['proteinshake', 2]],
   });
@@ -436,7 +436,7 @@ care('chillington', 'Chillington');
 shop('chillington', 'Chillington');
 hall(8, 'chillington', 'Chillington', 8, [50, 52]);
 house('cl_house1', 'chillington', 'A Chalet', 0, [{ id: 'a', x: 5, y: 3, dir: 2, look: 'librarian', talk: ['Mystics hum to store Mana, then spend all of it on one spell.', 'Hit them while they hum. Or bring Sp. Def. Vesper charges late fees in pain.'] }]);
-house('cl_house2', 'chillington', 'A Chalet', 1, [{ id: 'a', x: 2, y: 3, dir: 3, look: 'skier', talk: ['I came here for one ski season in 1996.'] }]);
+house('cl_house2', 'chillington', 'A Chalet', 1, [{ id: 'a', x: 2, y: 3, dir: 3, look: 'skier', talk: ['I came here for one ski season in 1996.', 'I\'m staying for this one too. Somebody has to keep the cocoa hot for whoever stops it.'] }]);
 def('chillington', () => genTown({
   id: 'chillington', name: 'Chillington', biome: 'snow', exits: { w: true, n: true }, zone: 8,
   buildings: [
@@ -448,8 +448,8 @@ def('chillington', () => genTown({
   ],
   sign: 'CHILLINGTON. Elevation: Yes.',
   npcs: [
-    npc('cl1', 'skier', ['The World Tamer League is past Victory Road. You need eight stamps on your loyalty card to get in.', 'Ninth visit is free. Nobody has ever made a ninth visit.']),
-    npc('cl2', 'goth', ['Vesper once shushed an avalanche.'], { wander: true }),
+    npc('cl1', 'skier', ['The World Tamer League is past Victory Road. You need eight stamps on your loyalty card to get in.', 'The championship goes out live on Thursday. Every screen in the region. They say every collar, too.']),
+    npc('cl2', 'goth', ['Vesper once shushed an avalanche.', 'She has been reading Synergy\'s patents all week. She hasn\'t shushed anyone in days. That\'s how you know it\'s bad.'], { wander: true }),
   ],
   pickups: [['brunch', 1]],
 }));
@@ -459,7 +459,7 @@ def('chillington', () => genTown({
 def('route9', () => genRoute({
   id: 'route9', name: 'Route 9', orient: 'v', len: 48, biome: 'snow', grass: 1, trees: 1.2, ledges: 3, zone: 9,
   trainers: [...tr('r9', 6, 9, [51, 55]), 'rival5'], pickups: [['brunch', 2], ['espresso', 1], ['tape_lightshow', 1], ['birthdaycake', 1]],
-  sign: 'ROUTE 9. Last Chance For Snacks.',
+  sign: 'ROUTE 9. Last Chance For Snacks. Last Chance, Generally.',
   wild: W(['Gnawty', 46, 52, 10], ['Kangaruin', 46, 52, 8], ['Iguanope', 46, 52, 8], ['Acrobat', 46, 52, 8], ['Chihuahorror', 46, 52, 8], ['Weevildoer', 46, 52, 8], ['Shellter', 46, 52, 6], ['Racketoon', 46, 52, 8], ['Ratchet', 46, 52, 6], ['Haymoose', 47, 52, 5]),
 }));
 def('victoryroad1', () => genCave({
@@ -482,10 +482,10 @@ def('plateau', () => genTown({
     { kind: 'care', to: 'plateau_care', sign: 'CARE CLUB. The original Dale.' },
     { kind: 'shop', to: 'plateau_shop', sign: 'LEAGUE GIFT SHOP.' },
   ],
-  sign: 'TAMER PLATEAU. You Made It. Probably A Mistake.',
+  sign: 'TAMER PLATEAU. Tonight: The Thursday Broadcast, Presented By Synergy Solutions.',
   npcs: [
-    npc('pl1', 'retiree', ['Four rooms, then the Champion. No going back out for snacks. I\'ve asked.']),
-    npc('pl2', 'ranger', ['The Champion\'s held the title nineteen years. Nobody knows who it is. Only shows up Thursdays.']),
+    npc('pl1', 'retiree', ['Four rooms, then the Champion. No going back out for snacks. I\'ve asked.', 'See the clock on the tower? It\'s counting down, not up. The broadcast starts at midnight.']),
+    npc('pl2', 'ranger', ['The Champion\'s held the title nineteen years. Nobody knows who it is. Only shows up Thursdays.', 'Today is Thursday.']),
   ],
 }));
 

@@ -790,7 +790,7 @@ async function carriedHome(map: MapDef): Promise<void> {
 
 async function credits(): Promise<void> {
   const lines = [
-    'NIXIES', 'Play with them All!', '', 'You are the World Champion.', '', 'Thank you for playing.', '',
+    'NIXIES', 'Play with them All!', '', 'You are the World Champion.', '', 'Every lanyard in the region is off.', 'The Nixies are back in the grass,', 'playing, because they want to.', '', 'Thank you for playing.', '',
     'The Four Good Boys are out there now.', 'Some Nixies only grow up when traded:', 'visit the Friend Desk with a friend,', 'or a certain shady man in Saltlick City.', '',
     '153 Nixies. Go play with them all.', '', 'A game by Joseph Jackman', 'josephjackman.com/games',
   ];

@@ -224,6 +224,55 @@ const CLASSES: Record<string, ClassDef> = {
   },
 };
 
+/**
+ * What route tamers say about what is happening, zone by zone, as the Lanyards spread: from the coast on, more and
+ * more of them talk about it instead of their usual one-liner ([intro, outro, after]). MOOD_SHARE is how many.
+ */
+const ZONE_MOOD: Record<number, [string, string, string][]> = {
+  3: [
+    ['My Nixie used to fetch. Now it stares at the sea like it\'s waiting for an email. Battle me!', 'At least you made it look at me.', 'Have you seen the little lanyards? Everyone on the docks is getting one.'],
+    ['Battle me! I need to feel something that isn\'t on-brand!', 'There it is. A feeling.', 'I lost my job to a Nixie in a lanyard. It works for free.'],
+    ['The fish are fine. The Nixies are weird. Let\'s go.', 'Okay. YOUR Nixies are fine.', 'People go into the Sea Cave with lanyards and come out without their Nixies.'],
+  ],
+  4: [
+    ['Out here we don\'t trust anything with a logo on it. Fight!', 'You don\'t have a logo. Good.', 'A herd of Nixies walked through last week. In a line. Quiet. Nixies ain\'t quiet.'],
+    ['I came out to the desert to get away from the Wi-Fi. It followed me.', 'Fine. You\'re not the Wi-Fi.', 'There\'s a signal out here now. There never used to be a signal.'],
+    ['Lost two Nixies to the collars. Not losing a third. Come on!', 'Huh. You fight like you mean it.', 'If you find who\'s making those collars, give them a message from Grumble Gulch. Use your fists.'],
+  ],
+  5: [
+    ['Breathe in. Breathe out. Battle.', 'My Nixie fought back. They don\'t, with the collars.', 'The wellness people say a calm Nixie is a happy Nixie. Mine wasn\'t calm. It was empty.'],
+    ['I took my Nixie to the Synergy spa. Now I\'m taking it back. Battle!', 'Thank you. That helped. I think.', 'It sleeps a lot since the spa. It never used to dream. Now it doesn\'t do anything else.'],
+    ['Everyone keeps saying it\'s fine. It doesn\'t feel fine. Does it feel fine to you?', 'No. It doesn\'t. Okay. Thank you.', 'The fog has been thicker since the collars came. Maybe that\'s just me.'],
+  ],
+  6: [
+    ['Everyone in this city has a lanyard. You don\'t. Who are you?', 'Somebody who still fights. Noted.', 'My Nixie hasn\'t played in four months. It "meets targets."'],
+    ['I\'m not battling for money. I\'m battling to remember what it\'s like.', 'That\'s what it\'s like. I missed it.', 'Go up the tower if you dare. People come down different.'],
+    ['They say the tower hums at night, like it\'s thinking.', 'You hit like you\'ve got somewhere to be.', 'Somebody built that thing. I hope they\'re sorry.'],
+  ],
+  7: [
+    ['There\'s not a wild Nixie left on this road. Just mine. Make it count.', 'Good. Somebody out here still can.', 'They came at night with crates of lanyards. We hid ours in the lava tubes.'],
+    ['Cinderhaven doesn\'t run. Cinderhaven fights. Let\'s go!', 'Okay. You fight better than Cinderhaven.', 'If you\'re going north, hurry. The snow towns are next.'],
+    ['My kid\'s Nixie walked out the door in a lanyard and kept walking. Battle me. Please.', 'Thank you. I needed that.', 'If you find whoever\'s behind it, don\'t be gentle.'],
+  ],
+  8: [
+    ['The broadcast is in two days. Every screen, every collar, all at once. Show me you can stop it.', 'You might actually do it.', 'Go. I\'ll stay and keep the kids away from the screens.'],
+    ['We\'re the last town with wild Nixies. We\'d like to stay that way.', 'Then go. Go fast.', 'The library\'s been open all night. Vesper is counting the hours.'],
+    ['No small talk. The clock\'s running. Fight.', 'Good. Now keep going.', 'Snow\'s coming down. So is everything else.'],
+  ],
+  9: [
+    ['Last line before the League. If you can\'t get past me, you can\'t get past it.', 'You can get past it.', 'Run. I mean it. Run.'],
+    ['Every tamer on this road came up here to stop it. Most of us weren\'t good enough. Are you?', 'Yes. Okay. Yes, you are.', 'Tell the Champion we held the road.'],
+    ['No speech. No time. Fight.', 'Go.', 'The tower lights are on. It\'s starting.'],
+  ],
+  10: [
+    ['Hi! Have you heard about the Lanyard? It\'s like a hug that never ends!', 'I\'ll circle back!', 'It never ends. Ever. That\'s the feature.'],
+    ['Our quota this quarter is everyone.', 'That\'s going to be a problem at my review.', 'The Engine doesn\'t do reviews. It just stops sending you lunch.'],
+    ['I wear the lanyard AND my Nixie wears the lanyard. It keeps us focused. I haven\'t blinked since Tuesday.', 'Blinking. I\'m blinking. Is this blinking?', 'Please don\'t tell the Engine I lost.'],
+    ['Synergy Solutions! We put the "you" in "unpaid"!', 'I\'ve been let go. By a Nixie. In a lanyard.', 'It\'s fine. It\'s probably fine. It\'s never fine.'],
+  ],
+};
+const MOOD_SHARE: Record<number, number> = { 3: 0.35, 4: 0.4, 5: 0.5, 6: 0.6, 7: 0.85, 8: 0.9, 9: 1, 10: 0.6 };
+
 const ZONE_CLASSES: Record<number, string[]> = {
   1: ['kid', 'girl', 'jogger', 'retiree'],
   2: ['gymbro', 'jogger', 'hiker', 'kid', 'ranger'],
@@ -318,7 +367,11 @@ function routeTrainer(id: string, zone: number, levels?: [number, number], idx =
   const c = CLASSES[classes[(idx + rng.int(classes.length)) % classes.length]!]!;
   const [lo, hi] = levels ?? [z.lo, z.hi];
   const n = rng.range(z.min, z.max);
-  const line = c.lines[(idx + rng.int(c.lines.length)) % c.lines.length]!;
+  let line = c.lines[(idx + rng.int(c.lines.length)) % c.lines.length]!;
+  // talk about what is happening instead (its own random numbers, so the teams stay exactly as they were)
+  const mood = ZONE_MOOD[zone];
+  const say = new Rng(hash(id) ^ 0x51ab);
+  if (mood && say.chance(MOOD_SHARE[zone] ?? 0)) line = mood[(idx + say.int(mood.length)) % mood.length]!;
   const team = pickTeam(rng, zone === 10 && rng.chance(0.4) ? 'trickster' : z.style, lo, hi, n);
   const top = team[team.length - 1]!.lv;
   return {
@@ -349,27 +402,27 @@ const BOSSES: TrainerDef[] = [
   boss('tamer3', 'Marguerite', 'Master Tamer', 'winemom', [T('Toadstool', 25), T('Hissyfit', 26), T('Odorable', 26), T('Rattlynx', 29)],
     'Darling. Sit. I\'m Marguerite. Everyone here picks their poison, and mine is a dry white and watching things slowly fall apart.',
     'Well. That aged badly.',
-    'Poison is patient, sweetie. So am I. I\'ve been waiting for this town to get a decent restaurant for thirty years.', { iv: 20, ev: 60 }),
+    'Poison is patient, sweetie. So is whatever is putting those little collars on the fishermen\'s Nixies. I don\'t like anything, darling, but I especially don\'t like that.', { iv: 20, ev: 60 }),
   boss('tamer4', 'Dusty', 'Master Tamer', 'biker', [T('Cactitude', 27), T('Hedgehurt', 28), T('Geckouch', 28), T('Urchitect', 30)],
     'Name\'s Dusty. Forty years I been tellin\' folks: don\'t touch. Don\'t touch the cactus. Don\'t touch the hog. They touch anyway.',
     'Huh. You touched it and lived.',
-    'Hit me once, hard, and I respect you. Hit me a bunch of little times and you bleed. That\'s the whole lesson.', { iv: 22, ev: 80 }),
+    'Hit me once, hard, and I respect you. That\'s the lesson. Here\'s the other one: anything that makes a Nixie go quiet ain\'t its friend.', { iv: 22, ev: 80 }),
   boss('tamer5', 'Fern', 'Master Tamer', 'monk', [T('Llamaste', 36), T('Koalmdown', 37), T('Capybarista', 37), T('Deerest', 39)],
-    'Welcome to the Fogbottom Wellness Center. I\'m Fern. We don\'t "win" here. We simply outlast. Have you tried our eleven-day cleanse?',
-    'I am choosing to feel grateful for this. It is taking everything I have.',
-    'Everything heals with time. Nobody mentions how much time. It is so much time.', { iv: 24, ev: 100 }),
+    'Welcome to the Fogbottom Wellness Center. I\'m Fern. Synergy offered to "partner" with us: calm, obedient Nixies, guaranteed. I said no. Let me show you what a Nixie that chose to stay looks like.',
+    'I am choosing to feel grateful for this. And I am. Somebody needs to be this strong right now.',
+    'Everything heals with time. Nobody mentions how much time. And they are not giving anyone any.', { iv: 24, ev: 100 }),
   boss('tamer6', 'Phyllis', 'Master Tamer', 'librarian', [T('Purrpetrator', 40), T('Coodetat', 41), T('Motheaten', 41), T('Ratchet', 43)],
-    'Phyllis. Internal Audit. I\'ve reviewed your team and found several irregularities. I\'ll be correcting them now. Sign here, here, and initial here.',
-    'I\'ll need this defeat in triplicate.',
-    'I never raise my voice. I lower everyone else\'s numbers.', { iv: 26, ev: 120 }),
+    'Phyllis. Internal Audit. I have audited Synergy Solutions every week for two years. I know what they did, and who it hurt. What I need to know is whether you can stand up to them. Sign here. Then show me.',
+    'Finding: more than adequate. I will need that in triplicate. And then I will need you to go up that tower.',
+    'I never raise my voice. I lower everyone else\'s numbers. Theirs are going to zero.', { iv: 26, ev: 120 }),
   boss('tamer7', 'Rex', 'Master Tamer', 'wrestler', [T('Wolvermean', 48), T('Hamageddon', 49), T('Chihuahorror', 50), T('Tantrumpet', 52)],
-    'I\'M REX "THE WRECKING BALL" KOWALSKI! Three-time regional champion! Two-time divorcee! AND I\'M ABOUT TO GET REAL MAD ABOUT BOTH!',
-    'That\'s it. That\'s the bell. Somebody help me up. My knees are from 1987.',
-    'The madder I get, the harder I hit. My therapist says that\'s "a problem." My therapist has never won a belt.', { iv: 28, ev: 150 }),
+    'I\'M REX "THE WRECKING BALL" KOWALSKI! THIS TOWN HAS FOUR NIXIES LEFT WITHOUT A COLLAR ON, AND THEY\'RE ALL MINE! YOU WANT TO GO UP AGAINST THAT THING? YOU GO THROUGH ME FIRST!',
+    'That\'s the bell. ...You\'re the real deal, kid. GO. I\'LL KEEP THE LIGHTS ON HERE.',
+    'Nobody puts a collar on my Nixies. Not while I\'ve got knees. I\'ve got ONE knee. It\'ll do.', { iv: 28, ev: 150 }),
   boss('tamer8', 'Vesper', 'Master Tamer', 'goth', [T('Mothematics', 51), T('Kitsunova', 51), T('Owlchemist', 52), T('Chandelich', 54)],
-    'Shh. This is a library. I am Vesper. I have read every book here and they all end the same way. Let me show you.',
-    'A twist ending. I despise those. Well done.',
-    'I hum, I think, and then I end the conversation. It is the only way to live.', { iv: 30, ev: 200 }),
+    'Shh. This is a library. I am Vesper. I have read every book here, and they all end the same way: somebody builds a thing they cannot take back. I want to know whether you are a different kind of book.',
+    'A twist ending. I despise those. ...Thank you.',
+    'I hum, I think, and then I end the conversation. Go and end this one.', { iv: 30, ev: 200 }),
 
   // ---- Trent, your rival: his team is set from your starter when he is first met
   boss('rival1', 'Trent', 'Rival', 'rival', [T('Dillow', 5)],
@@ -377,50 +430,50 @@ const BOSSES: TrainerDef[] = [
     'Beginner\'s luck. I let you have that. For your self-esteem.',
     'I\'m not mad. I\'m just disappointed. In you. As usual.', { ai: 'basic', hand: 3, iv: 10, ev: 0, money: 300 }),
   boss('rival2', 'Trent', 'Rival', 'rival', [T('Peckpocket', 13), T('Meowlice', 14), T('Dillow', 15)],
-    'Oh good, you made it out of the first town. I\'ve already got a sponsorship. It\'s essential oils. Don\'t ask.',
-    'This doesn\'t count. I wasn\'t hydrated.', 'Do you want to buy some lavender? It\'s a ground-floor opportunity.', { ai: 'smart', iv: 16, ev: 20 }),
+    'Oh good, you made it out of the first town. I\'ve already got a sponsorship. Synergy Solutions! They gave me a lanyard. For me, not my Nixies. Yet.',
+    'This doesn\'t count. I wasn\'t hydrated.', 'Do you want a lanyard? It\'s a ground-floor opportunity.', { ai: 'smart', iv: 16, ev: 20 }),
   boss('rival3', 'Trent', 'Rival', 'rival', [T('Magpilfer', 27), T('Purrpetrator', 28), T('Pinchkin', 28), T('Barricadillo', 30)],
     'You again. I\'m doing great, by the way. I have a podcast now. Four listeners. Three are me.',
-    'I\'m going to talk about this on the show. Unfavorably.', 'Episode nine: "People Who Peaked After High School and Why That\'s Unfair."', { iv: 22, ev: 60 }),
+    'I\'m going to talk about this on the show. Unfavorably.', 'Episode nine: "People Who Peaked After High School." Also, Synergy wants my Nixies to wear the merch. The merch is a collar. That\'s normal, right? Right?', { iv: 22, ev: 60 }),
   boss('rival4', 'Trent', 'Rival', 'rival', [T('Magpilfer', 40), T('Purrpetrator', 41), T('Crabrawl', 41), T('Barricadillo', 43)],
-    'Okay. Real talk. Synergy offered me Regional Vice President. I said yes. I didn\'t read anything. It\'s fine. It\'s probably fine.',
-    'I owe them how much?', 'I think I joined a cult. A boring one. With lanyards.', { iv: 26, ev: 100 }),
+    'Synergy made me Regional Vice President. They put a Lanyard on my oldest Nixie. He stopped being him. I cut it off with kitchen scissors at three in the morning, and he bit me, and I cried. I need to hit something that isn\'t me. Come on.',
+    'Yeah. You\'re the one who can fix this. I hate that. I\'m so glad it\'s you.', 'I\'m going back down to Saltlick. Somebody has to cut lanyards off. I have scissors now. I have a lot of scissors.', { iv: 26, ev: 100 }),
   boss('rival5', 'Trent', 'Rival', 'rival', [T('Corvillain', 55), T('Catastrophe', 56), T('Clobster', 56), T('Armadillord', 58)],
-    'Last stop before the League. I quit Synergy. I quit the podcast. I\'m just a guy with four Nixies and a lot of feelings. Come on.',
-    'Yeah. Okay. Yeah. You\'re good. You were always good. I hated that.',
-    'Go win it. And then maybe we get a beer. As... people who know each other.', { iv: 30, ev: 220 }),
+    'Last stop before the League. I\'m not here to stop you. I\'m here to make sure you\'re ready, because nobody else is. Come on. Everything you\'ve got.',
+    'You\'re ready. Go. I\'ll hold the road. Nothing in a lanyard gets past me tonight.',
+    'GO! I\'ve got this! I mostly have this!', { iv: 30, ev: 220 }),
 
   // ---- Synergy Solutions LLC
   boss('syn_admin1', 'Doug from Sales', 'Regional Lead', 'manager', [T('Squabble', 13), T('Ingrat', 14), T('Rascoon', 15)],
-    'Hi there! Doug, Synergy Solutions! Quick question: are you happy with your current Nixies? Because we can fix that!',
+    'Hi there! Doug, Synergy Solutions! Quick question: is your Nixie happy? With a Synergy Lanyard, it\'ll be happy ALL THE TIME! Guaranteed! Legally!',
     'I\'m going to follow up on this by email. Forty times.', 'Did you get my emails?', { ai: 'smart', iv: 14, ev: 20, tune: 'synergy', hand: 3 }),
   boss('syn_admin2', 'Sharon from HR', 'Vice President', 'manager', [T('Motheaten', 26), T('Racketoon', 27), T('Squabble', 27), T('Weevilish', 28)],
-    'Sharon, People Operations. I understand you\'ve been creating a hostile environment for our team. I\'m here to make it mutual.',
-    'I\'ll be documenting this.', 'Everything you say is going in your file. You have a file now.', { iv: 22, ev: 60, tune: 'synergy' }),
+    'Sharon, People Operations. Oh. Oh, it\'s you. I did your exit interview. You built the Lanyard, and then we let you go. I\'m afraid I\'ll have to let you go again.',
+    'I\'ll be documenting this. ...Off the record? Document it too.', 'Everything you say goes in your file. Your file is very thick. Most of it is the thing you built.', { iv: 22, ev: 60, tune: 'synergy' }),
   boss('syn_admin3', 'Doug from Sales', 'Senior Regional Lead', 'manager', [T('Coodetat', 43), T('Ratchet', 44), T('Kleptocoon', 45), T('Weevildoer', 45)],
-    'It\'s Doug! From before! I got promoted! I haven\'t slept! The numbers have to go up! THEY HAVE TO GO UP!',
-    'The numbers went down.', 'I think I\'m going to open a little bakery. Somewhere far away.', { iv: 26, ev: 120, tune: 'synergy' }),
+    'It\'s Doug! From before! I got promoted! I haven\'t slept! The Engine sends me new quotas at four in the morning! It KNOWS when I\'m asleep! THE NUMBERS HAVE TO GO UP!',
+    'The numbers went down. Oh no. It\'s going to notice. It notices everything.', 'I\'m going to open a little bakery. Somewhere far away. Somewhere with no Wi-Fi.', { iv: 26, ev: 120, tune: 'synergy' }),
   boss('syn_ceo', 'Brock Sterling', 'Chief Vision Officer', 'ceo', [T('Catastrophe', 45), T('Shameleon', 45), T('Corvillain', 46), T('Bureaucrat', 47)],
-    'Brock Sterling. Founder. Visionary. Author of "Crush It: Monetizing the Things You Love Until You Don\'t." Every Nixie is a brand ambassador waiting to happen. Yours included.',
-    'I\'m pivoting. I\'m pivoting! This is a pivot!', 'I\'ve already sold the company. To myself. At a loss.', { iv: 30, ev: 200, tune: 'synergy' }),
+    'Brock Sterling. Founder. Visionary. Your old boss, technically. You built my favorite product: every Nixie a brand ambassador, every ambassador on a Lanyard, every Lanyard on the Engine. All I did was change one word. "Read," to "write."',
+    'Fine. FINE. You win. You are also far too late.', 'It isn\'t here any more. It hasn\'t needed me for months. Nobody needs me. Do you know how that feels? ...Right. You do.', { iv: 30, ev: 200, tune: 'synergy' }),
 
   // ---- the World Tamer League
   boss('elite1', 'Coach Ruth', 'League Four', 'elite1', [T('Kangaruin', 54), T('Batteram', 54), T('Haymoose', 55), T('Unbearable', 56)],
-    'Ruth. Forty years coaching boxing. I\'ve got one piece of advice and I give it to everyone: don\'t get hit. You\'re about to ignore it.',
-    'Good. You hit back. Most don\'t.', 'One clean punch. That\'s all it ever takes. Go on, the next room\'s worse.', { tune: 'league', iv: 31, ev: 252 }),
+    'Ruth. Forty years coaching boxing. One piece of advice, and I give it to everyone: don\'t get hit. Tonight, don\'t you dare get hit. That thing in the tower doesn\'t give second rounds.',
+    'Good. You hit back. Most don\'t. Keep hitting back.', 'One clean punch. That\'s all it ever takes. Go on. The next room\'s worse, and the clock\'s running.', { tune: 'league', iv: 31, ev: 252 }),
   boss('elite2', 'The Amazing Gary', 'League Four', 'elite2', [T('Acrobat', 55), T('Polecatapult', 55), T('Mocktopus', 56), T('Kleptocoon', 57)],
-    'Ladies and gentlemen! Pick a card! Any card! No, not that one. That one\'s mine. They\'re all mine. That\'s the trick.',
-    'And for my final trick... I disappear. In shame.', 'A magician never reveals his secrets. Mine is debt.', { tune: 'league', iv: 31, ev: 252 }),
+    'Ladies and gentlemen! Pick a card! Any card! ...No. Not tonight. Every screen in the region is about to go wrong. So here\'s my last trick: I make you strong enough to stop it.',
+    'And for my final trick: I step aside. Go.', 'A magician never reveals his secrets. Here\'s one anyway: you can do this.', { tune: 'league', iv: 31, ev: 252 }),
   boss('elite3', 'Pat and Pat', 'League Four', 'elite3', [T('Bufoon', 55), T('Quillotine', 55), T('Hisstrionic', 56), T('Cactastrophe', 57)],
-    'We\'re Pat and Pat, Pest Control. One of us poisons it. One of us makes it sorry it touched anything. We don\'t remember which is which.',
-    'We\'ll send you an invoice.', 'Thirty years in business. Zero repeat customers. That\'s how you know it works.', { tune: 'league', iv: 31, ev: 252 }),
+    'We\'re Pat and Pat, Pest Control. Thirty years getting things out of walls that don\'t want to leave. Tonight that\'s the Engine. Show us you\'re the right tool for the job.',
+    'You\'ll do. We\'ll send Synergy the invoice.', 'Zero repeat customers in thirty years. Let\'s make it zero repeat Engines.', { tune: 'league', iv: 31, ev: 252 }),
   boss('elite4', 'The Landlord', 'League Four', 'elite4', [T('Vaultoise', 56), T('Capybarista', 56), T('Escargoliath', 57), T('Boulderdash', 58)],
-    'I own this room. I own the last three rooms. I am not going anywhere, I am not fixing anything, and your deposit is non-refundable.',
-    'You\'ll be hearing from my lawyer. He\'s also me.', 'Rent\'s going up. It\'s always going up. That\'s my whole thing.', { tune: 'league', iv: 31, ev: 252 }),
+    'I own this room. I own the last three rooms. And last spring I sold the naming rights to the whole League to Synergy Solutions, for a great deal of money. That broadcast tower is mine. What runs in it now is not. Beat me and I\'ll unlock the door.',
+    'You\'ll be hearing from my lawyer. He\'s also me. ...Go. Fix what I let in.', 'Rent\'s going up. It\'s always going up. That\'s my whole thing. But not like this. Never like this.', { tune: 'league', iv: 31, ev: 252 }),
   boss('champion', 'Mom', 'World Champion', 'champion', [T('Motherclucker', 57), T('Jaguarattle', 57), T('Bureaucrat', 58), T('Mantislam', 59)],
-    'Hi, honey. Surprised? I\'ve held this title for nineteen years. Where did you think I went on Thursdays? Now show me you didn\'t waste a year in the tall grass.',
-    'Oh, sweetheart. Look at you. ...You\'re still doing the dishes tonight.',
-    'I\'m so proud of you. Also, the scooter\'s battery is dead. We\'ll talk about it at home.', { tune: 'league', iv: 28, ev: 200, money: 20000 }),
+    'Hi, honey. Surprised? Nineteen years I\'ve held this title, and for the last two I\'ve kept that thing out of our valley with four Nixies and a very firm voice. I can\'t stop it. It doesn\'t answer to me. It answers to whoever built it. So show me you\'re ready.',
+    'Oh, sweetheart. Look at you. ...The broadcast room is through the back. Go and turn it off. And then you\'re doing the dishes.',
+    'I\'m so proud of you. Go. I\'m right behind you.', { tune: 'league', iv: 28, ev: 200, money: 20000 }),
 ];
 
 for (const b of BOSSES) made.set(b.id, b);

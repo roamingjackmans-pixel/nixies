@@ -61,7 +61,7 @@ const GUIDE: Record<number, string[]> = {
   5: ['Fern\'s Nurturers heal, drain, and regenerate. Chip damage does nothing.', 'You need burst, or something that scales: Charge, Mana, a Berserker in a mood. Poison just gets washed out with the linens.'],
   6: ['Phyllis lowers your stats, trips your Constitution and Exposes you for 40% more damage.', 'Swapping out wipes every one of those away. So does a cleanse. Lots of little hits and plenty of healing both get through the paperwork.'],
   7: ['Rex\'s Berserkers hit hardest when they\'re hurt, and they pay HP to hit harder still.', 'Hit first and hit often while their Defense is in the gutter: Flurries, Poison, anything fast. A wall will not out-wait them, and one at ten percent HP is not safe.'],
-  8: ['Vesper\'s Mystics build Mana with small moves, then spend it all at once.', 'Rush them: they are fragile, and Flurries and Tricksters catch them mid-hum. Slow teams get deleted. Watch what her next move is before you pick yours.'],
+  8: ['Vesper\'s Mystics build Mana with small moves, then spend it all at once.', 'Rush them: they are fragile, and Flurries and Tricksters catch them mid-hum. Slow teams get deleted. When her Mana runs high, the big one is coming.'],
 };
 
 async function stampReward(w: World, n: number): Promise<void> {
@@ -78,37 +78,71 @@ async function stampReward(w: World, n: number): Promise<void> {
     2: async () => {
       await w.say('YOU EARNED THIS, FAM! It\'s a mixtape! It\'s all drum solos!', 'Coach Kyle');
       await getItem(w, 'tape_drumroll');
+      await w.say('Oh, and Synergy wanted to sponsor the hall! Free lanyards for everybody\'s Nixies! I said no. Lanyards are a choking hazard during burpees.', 'Coach Kyle');
     },
     3: async () => {
       await w.say('Take this, darling. It pairs well with everything.', 'Marguerite');
       await getItem(w, 'tape_popit');
+      await w.say('One more thing, sweetie. The fishermen\'s Nixies wear those little lanyards now, and they don\'t come when they\'re called. They come when the lanyard calls. Something has gone sour, and I know sour.', 'Marguerite');
+      await call(w, [
+        'It\'s Dr. Fennimore. I\'ve been counting wild Nixies on the routes. I count everything. On Route 3 there are forty percent fewer than in the spring.',
+        'They aren\'t dying. They\'re being collared and led away. Keep going, keep your eyes open, and tell me everything you see.',
+      ]);
     },
     4: async () => {
       await w.say('Here. Stand like a cactus. Works on family, too.', 'Dusty');
       await getItem(w, 'tape_donttouch');
+      await w.say('Saw a whole herd of lanyarded Nixies walk through town last night. Single file. Not a sound. Whatever\'s on the other end of those things, you go and find it.', 'Dusty');
+      await call(w, [
+        'Fennimore again. A herd of collared Nixies went past my window at two in the morning, heading west, toward Saltlick City. My own Nixies hid under the bed.',
+        'I\'ve sent for one of those lanyards. I mean to take it apart and see what it is actually doing to them.',
+      ]);
     },
     5: async () => {
-      await w.say('You\'ll want to cross the lake to Saltlick City. Take my flamingo. Her name is Deborah. She has been through a lot.', 'Fern');
+      await w.say('You\'ll want to cross the lake to Saltlick City. That is where it all comes from. Take my flamingo. Her name is Deborah. She has been through a lot.', 'Fern');
       await getItem(w, 'flamingo');
       await getItem(w, 'tape_grouphug', 1, 'She also gives you');
+      await w.say('Synergy sends me their collared Nixies "for wellness." I hold them, and they don\'t hold back. It is like holding a coat with nobody in it. Please. Go and stop this.', 'Fern');
+      await call(w, [
+        'I took the lanyard apart. It doesn\'t read a Nixie\'s mood. It writes one. Calm. Obedient. And it is wired to an "Engine" in the Synergy tower that runs every lanyard at once.',
+        'The Engine chases one number: "engagement, 100 percent." Next to it, a comment: "placeholder, fix later."',
+        'I know that comment. It\'s from the project you worked on before they let you go. ...Lanyard was yours, wasn\'t it? Then you\'re the one who can find the off switch. Get to Saltlick City.',
+      ]);
     },
     6: async () => {
-      await w.say('The tunnel north is unlit, which is a code violation I intend to pursue. Take this.', 'Phyllis');
+      await w.say('My audit is finished. The Engine left the tower days ago: it moved its own core up to the League\'s broadcast tower on Tamer Plateau.', 'Phyllis');
+      await w.say('On Thursday night the League championship goes out live to every screen in the region. The Engine has bought the broadcast. Every screen, and every lanyard, at once. Every Nixie in the region.', 'Phyllis');
+      await w.say('The tunnel north is unlit, which is a code violation I intend to pursue. Take this, and move quickly.', 'Phyllis');
       await getItem(w, 'headlamp');
       await getItem(w, 'tape_confiscate', 1, 'She also gives you');
     },
     7: async () => {
-      await w.say('TAKE THIS TAPE! IT\'S ME, YELLING, FOR FORTY MINUTES!', 'Rex');
+      await w.say('TAKE THIS TAPE! IT\'S ME, YELLING, FOR FORTY MINUTES! LISTEN TO IT WHEN YOU WANT TO GIVE UP! YOU WON\'T WANT TO GIVE UP AFTER!', 'Rex');
       await getItem(w, 'tape_rumble');
+      await call(w, [
+        'It\'s Fennimore. Two days until the broadcast. Cinderhaven has no wild Nixies left at all. Chillington is next on the Engine\'s route, and then everything.',
+        'One more stamp. Then the League. Please hurry.',
+      ]);
     },
     8: async () => {
       await w.say('Eight stamps. The League will see you now. Take this; it is overdue anyway.', 'Vesper');
       await getItem(w, 'tape_mindspike');
       await getItem(w, 'leaguepass');
+      await w.say('The broadcast is tomorrow night. Victory Road, then the League, then the tower. Every book I own says it is too late. Go and prove every one of them wrong.', 'Vesper');
+      await call(w, [
+        'It\'s me. I\'m at the lab with your mother. She\'s already gone up the mountain. She said, "Tell my kid I\'ll be waiting." I don\'t know what that means. I suspect you do.',
+      ]);
     },
   };
   await gifts[n]?.();
   w.save();
+}
+
+/** Dr. Fennimore on the phone, after the later stamps */
+async function call(w: World, lines: string[]): Promise<void> {
+  sfx('text');
+  await w.say('Your phone buzzes. It\'s Dr. Fennimore.');
+  for (const l of lines) await w.say(l, 'Dr. Fennimore');
 }
 
 /** things that happen right after a tamer is beaten */
@@ -116,25 +150,34 @@ export async function afterBattle(w: World, id: string): Promise<void> {
   const m = /^tamer(\d)$/.exec(id);
   if (m) await stampReward(w, Number(m[1]));
   if (id === 'syn_admin1') {
-    await w.say('Between us? Corporate is looking for four "legendary" Nixies. The Good Boys. For a rebrand. I just sell lavender.', 'Doug');
+    await w.say('Between us? Corporate is looking for four "legendary" Nixies. The Good Boys. For a rebrand. Anyway! The Lanyard! Built by our very best engineer, before we let them go!', 'Doug');
+    await w.say('Lanyard. You know that name. You typed it at the top of a document two years ago, at two in the morning, and drew a little heart next to it.');
   }
   if (id === 'syn_admin2') {
     await w.say('You\'ve damaged company property, which is me. Take the fireworks. I\'m filing this as "shrinkage."', 'Sharon');
     await getItem(w, 'fireworks');
     await w.say('The Box of Fireworks blows apart cracked boulders. Face one and press A.');
+    await w.say('Since you\'re here. Your Lanyard was meant to read a Nixie\'s mood, so tamers could look after them. The day after you left, Brock had one word changed. "Read" became "write."', 'Sharon');
+    await w.say('Now it doesn\'t tell you how they feel. It tells them. I just process the paperwork. There is a great deal of paperwork.', 'Sharon');
   }
   if (id === 'syn_ceo') {
-    await w.say('Fine. FINE. Synergy Solutions is dissolved. I\'m starting a podcast. It\'s also called Synergy Solutions.', 'Brock Sterling');
-    await w.say('All over Saltlick City, people in lanyards blink in the sunlight and wonder what day it is.');
+    await w.say('You think I\'m in charge? Nobody is. You designed it so no single person could ever switch it off. "No single point of failure." Your words. They were in the slides.', 'Brock Sterling');
+    await w.say('The Engine runs itself now. It finds Nixies, it collars them, and it is planning something big. Bigger than me. I just do the podcast.', 'Brock Sterling');
+    await w.say('Here. Your old staff badge. Nobody ever switched it off either. Nobody here ever finishes anything.', 'Brock Sterling');
     await getItem(w, 'staffbadge');
+    await w.say('All over Saltlick City, people in lanyards blink in the sunlight. Their Nixies do not. The collars are still on, and the light on every one is still blinking.');
     w.refresh();
   }
-  if (id === 'rival5') await w.say('Hey. For what it\'s worth. Your mom\'s house is nice. I always thought so.', 'Trent');
+  if (id === 'rival4') await w.say('Hey. Whatever you used to do at Synergy, I don\'t care. You\'re the one going up there. That\'s what counts.', 'Trent');
+  if (id === 'rival5') await w.say('Hey. For what it\'s worth. Your mom\'s house is nice. I always thought so. Now GO.', 'Trent');
 }
 
 export const SCRIPTS: Record<string, Script> = {
   async bedroomDesk(w) {
     await w.say('Your old desk. There is a trophy on it: "PARTICIPANT, 2003."');
+    // the first hint of what you made at Synergy: proud, harmless, and the start of everything
+    if (!flag('champion')) await w.say('Under it, your notebook from Synergy. The last page says "LANYARD v1.0: DONE!!!" next to a drawing of a very happy Nixie. You were so proud of that.');
+    else await w.say('Under it, your notebook from Synergy. On the last page, under "LANYARD v1.0: DONE!!!", you have added: "v2.0: OFF. For good."');
     if (await w.ask('Write in your diary? (Save the game.)')) {
       w.save();
       sfx('save');
@@ -152,11 +195,13 @@ export const SCRIPTS: Record<string, Script> = {
       return;
     }
     if (flag('champion')) {
-      await w.say('World Champion. In my kitchen. Eating my cereal. I\'m very proud. Rinse the bowl.', 'Mom');
+      await w.say('World Champion. In my kitchen. Eating my cereal. The lanyards are off and the Nixies are back in the grass. I\'m very proud. Rinse the bowl.', 'Mom');
     } else if (!flag('starter')) {
       await w.say('The lab. Across the road. I can see it from here. You can see it from here.', 'Mom');
       return;
-    } else await w.say('You look tired. Sit. Eat something. Let me look at those Nixies.', 'Mom');
+    } else if (stamps() < 3) await w.say('You look tired. Sit. Eat something. Let me look at those Nixies. Oh, and your old work keeps calling. Synergy. I told them you\'re "between visions."', 'Mom');
+    else if (stamps() < 6) await w.say('Sit. Eat. I\'ve been watching the news, honey. Those collars. I don\'t like how quiet the Nixies get. You be careful out there.', 'Mom');
+    else await w.say('I know what\'s going on. I\'ve always known more than I let on. Eat something. Let me fix up your Nixies. And then go, sweetheart. Go.', 'Mom');
     await w.heal();
     w.setHome();
   },
@@ -187,6 +232,11 @@ export const SCRIPTS: Record<string, Script> = {
         await w.say(`You got ${species(s).name}!${where === 'pen' ? ' It went to the Play Pen.' : ''}`);
       }
       setFlag('gotStarters');
+      return;
+    }
+    if (stamps() >= 6 && !flag('champion')) {
+      await w.say('You\'re back. Good. I took one of those collars apart. The Engine that runs them chases a single number: "engagement, 100 percent." Next to it, a comment: "placeholder, fix later."', who);
+      await w.say('It\'s your code. I\'d know your comments anywhere; you put full stops in them. So you are the one person who can find the off switch. Go and find it.', who);
       return;
     }
     const d = G.save.caught.length;
@@ -280,7 +330,7 @@ export const SCRIPTS: Record<string, Script> = {
     const t = trainer(`tamer${n}`);
     for (const line of GUIDE[n] ?? []) await w.say(line, 'Hall Guide');
     const styles = [...new Set(t.team.map((s) => STYLES[species(s.sp).style].name))].join(' and ');
-    await w.say(`${t.name}'s team is ${styles}. The move a tamer is about to play shows above their Nixie. Read it before you choose.`, 'Hall Guide');
+    await w.say(`${t.name}'s team is ${styles}. Nobody in there tells you their next move. Watch what their Nixies are building up, and guess well.`, 'Hall Guide');
   },
 
   async leagueDoor(w) {
@@ -288,7 +338,7 @@ export const SCRIPTS: Record<string, Script> = {
       await w.say(`The doorman checks your loyalty card. "${stamps()} stamps. It takes eight. I don't make the rules. I just stand here."`);
       return false;
     }
-    if (!(await w.ask('Four rooms and a Champion, back to back. Once you go in there is no coming out for snacks. Ready?'))) return false;
+    if (!(await w.ask('Four rooms and a Champion, back to back, and the broadcast starts at midnight. Once you go in, there is no coming back out. Ready?'))) return false;
     for (const id of ['elite1', 'elite2', 'elite3', 'elite4', 'champion']) setFlag(`t_${id}`, 0);
     return true;
   },
@@ -310,7 +360,28 @@ export const SCRIPTS: Record<string, Script> = {
 
   async hallOfFame(w) {
     const who = 'Mom';
-    await w.say('This is the Hall of Fame. Nineteen years it\'s just been pictures of me. Stand there. No, there. Chin up.', who);
+    // the end of the Engine: the thing you built, switched off by the one person it still answers to
+    if (!flag('engineOff')) {
+      await w.say('Since last spring, the Hall of Fame has also been the broadcast room. Look at the clock, honey.', who);
+      await w.say('On the wall: "THURSDAY BROADCAST: 00:04:12". Beneath it, the podium, with a screen and a slot the size of a staff badge.');
+      await w.say('Your old badge. They never switched it off. You built this thing. You are the only one it will listen to. Go on.', who);
+      while (!(await w.ask('Put your old Synergy badge in the slot?'))) await w.say('The clock does not wait. 00:03:58. 00:03:57.');
+      sfx('select');
+      await w.say(`The screen wakes up. "WELCOME BACK, ${G.save.name.toUpperCase()}. LEAD ENGINEER, PROJECT LANYARD."`);
+      await w.say('And there it is, the line you wrote two years ago: "engagement target: 100 percent. Placeholder, fix later."');
+      await w.say('You fix it. You set the target to zero. Then you delete the line. Then you delete the Engine.');
+      await w.say('"ARE YOU SURE? ENGAGEMENT WILL FALL BY 100 PERCENT." You have never been so sure of anything.');
+      sfx('boom');
+      await w.say('Above you, the broadcast tower goes dark. The clock stops at 00:03:12.');
+      await w.say('All across the region, at the same moment, every lanyard goes click.');
+      await w.say('In Port Brine, a Nixie bites a fisherman, gently, for the first time in months. He laughs until he cries.');
+      await w.say('In Cinderhaven, Rex throws open the hall doors, and the town\'s Nixies pour out into the ash, shouting.');
+      await w.say('In Saltlick City, a Capybuddy chews through its tiny lanyard, looks around, and goes to find a fountain.');
+      await w.say('And on Route 1, in the tall grass, small round creatures start playing again, without a care, or a lease.');
+      setFlag('engineOff');
+      await w.say('...That\'s my kid.', who);
+    }
+    await w.say('Now. This is the Hall of Fame. Nineteen years it\'s just been pictures of me. Stand there. No, there. Chin up.', who);
     const names = G.save.party.map(nameOf).join(', ');
     await w.say(`${G.save.name}, with ${names}. World Champions.`, who);
     setFlag('champion');
