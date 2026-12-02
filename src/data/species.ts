@@ -1,0 +1,134 @@
+// All 153 Nixies, built from the family lines in lines*.ts. A line gives the final form's base stats; earlier
+// forms are scaled down from them. Final forms are deliberately uneven: a line's stat total says how good it is.
+import type { EvoRule, Species } from '../game/types';
+import { KITS } from './kits';
+import { MOVES } from './moves';
+import { STYLE_TUNE } from './styles';
+import { LINES_A } from './lines1';
+export type { EvoSpec, FormDef, LineDef } from './linedef';
+import { LINES_B } from './lines2';
+
+export const ITEM_NAMES_FOR_HINT: Record<string, string> = {
+  glowstick: 'Glow Stick', plantfood: 'Plant Food', scentedcandle: 'Scented Candle', oldsweater: 'Old Sweater', blueprints: 'Blueprints',
+};
+
+function hintFor(evo: EvoRule | undefined, last: boolean, single: boolean): string {
+  if (!evo) return single ? 'It seems perfectly happy as it is. It likely will not evolve.' : last ? 'It looks fully grown. It likely will not evolve again.' : '';
+  switch (evo.how) {
+    case 'level': return `It is still growing. Something should happen around level ${evo.lv}.`;
+    case 'item': return `It gets very excited around a ${ITEM_NAMES_FOR_HINT[evo.item ?? ''] ?? 'certain item'}.`;
+    case 'bond': return 'It wants to be loved. A lot. Treats and playtime at a Care Club help.';
+    case 'trade': return 'It gets restless around other tamers. Maybe it wants to see the world with someone new.';
+    case 'tradeItem': return 'It gets restless around other tamers, and it keeps eyeing a certain item.';
+    case 'night': return `A night owl. Something should happen around level ${evo.lv}, after dark or underground.`;
+    case 'move': return 'It keeps practicing one move over and over.';
+  }
+}
+
+const SCALE: Record<number, number[]> = { 1: [1], 2: [0.68, 1], 3: [0.55, 0.77, 1] };
+
+function build(): Species[] {
+  const out: Species[] = [];
+  const lines = [...LINES_A, ...LINES_B];
+  lines.forEach((line, li) => {
+    const n = line.forms.length as 1 | 2 | 3;
+    const kit = KITS[line.kit];
+    if (!kit) throw new Error(`no kit ${line.kit}`);
+    const learn = [...kit.learn, ...(line.sig ?? [])].sort((a, b) => a[0] - b[0]);
+    const firstId = out.length + 1;
+    line.forms.forEach((form, i) => {
+      const k = SCALE[n]![i]!;
+      const tune = STYLE_TUNE[line.style];
+      const base = line.stats.map((v, si) => Math.round(v * tune[si]! * (si === 5 ? 0.35 + 0.65 * k : k))) as Species['base'];
+      const id = firstId + i;
+      let evo: EvoRule | undefined;
+      if (form.evo !== undefined) evo = typeof form.evo === 'number' ? { to: id + 1, how: 'level', lv: form.evo } : { to: id + 1, ...form.evo };
+      // effort points: the best stat, more for later forms
+      let best = 0;
+      for (let s = 1; s < 6; s++) if (base[s]! > base[best]!) best = s;
+      const pts = n === 1 ? 2 : i + 1;
+      const rate = line.legendary ? 3 : i === 0 ? line.rate : Math.max(25, Math.round(line.rate * (i === 1 ? 0.5 : 0.25)));
+      out.push({
+        id,
+        name: form.name,
+        style: line.style,
+        kind: form.kind,
+        base,
+        con: line.con[i] ?? line.con[line.con.length - 1]!,
+        line: li,
+        stage: (i + 1) as 1 | 2 | 3,
+        stages: n,
+        evo,
+        hint: hintFor(evo, i === n - 1, n === 1),
+        dex: form.dex,
+        start: kit.start,
+        learn,
+        rate,
+        yield: [[best, pts]],
+        legendary: line.legendary,
+        // the last form of a line is drawn grown-up unless its recipe says otherwise
+        art: form.art.age ? form.art : { ...form.art, age: i === n - 1 ? 3 : i === 0 ? 1 : 2 },
+      });
+    });
+  });
+  return out;
+}
+
+export const SPECIES: Species[] = build();
+export const SPECIES_COUNT = SPECIES.length;
+
+export function species(id: number): Species {
+  const s = SPECIES[id - 1];
+  if (!s) throw new Error(`no species ${id}`);
+  return s;
+}
+
+const byName = new Map(SPECIES.map((s) => [s.name.toLowerCase(), s]));
+export function speciesByName(name: string): Species {
+  const s = byName.get(name.toLowerCase());
+  if (!s) throw new Error(`no species named ${name}`);
+  return s;
+}
+export function sid(name: string): number {
+  return speciesByName(name).id;
+}
+
+/** base stat total */
+export function bst(s: Species): number {
+  return s.base.reduce((a, b) => a + b, 0);
+}
+
+/** the five moves a wild or trainer's Nixie of this species knows at a level */
+export function movesAt(s: Species, lv: number): string[] {
+  const known = [...s.start];
+  for (const [l, m] of s.learn) {
+    if (l > lv) break;
+    if (known.includes(m)) continue;
+    known.push(m);
+  }
+  // keep the five newest, but never fewer than two attacks
+  let five = known.slice(-5);
+  const attacks = (list: string[]): number => list.filter((m) => MOVES[m]!.cat !== 'util').length;
+  if (attacks(five) < 2) {
+    const older = known.slice(0, -5).reverse().filter((m) => MOVES[m]!.cat !== 'util');
+    const utils = five.filter((m) => MOVES[m]!.cat === 'util');
+    while (attacks(five) < 2 && older.length && utils.length) {
+      const drop = utils.shift()!;
+      five = five.filter((m) => m !== drop);
+      five.push(older.shift()!);
+    }
+  }
+  return five;
+}
+
+/** every move the species can have learned by a level (for the move reminder) */
+export function learnedBy(s: Species, lv: number): string[] {
+  const known = [...s.start];
+  for (const [l, m] of s.learn) if (l <= lv && !known.includes(m)) known.push(m);
+  return known;
+}
+
+/** the first form of a species' line */
+export function baseForm(s: Species): Species {
+  return SPECIES[s.id - s.stage]!;
+}
