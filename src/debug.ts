@@ -26,6 +26,29 @@ async function tap(b: 'a' | 'b' | 'up' | 'down' | 'left' | 'right' | 'menu', hol
   await sleep(fast() ? 14 : 40);
 }
 
+/**
+ * Before any game is running (the title screen, New game): window.__nxTitle tells the end-to-end tests what is on
+ * top, and picks a choice in a menu, so they can step through New game without guessing at timings.
+ */
+export function installTitleDebug(): void {
+  (window as unknown as { __nxTitle: unknown }).__nxTitle = {
+    top(): { kind: string; labels?: string[]; text?: string } {
+      const t = layers[layers.length - 1] as unknown as { items?: { label: string }[]; lines?: string[] } | undefined;
+      if (t?.items) return { kind: 'menu', labels: t.items.map((i) => i.label) };
+      if (t?.lines) return { kind: 'text', text: t.lines.join(' ') };
+      return { kind: 'other' };
+    },
+    pick(label: string): boolean {
+      const t = layers[layers.length - 1] as unknown as { items?: { label: string }[]; i: number; pick(): void } | undefined;
+      const k = t?.items?.findIndex((i) => i.label.startsWith(label)) ?? -1;
+      if (k < 0) return false;
+      t!.i = k;
+      t!.pick();
+      return true;
+    },
+  };
+}
+
 export function installDebug(ow: Overworld): void {
   let autoTimer = 0;
   const idle = (): boolean => layers[layers.length - 1] === ow && !ow.busy && !ow.pl.mv;
@@ -89,8 +112,10 @@ export function installDebug(ow: Overworld): void {
     heal: () => healParty(),
     warp: (map: string) => ow.run(() => ow.go(map)),
     wild: (who: string | number, lv = 5) => ow.run(async () => {
-      await fightWild(mint(typeof who === 'number' ? who : sid(who), lv), ow.map);
+      const r = await fightWild(mint(typeof who === 'number' ? who : sid(who), lv), ow.map);
       await fadeIn(200);
+      // as in the game: losing carries you back to a Care Club (or, in a Nuzlocke, ends the run)
+      if (r === 'lose') await ow.blackout();
     }),
     trainer: (id: string) => ow.run(async () => {
       await fightTrainer(id, ow.map);

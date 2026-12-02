@@ -11,6 +11,7 @@ import { ask, choose, fadeIn, fadeOut, para, say } from '../engine/ui';
 import type { BattleState } from '../game/battle';
 import { addBond, addEffort, allStats, evolve, evolvesInto, gainXp, nameOf, teach, xpGain, type EvoContext } from '../game/calc';
 import { count } from '../game/records';
+import { capSetter, levelCap } from '../world/rules';
 import { G, registerCaught, stat } from '../game/state';
 import { STAT_SHORT, STATS, type Nixie } from '../game/types';
 
@@ -153,9 +154,16 @@ export async function awardBattle(state: BattleState, me: number, trainer: boole
   const mine = state.sides[me]!;
   const foes = state.sides[1 - me]!.team.filter((b) => b.hp <= 0 || state.result === 'caught');
   if (!foes.length) return;
+  // the Level cap rule: nobody grows past the next Master Tamer's strongest Nixie (src/world/rules.ts)
+  const cap = levelCap();
+  const capped: string[] = [];
   for (const b of mine.team) {
     const n = G.save.party.find((p) => p.uid === b.uid);
     if (!n || b.hp <= 0) continue;
+    if (cap !== null && n.lv >= cap) {
+      capped.push(nameOf(n));
+      continue;
+    }
     let total = 0;
     for (const f of foes) {
       const fs = species(f.sp);
@@ -164,7 +172,7 @@ export async function awardBattle(state: BattleState, me: number, trainer: boole
       else addEffort(n, fs.yield.map(([s, p]) => [s, Math.max(1, Math.floor(p / 2))] as [number, number]));
     }
     addBond(n, b.seen ? 3 : 1);
-    const ups = gainXp(n, total);
+    const ups = gainXp(n, total, cap ?? undefined);
     count('levelUps', ups.length);
     await say(`${nameOf(n)} gained ${total} experience${ups.length ? '!' : '.'}`, { auto: ups.length ? 500 : 420 });
     for (const u of ups) {
@@ -178,6 +186,10 @@ export async function awardBattle(state: BattleState, me: number, trainer: boole
       if (last) pop(gbox);
       for (const m of u.moves) await learnMove(n, m);
     }
+  }
+  if (capped.length) {
+    const who = capped.length === 1 ? `${capped[0]} is` : `${capped.slice(0, -1).join(', ')} and ${capped[capped.length - 1]} are`;
+    await say(`${who} at the level cap (${cap}): no more growing until you beat ${capSetter()}.`, { auto: 900 });
   }
 }
 

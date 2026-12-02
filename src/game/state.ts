@@ -5,9 +5,37 @@ import { heal, makeNixie, maxHp, type MakeOpts } from './calc';
 import { Rng, hash } from './rng';
 import type { Nixie } from './types';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const PARTY_MAX = 4;
 export const PEN_MAX = 240;
+
+/**
+ * Challenge rules, chosen at New game and never changed afterwards. cap: Nixies stop gaining experience at the top
+ * level of the next Master Tamer's team (src/game/rules.ts). hard: Hardcore, stronger tamers who play better
+ * (src/world/trainers.ts). nuz: Nuzlocke, one Nixie per area and death on fainting (src/game/rules.ts).
+ */
+export interface Rules {
+  cap: boolean;
+  hard: boolean;
+  nuz: boolean;
+}
+export const NO_RULES: Rules = { cap: false, hard: false, nuz: false };
+
+/** Nuzlocke: what became of the first Nixie met in an area */
+export type AreaOutcome = 'befriended' | 'fainted' | 'got away';
+
+/** Nuzlocke: a Nixie laid to rest at a Play Pen */
+export interface Fallen {
+  name: string;
+  sp: number;
+  lv: number;
+  /** where it was befriended */
+  met: string;
+  /** how it died */
+  died: string;
+  /** the Nixie it was (Nixie.uid), so the Nuzlocke log can tell whose area it was */
+  uid?: string;
+}
 
 export interface Options {
   /** 0 slow, 1 normal, 2 fast, 3 instant */
@@ -47,9 +75,17 @@ export interface Save {
   opts: Options;
   updated: number;
   started: number;
+  /** challenge rules (version 2) */
+  rules: Rules;
+  /** Nuzlocke: the first Nixie met in each area (src/game/rules.ts areaOf) and what became of it */
+  areas: Record<string, { sp: number; how: AreaOutcome; uid?: string }>;
+  /** Nuzlocke: the Nixies laid to rest */
+  fallen: Fallen[];
+  /** Nuzlocke: the whole party fell, the run is over, and the save is a memorial */
+  over?: number;
 }
 
-export function newSave(name: string, look = 0): Save {
+export function newSave(name: string, look = 0, rules: Rules = NO_RULES): Save {
   const seed = (Date.now() ^ hash(name + Math.random())) | 0;
   return {
     v: SAVE_VERSION, name, id: String(10000 + (Math.abs(seed) % 89999)), look,
@@ -58,6 +94,7 @@ export function newSave(name: string, look = 0): Save {
     seen: [], caught: [], playMs: 0, steps: 0, seed, stats: {},
     opts: { text: 1, battle: 1, sound: 0.7, music: 0.5, pad: false },
     updated: Date.now(), started: Date.now(),
+    rules: { ...rules }, areas: {}, fallen: [],
   };
 }
 
@@ -76,6 +113,10 @@ export function migrate(raw: unknown): Save | null {
   s.stats ??= {};
   s.home ??= fresh.home;
   s.look ??= 0;
+  // version 2: challenge rules (off for every save from before them) and the Nuzlocke log
+  s.rules = { ...NO_RULES, ...(s.rules ?? {}) };
+  s.areas ??= {};
+  s.fallen ??= [];
   s.v = SAVE_VERSION;
   for (const n of [...s.party, ...s.pen]) {
     n.ev ??= [0, 0, 0, 0, 0, 0];

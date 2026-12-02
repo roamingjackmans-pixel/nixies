@@ -9,6 +9,7 @@ import { soloSession } from '../game/session';
 import { count } from '../game/records';
 import { G, PARTY_MAX, addNixie, see, setFlag, stat } from '../game/state';
 import type { Nixie } from '../game/types';
+import { chanceText, markDead, recordArea, wildChance } from '../world/rules';
 import { slotMoves, trainer, type TrainerDef } from '../world/trainers';
 import type { MapDef } from '../world/types';
 import { battleScene } from './battle';
@@ -36,12 +37,19 @@ function isDark(map: MapDef): boolean {
 export async function fightWild(wild: Nixie, map: MapDef, opts: { legend?: boolean; water?: boolean } = {}): Promise<Result> {
   see(wild.sp);
   const sp = species(wild.sp);
+  // Nuzlocke: only an area's first Nixie can be befriended; a kind you already have does not count
+  const chance = wildChance(map.id, wild.sp, opts.legend);
   const session = soloSession('wild', G.rng.int(1e9), { name: G.save.name, team: myTeam() }, { name: 'Wild', team: [toBattler(wild)], handSize: opts.legend ? 4 : 2, ai: opts.legend ? 'ace' : 'wild' });
   const end = await battleScene({
-    session, kind: 'wild', backdrop: opts.water ? 'lake' : map.backdrop, tune: opts.legend ? 'league' : 'battle', foeTitle: '', canCatch: true, canRun: !opts.legend, canItems: true, dark: isDark(map),
+    session, kind: 'wild', backdrop: opts.water ? 'lake' : map.backdrop, tune: opts.legend ? 'league' : 'battle', foeTitle: '', canCatch: chance === 'free' || chance === 'first', canRun: !opts.legend, canItems: true, dark: isDark(map),
+    intro: chance === 'free' ? undefined : chanceText(chance, map.id, wild.sp),
   });
   writeBack(session.state.sides[0].team);
   stat('battles');
+  if (chance === 'first') recordArea(map.id, wild.sp, end.result === 'caught' ? 'befriended' : end.result === 'win' ? 'fainted' : 'got away', end.result === 'caught' ? wild.uid : undefined);
+  const died = markDead(`fell to a wild ${sp.name} in ${map.name}`);
+  // a whole party gone is the end of the run, which says it all (overworld runOver)
+  if (end.result !== 'lose') await mourn(died);
   if (end.result === 'lose') count('wipeouts');
   if (end.result === 'caught') {
     const b = session.state.sides[1].team[0]!;
@@ -89,6 +97,8 @@ export async function fightTrainer(id: string, map: MapDef): Promise<boolean> {
   });
   writeBack(session.state.sides[0].team);
   stat('battles');
+  const died = markDead(`fell to ${title} in ${map.name}`);
+  if (end.result !== 'lose') await mourn(died);
   if (end.result === 'lose') count('wipeouts');
   if (end.result !== 'win') {
     G.onChange();
@@ -114,4 +124,9 @@ export function rollWild(map: MapDef, water: boolean): Nixie | null {
   const slot = G.rng.weighted(table, (s) => s.w);
   const lv = G.rng.range(slot.lo, slot.hi);
   return makeNixie(slot.sp, lv, G.rng, { map: map.name });
+}
+
+/** Nuzlocke: the Nixies that just died, said plainly after the battle */
+async function mourn(died: Nixie[]): Promise<void> {
+  for (const n of died) await say(`${nameOf(n)} did not get back up. It is gone. Its moves stay in your deck until another Nixie takes its place at a Play Pen.`);
 }

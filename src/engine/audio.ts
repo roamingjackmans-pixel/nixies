@@ -183,6 +183,12 @@ const TUNES: Record<string, Tune> = {
     bass: 'D3:2 D3:2 A3:2 D3:2 D3:2 D3:2 A3:2 D3:2 | G2:2 G2:2 D3:2 G2:2 C3:2 C3:2 G3:2 C3:2 | D3:2 D3:2 A3:2 D3:2 A2:2 A2:2 E3:2 A2:2 | D3:2 D3:2 A3:2 D3:2 D3:2 D3:2 A3:2 D3:2 | D3:2 D3:2 A3:2 D3:2 D3:2 D3:2 A3:2 D3:2 | G2:2 G2:2 D3:2 G2:2 G2:2 G2:2 D3:2 G2:2 | A2:2 A2:2 E3:2 A2:2 A2:2 A2:2 E3:2 A2:2 | D3:4 A3:4 D3:8',
     drum: 'x:2 x:2 x:1 x:1 x:2',
   },
+  // Nuzlocke: a small funeral at the Play Pen (src/scenes/funeral.ts). Slow, A minor, resolving gently.
+  funeral: {
+    bpm: 58,
+    lead: 'A4:6 C5:2 E5:4 D5:4 | C5:6 B4:2 A4:8 | F4:6 A4:2 C5:4 B4:4 | A4:4 G#4:4 A4:8 | E5:6 D5:2 C5:4 E5:4 | D5:6 C5:2 B4:8 | C5:4 B4:4 A4:4 E4:4 | A4:16',
+    bass: 'A2:16 | F2:16 | D2:16 | E2:16 | A2:16 | G2:16 | F2:8 E2:8 | A2:16',
+  },
   care: {
     bpm: 104,
     lead: 'C6:4 G5:4 E5:4 G5:4 | A5:4 F5:4 C5:4 F5:4 | B5:4 G5:4 D5:4 G5:4 | C6:8 -:8',

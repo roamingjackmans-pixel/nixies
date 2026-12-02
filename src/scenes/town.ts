@@ -7,12 +7,14 @@ import { STYLES } from '../data/styles';
 import { music, sfx } from '../engine/audio';
 import { pop, push, wait, type Layer } from '../engine/core';
 import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
-import { ask, choose, closeSay, hint, para, pickNumber, pickScreen, say } from '../engine/ui';
+import { ask, choose, closeSay, fadeIn, hint, para, pickNumber, pickScreen, say } from '../engine/ui';
 import { addBond, evolvesInto, ivRating, maxHp, nameOf } from '../game/calc';
 import { count } from '../game/records';
 import { G, PARTY_MAX, PEN_MAX, give, have, healParty, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie } from '../game/types';
 import { shopStock, tapeStock } from '../world/maps';
+import { layToRest } from '../world/rules';
+import { funeral } from './funeral';
 import { pickParty, summary } from './menus';
 import { checkEvolutions, evolutionScene, learnMove } from './progress';
 
@@ -69,8 +71,9 @@ function penRow(c: Ctx, n: Nixie | undefined, x: number, y: number, w: number, s
   }
   const sp = species(n.sp);
   rect(c, x + 2, y + 2, 3, 11, STYLES[sp.style].color[0]);
-  ink(c, nameOf(n), x + 8, y + 3);
-  tiny(c, `LV${n.lv}`, x + w - 4, y + 5, '#606878', 'right');
+  ink(c, nameOf(n), x + 8, y + 3, n.dead ? { color: '#9098a8' } : {});
+  // Nuzlocke: the dead are marked until another Nixie takes their place
+  tiny(c, n.dead ? 'DEAD' : `LV${n.lv}`, x + w - 4, y + 5, n.dead ? '#c03030' : '#606878', 'right');
 }
 
 /**
@@ -193,10 +196,23 @@ export async function playPen(): Promise<void> {
       sfx('nope');
       continue;
     }
-    if (a) {
-      // never leave the party with nobody able to battle
-      const wouldLive = s.party.some((n, k) => (k === pi ? b.hp > 0 || true : n.hp > 0));
-      void wouldLive;
+    if (a?.dead) {
+      // Nuzlocke: a dead Nixie does not go to the pen. It is laid to rest, and the other takes its place.
+      if (!(await ask(`Lay ${nameOf(a)} to rest, and bring ${nameOf(b)} into your party?`, {}, false))) {
+        held = null;
+        continue;
+      }
+      s.party[pi] = b;
+      s.pen.splice(qi, 1);
+      const f = layToRest(a);
+      held = null;
+      G.onChange();
+      await funeral(f, s.look);
+      music('care');
+      // fade back in over the Play Pen, which the next turn of this loop puts up straight away
+      void fadeIn(400);
+      continue;
+    } else if (a) {
       a.hp = maxHp(a);
       s.party[pi] = b;
       s.pen[qi] = a;

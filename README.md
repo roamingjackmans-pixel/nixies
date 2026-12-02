@@ -45,6 +45,19 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
 - **Info** in the pause menu has five tabs: **Playstyles**, a **Glossary** of every word the game uses (HP,
   Constitution, Momentum, Poison and the rest, with the real numbers), your **Tamer Card**, **Options**, and **Stats**:
   fun numbers for the whole save slot (biggest hit, longest combo, times fainted, favourite move and more).
+- **Challenges** at New game, each on or off for good once the game starts (the slot shows them, and so does the
+  Tamer Card):
+  - **Level cap**: Nixies stop gaining experience at the level of the next Master Tamer's strongest Nixie; after eight
+    stamps the cap is the Champion's best, and once you are Champion there is none.
+  - **Hardcore**: every tamer fields a tougher, better-trained team (Master Tamers and the League about 6% higher,
+    the League Four more) and plays the best moves it can find. Each Master Tamer still has a few playstyles that beat
+    it; a team that just mixes everything does not get far (docs/balance/counters-hardcore.md).
+  - **Nuzlocke**: only the first wild Nixie you meet in each area can be befriended (a cave counts once however many
+    floors it has; one you already have does not count, so keep looking; legendaries are exempt). A Nixie that
+    faints is dead: nothing heals it, its moves stay in your deck, and it leaves your party only when a Nixie from
+    the Play Pen takes its place, with a small funeral by the pen. Lose the whole party and the run is over at once:
+    the slot becomes a memorial to the fallen that the title can show but not play. Info gets a sixth tab, the
+    **Nuzlocke** log: every area, the first Nixie met there, and what happened to it.
 - **Install it** on a phone, tablet or computer: **Install app** on the title menu (or in Options) when the browser
   offers it (Chrome, Edge, Android). On iPhone and iPad it explains Share > Add to Home Screen; that copy keeps its own
   save, so sign in first. Installed, it opens with no browser bars, starts with no connection after the first visit,

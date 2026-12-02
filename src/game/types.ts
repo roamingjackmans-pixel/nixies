@@ -184,6 +184,9 @@ export interface Nixie {
   treat?: string;
   /** moves it has forgotten or could know (for the relearner) */
   seenMoves?: string[];
+  /** Nuzlocke: it fainted, so it is dead (how, for its gravestone). Nothing heals it; it stays in the party (and its
+   * moves in the deck) until another takes its place at a Play Pen, and then it is laid to rest */
+  dead?: string;
 }
 
 export interface ItemDef {

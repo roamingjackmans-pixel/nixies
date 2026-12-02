@@ -10,6 +10,7 @@ import type { BattlerInit } from '../../src/game/battle';
 import { makeNixie, toBattler } from '../../src/game/calc';
 import { Rng } from '../../src/game/rng';
 import type { StyleId } from '../../src/game/types';
+import { G } from '../../src/game/state';
 import { availableAt, formAt, slotMoves, trainer } from '../../src/world/trainers';
 
 const GAMES = Number(process.env.GAMES ?? 20);
@@ -35,6 +36,8 @@ function looseTeam(lv: number, rng: Rng): BattlerInit[] {
 }
 
 test('counters', () => {
+  // HARD=1: the same fights with the Hardcore rule on (src/world/trainers.ts harden), into their own report
+  if (process.env.HARD) G.save.rules = { ...G.save.rules, hard: true };
   const rng = new Rng(99);
   const lines = ['# Each style against each Master Tamer', '', `Win rate of four Nixies of one style, at the level you arrive, ${GAMES} battles each.`, '', `| Boss | ${STYLE_IDS.map((s) => STYLES[s].name.slice(0, 5)).join(' | ')} | Two pairs | Four different |`, `| :- | ${STYLE_IDS.map(() => '-:').join(' | ')} | -: | -: |`];
   for (const [id, lv] of BOSSES) {
@@ -59,5 +62,5 @@ test('counters', () => {
     }
     lines.push(`| ${boss.name} (${id}, L${lv}) | ${row.join(' | ')} |`);
   }
-  writeFileSync('docs/balance/counters.md', `${lines.join('\n')}\n`);
+  writeFileSync(process.env.HARD ? 'docs/balance/counters-hardcore.md' : 'docs/balance/counters.md', `${lines.join('\n')}\n`);
 });

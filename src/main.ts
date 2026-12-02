@@ -22,6 +22,7 @@ async function boot(): Promise<void> {
   initScreen(holder);
   initInput();
   initPad(false);
+  if (import.meta.env.DEV) void import('./debug').then((d) => d.installTitleDebug());
   document.getElementById('boot')?.remove();
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, unlockAudio, { passive: true });
   document.addEventListener('visibilitychange', () => {

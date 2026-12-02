@@ -4,6 +4,7 @@
 import { SPECIES, movesAt, sid, species } from '../data/species';
 import type { AiLevel } from '../game/battle';
 import { Rng, hash } from '../game/rng';
+import { G } from '../game/state';
 import type { Species, StyleId } from '../game/types';
 
 export interface TeamSlot {
@@ -485,7 +486,8 @@ export function registerTrainers(ids: string[], zone: number, levels?: [number, 
   return ids;
 }
 
-export function trainer(id: string): TrainerDef {
+/** a tamer as written, before any challenge rule */
+export function baseTrainer(id: string): TrainerDef {
   let t = made.get(id);
   if (t) return t;
   const info = routeInfo.get(id);
@@ -494,8 +496,53 @@ export function trainer(id: string): TrainerDef {
   return t;
 }
 
+/**
+ * Hardcore (src/world/rules.ts): the same tamers, stronger and sharper. Bosses (Master Tamers, Trent, Synergy and
+ * the League) get HARD.boss more levels (HARD_BOSS for one boss), perfect genes, full effort and the best AI; route
+ * tamers get HARD.route more levels, better genes and effort, and play one notch better. Tuned with the counters
+ * simulation (HARD=1 npx vitest run --config vitest.sim.config.ts counters -> docs/balance/counters-hardcore.md) so
+ * a team built for the fight wins and a thrown-together one does not.
+ */
+export const HARD = {
+  /** bosses: this share of their strongest Nixie's level, as extra levels for the whole team */
+  bossLv: 0.06,
+  /** bosses: genes at least this good, and this much more effort */
+  bossIv: 24,
+  bossEv: 60,
+  /** route tamers: extra levels, better genes, more effort */
+  route: 2,
+  routeIv: 8,
+  routeEv: 40,
+};
+/** a few levels more or fewer for one boss, after the simulation (docs/balance/counters-hardcore.md) */
+export const HARD_BOSS: Record<string, number> = { elite1: 6, elite2: 4, elite3: 4, elite4: 4 };
+
+function harden(t: TrainerDef): TrainerDef {
+  const top = Math.max(...t.team.map((s) => s.lv));
+  const up = t.boss ? Math.round(top * HARD.bossLv) + (HARD_BOSS[t.id] ?? 0) : HARD.route;
+  return {
+    ...t,
+    team: t.team.map((s) => ({ ...s, lv: Math.min(100, s.lv + up) })),
+    iv: Math.min(31, t.boss ? Math.max(t.iv, HARD.bossIv) : t.iv + HARD.routeIv),
+    ev: Math.min(252, t.ev + (t.boss ? HARD.bossEv : HARD.routeEv)),
+    ai: t.boss ? 'ace' : t.ai === 'basic' ? 'smart' : 'ace',
+  };
+}
+const hardMade = new Map<string, TrainerDef>();
+
+/** a tamer as the player meets them: with Hardcore on, made harder */
+export function trainer(id: string): TrainerDef {
+  const t = baseTrainer(id);
+  if (!G.save.rules?.hard) return t;
+  let h = hardMade.get(id);
+  if (!h) hardMade.set(id, (h = harden(t)));
+  return h;
+}
+
 /** Trent picks the starter that beats yours, and it grows with him */
 export function setRivalStarter(playerStarter: number): void {
+  // Hardcore copies are made from these, so they are made again
+  hardMade.clear();
   // Flurry (1) loses to Bulwark (4); Bulwark loses to Mystic (7); Mystic loses to Flurry (1)
   const counter = playerStarter === 1 ? 4 : playerStarter === 4 ? 7 : 1;
   const stages: Record<string, number> = { rival1: 0, rival2: 0, rival3: 1, rival4: 1, rival5: 2 };

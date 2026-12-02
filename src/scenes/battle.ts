@@ -497,7 +497,8 @@ class BattleView implements Layer {
         return;
       }
       const side = this.side(this.me);
-      const ok = (b: Battler, k: number): boolean => (it.revive ? b.hp <= 0 : alive(b) && ((!!it.heal && b.hp < b.maxHp) || (!!it.cure && k === side.active && (b.c.poison ?? 0) > 0)));
+      // Nuzlocke: a Nixie that faints is dead, so nothing wakes it (src/world/rules.ts)
+      const ok = (b: Battler, k: number): boolean => (it.revive ? b.hp <= 0 && !G.save.rules?.nuz : alive(b) && ((!!it.heal && b.hp < b.maxHp) || (!!it.cure && k === side.active && (b.c.poison ?? 0) > 0)));
       if (!side.team.some(ok)) {
         await this.say('It would have no effect.', 900);
         return;
@@ -1033,6 +1034,8 @@ export async function battleScene(setup: BattleSetup): Promise<BattleEnd> {
         await flash('#fff8b0', 200);
         await v.say('It glitters! You have never seen one this colour!', 900);
       } else await wait(650);
+      // Nuzlocke: whether this one counts (src/world/rules.ts chanceText)
+      if (setup.intro) await v.say(setup.intro, 1400);
     } else {
       v.trainerX = W;
       v.message = setup.intro ?? `${setup.foeTitle} wants to battle!`;

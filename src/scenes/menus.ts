@@ -17,6 +17,7 @@ import { G, PARTY_MAX, dexCounts, have, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie } from '../game/types';
 import { INSTALL_TEXT, installOffer, promptInstall } from '../net/install';
 import { UPDATE_TEXT, switchNow, updateWaiting } from '../net/update';
+import { areaName, levelCap, nuzlocke, wildAreas } from '../world/rules';
 import { checkEvolutions, evolutionScene, learnMove, resonanceText } from './progress';
 
 const BG = '#3a6ea5';
@@ -235,12 +236,16 @@ export async function useItem(id: string): Promise<boolean> {
     await say('It might be worth something at a shop.');
     return false;
   }
+  const cap = levelCap();
   const ok = (n: Nixie): boolean => {
+    // Nuzlocke: nothing helps the dead
+    if (n.dead) return false;
     if (it.revive) return n.hp <= 0;
     if (it.heal) return n.hp > 0 && n.hp < maxHp(n);
     if (it.move) return tapeFits(it.move, species(n.sp).style) && !n.moves.includes(it.move);
     if (it.ev !== undefined) return (n.ev[it.ev] ?? 0) < EV_MAX && n.ev.reduce((a, b) => a + b, 0) < 510;
-    if (it.levelUp) return n.lv < 100;
+    // the Level cap rule holds for cake too
+    if (it.levelUp) return n.lv < Math.min(100, cap ?? 100);
     if (it.evoItem) return evolvesInto(n, { item: id }) !== null;
     if (it.bond) return n.bond < 255;
     if (it.cure) return false;
@@ -462,9 +467,12 @@ export async function dexScreen(): Promise<void> {
 // ------------------------------------------------------------------ Info: playstyles, glossary, tamer card, options
 
 export const TABS = ['PLAYSTYLES', 'GLOSSARY', 'TAMER CARD', 'OPTIONS', 'STATS'];
-const TAB_W = W / TABS.length;
+/** a Nuzlocke save has a sixth tab (what became of each area's Nixie), so the names are shorter */
+export const NUZ_TABS = ['STYLES', 'GLOSSARY', 'CARD', 'OPTIONS', 'STATS', 'NUZLOCKE'];
+const tabNames = (): string[] => (nuzlocke() ? NUZ_TABS : TABS);
+const tabW = (): number => W / tabNames().length;
 /** the tab bar, for taps */
-const TAB_TAPS = TABS.map((_, k): [number, number, number, number] => [k * TAB_W, 0, TAB_W, 14]);
+const tabTaps = (): [number, number, number, number][] => tabNames().map((_, k) => [k * tabW(), 0, tabW(), 14]);
 /** what the menu button returns on a tab: the next tab */
 const NEXT_TAB = -99;
 
@@ -473,11 +481,12 @@ function tabPage(c: Ctx, cur: number): void {
   rect(c, 0, 0, W, H, BG);
   for (let y = 0; y < H; y += 8) rect(c, 0, y, W, 1, BG2);
   rect(c, 0, 0, W, 14, '#283848');
-  TABS.forEach((label, k) => {
-    const x = k * TAB_W;
-    if (k === cur) rect(c, x + 1, 2, TAB_W - 2, 12, BG);
+  const w = tabW();
+  tabNames().forEach((label, k) => {
+    const x = k * w;
+    if (k === cur) rect(c, x + 1, 2, w - 2, 12, BG);
     else if (k > 0 && k !== cur + 1) rect(c, x, 4, 1, 7, '#465868');
-    tiny(c, label, x + TAB_W / 2, 6, k === cur ? '#ffffff' : '#8898b0', 'center');
+    tiny(c, label, x + w / 2, 6, k === cur ? '#ffffff' : '#8898b0', 'center');
   });
 }
 
@@ -487,9 +496,10 @@ type TabGo = number | 'back';
 function tabMove(r: number, cur: number, sides = true): TabGo | null {
   if (r === -1) return 'back';
   if (r <= TAPPED) return TAPPED - r;
-  if (r === NEXT_TAB) return (cur + 1) % TABS.length;
-  if (sides && r === -10) return (cur + TABS.length - 1) % TABS.length;
-  if (sides && r === -11) return (cur + 1) % TABS.length;
+  const n = tabNames().length;
+  if (r === NEXT_TAB) return (cur + 1) % n;
+  if (sides && r === -10) return (cur + n - 1) % n;
+  if (sides && r === -11) return (cur + 1) % n;
   return null;
 }
 
@@ -499,7 +509,7 @@ function tabMove(r: number, cur: number, sides = true): TabGo | null {
  * button or a tap there.
  */
 export async function infoScreen(start = 0): Promise<void> {
-  const tabs = [stylesTab, glossaryTab, cardTab, optionsTab, statsTab];
+  const tabs = [stylesTab, glossaryTab, cardTab, optionsTab, statsTab, ...(nuzlocke() ? [nuzTab] : [])];
   let tab = start;
   for (;;) {
     const go = await tabs[tab]!();
@@ -521,7 +531,7 @@ async function stylesTab(): Promise<TabGo> {
       start: styleAt,
       lr: true,
       menuCode: NEXT_TAB,
-      taps: TAB_TAPS,
+      taps: tabTaps(),
       onMove: (i) => (styleAt = i),
       rect: (i) => [4, 20 + i * 12, 82, 12],
       draw(c, i) {
@@ -569,7 +579,7 @@ async function glossaryTab(): Promise<TabGo> {
       start: wordAt,
       lr: true,
       menuCode: NEXT_TAB,
-      taps: TAB_TAPS,
+      taps: tabTaps(),
       onMove: (i) => (wordAt = i),
       rect: (i) => {
         const row = i - firstWord(wordAt);
@@ -611,12 +621,16 @@ async function cardTab(): Promise<TabGo> {
       count: 1,
       lr: true,
       menuCode: NEXT_TAB,
-      taps: TAB_TAPS,
+      taps: tabTaps(),
       draw(c) {
         tabPage(c, 2);
         box(c, 6, 18, 228, 128, 'warm');
         ink(c, s.name, 16, 26);
         tiny(c, 'TAMER LOYALTY CARD', 224, 28, '#a08060', 'right');
+        // the challenge rules this game was started with (they never change)
+        const cap = levelCap();
+        const rules = [s.rules?.cap ? (cap ? `LEVEL CAP ${cap}` : 'LEVEL CAP') : '', s.rules?.hard ? 'HARDCORE' : '', s.rules?.nuz ? 'NUZLOCKE' : ''].filter(Boolean).join('  ');
+        if (rules) tiny(c, rules, 224, 39, '#c03030', 'right');
         tiny(c, `MEMBER NO. ${s.id}`, 16, 39, '#606878');
         ink(c, `Coins: ${s.money}`, 16, 50);
         ink(c, `Played: ${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`, 16, 62);
@@ -682,7 +696,7 @@ async function optionsTab(): Promise<TabGo> {
       start: cur,
       lr: true,
       menuCode: NEXT_TAB,
-      taps: TAB_TAPS,
+      taps: tabTaps(),
       onMove: (i) => (cur = i),
       rect: (i) => [10, 26 + i * step, 220, step - 2],
       draw(c, i) {
@@ -726,7 +740,7 @@ async function statsTab(): Promise<TabGo> {
       count: 1,
       lr: true,
       menuCode: NEXT_TAB,
-      taps: TAB_TAPS,
+      taps: tabTaps(),
       draw(c) {
         tabPage(c, 4);
         box(c, 2, 16, 236, 132, 'warm');
@@ -747,6 +761,50 @@ async function statsTab(): Promise<TabGo> {
       },
     });
     const go = tabMove(r, 4);
+    if (go !== null) return go;
+  }
+}
+
+/**
+ * Nuzlocke saves only: every area with wild Nixies, in the order you travel, and what became of the first Nixie you
+ * met there: befriended (and whether it has since died), fainted, or got away.
+ */
+async function nuzTab(): Promise<TabGo> {
+  const areas = wildAreas();
+  const s = G.save;
+  for (;;) {
+    const r = await pickScreen({
+      count: 1,
+      lr: true,
+      menuCode: NEXT_TAB,
+      taps: tabTaps(),
+      draw(c) {
+        tabPage(c, 5);
+        box(c, 2, 16, 236, 132, 'warm');
+        tiny(c, 'AREA', 10, 20, '#a08060');
+        tiny(c, 'FIRST NIXIE MET', 98, 20, '#a08060');
+        tiny(c, 'WHAT HAPPENED', 230, 20, '#a08060', 'right');
+        areas.forEach((a, k) => {
+          const y = 28 + k * 8;
+          const name = areaName(a);
+          const got = s.areas[a];
+          tiny(c, name.toUpperCase(), 10, y, '#283040');
+          if (!got) {
+            tiny(c, '-', 98, y, '#b0a080');
+            tiny(c, 'NOT YET', 230, y, '#b0a080', 'right');
+            return;
+          }
+          tiny(c, species(got.sp).name.toUpperCase(), 98, y, '#283040');
+          // by the Nixie itself, which may have grown into something else since
+          const died = got.how === 'befriended' && !!got.uid && (s.fallen.some((f) => f.uid === got.uid) || [...s.party, ...s.pen].some((n) => n.dead && n.uid === got.uid));
+          const [what, col] = died ? ['BEFRIENDED, DIED', '#806040'] : got.how === 'befriended' ? ['BEFRIENDED', '#2c8a40'] : got.how === 'fainted' ? ['FAINTED', '#c03030'] : ['GOT AWAY', '#7080a0'];
+          tiny(c, what, 230, y, col, 'right');
+        });
+        const alive = [...s.party, ...s.pen].filter((n) => !n.dead).length;
+        hint(c, `FALLEN: ${s.fallen.length + [...s.party, ...s.pen].filter((n) => n.dead).length}   STILL GOING: ${alive}   ◀▶ TABS   B: BACK`);
+      },
+    });
+    const go = tabMove(r, 5);
     if (go !== null) return go;
   }
 }

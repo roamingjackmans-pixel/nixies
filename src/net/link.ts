@@ -168,7 +168,7 @@ export function cleanNixie(raw: unknown): Nixie | null {
 
 async function pickOffer(): Promise<{ n: Nixie; where: 'party' | 'pen'; i: number } | null> {
   const s = G.save;
-  const all = [...s.party.map((n, i) => ({ n, where: 'party' as const, i })), ...s.pen.map((n, i) => ({ n, where: 'pen' as const, i }))];
+  const all = [...s.party.map((n, i) => ({ n, where: 'party' as const, i })), ...s.pen.map((n, i) => ({ n, where: 'pen' as const, i }))].filter((a) => !a.n.dead); // Nuzlocke: the dead are not traded
   const k = await choose(all.map((a) => ({ label: nameOf(a.n), right: `Lv${a.n.lv} ${a.where === 'party' ? 'party' : 'pen'}` })), { title: 'Offer which Nixie?', x: 20, y: 6, w: 200, rows: 9 });
   return k < 0 ? null : all[k]!;
 }
@@ -213,7 +213,7 @@ async function trade(link: Link): Promise<void> {
 // ------------------------------------------------------------------ battling
 
 function battleTeam(flat: boolean): BattlerInit[] {
-  return G.save.party.map((n) => {
+  return G.save.party.filter((n) => !n.dead).map((n) => {
     const copy: Nixie = { ...n, iv: [...n.iv], ev: [...n.ev], moves: [...n.moves] };
     if (flat) copy.lv = 50;
     copy.hp = maxHp(copy);

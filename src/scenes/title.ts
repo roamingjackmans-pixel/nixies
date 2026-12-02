@@ -7,13 +7,15 @@ import { pop, push, type Layer } from '../engine/core';
 import { button, h, openPanel, promptText } from '../engine/dom';
 import { H, W, box, ctxOf, ink, lit, makeCanvas, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { FULLSCREEN_TEXT, fullscreenChanged, fullscreenSupported, isFullscreen, toggleFullscreen } from '../engine/fullscreen';
-import { ask, choose, fadeIn, fadeOut, hint, INTERRUPTED, pickScreen, say } from '../engine/ui';
-import { newSave, type Save } from '../game/state';
+import { ask, choose, fadeIn, fadeOut, hint, INTERRUPTED, para, pickScreen, say } from '../engine/ui';
+import { NO_RULES, newSave, type Rules, type Save } from '../game/state';
 import { Api, setToken, type ApiError } from '../net/api';
 import { SLOTS, cloud, describeSave, lastSlot, newer, readAllLocal, signIn, signOut, useAccount } from '../net/cloud';
 import { INSTALL_TEXT, installChanged, installOffer, promptInstall } from '../net/install';
 import { setTitleIdle } from '../net/update';
 import { getMap, hasMap } from '../world/maps';
+import { RULE_TEXT } from '../world/rules';
+import { memorial } from './funeral';
 
 declare const __GAME_VERSION__: string;
 
@@ -247,6 +249,9 @@ async function slotScreen(mode: 'load' | 'new', saves: (Save | null)[], start: n
           ink(c, s.name, 34, y + 3);
           ink(c, where[i]!, 224, y + 3, { align: 'right', color: '#3868b0' });
           tiny(c, `${st} STAMP${st === 1 ? '' : 'S'}   ${s.caught.length} NIXIES   ${Math.floor(mins / 60)}H ${String(mins % 60).padStart(2, '0')}M`, 34, y + 15, '#606878');
+          // the challenge rules it was started with, and whether a Nuzlocke run is over
+          const tags = [s.over ? 'OVER' : '', s.rules?.nuz ? 'NUZ' : '', s.rules?.hard ? 'HARD' : '', s.rules?.cap ? 'CAP' : ''].filter(Boolean).join(' ');
+          if (tags) tiny(c, tags, 224, y + 15, '#c03030', 'right');
         }
         hint(c, mode === 'load' ? SLOT_TEXT.loadHint : SLOT_TEXT.newHint);
       },
@@ -320,12 +325,25 @@ export async function titleScreen(cloudSaves: (Save | null)[]): Promise<{ save: 
         }
         continue;
       }
-      if (label === 'Continue' && cont >= 0) return { save: await pickCopy(fromCloud[cont] ?? null, local[cont] ?? null), slot: cont };
+      if (label === 'Continue' && cont >= 0) {
+        const save = await pickCopy(fromCloud[cont] ?? null, local[cont] ?? null);
+        // a Nuzlocke run that ended is a memorial: visit it, but it cannot be played
+        if (save.over) {
+          await memorial(save);
+          continue;
+        }
+        return { save, slot: cont };
+      }
       if (label === SLOT_TEXT.load) {
         keep = i;
         const k = await slotScreen('load', best, cont);
         if (k < 0) continue;
-        return { save: await pickCopy(fromCloud[k] ?? null, local[k] ?? null), slot: k };
+        const save = await pickCopy(fromCloud[k] ?? null, local[k] ?? null);
+        if (save.over) {
+          await memorial(save);
+          continue;
+        }
+        return { save, slot: k };
       }
       if (label === 'New game') {
         keep = i;
@@ -378,11 +396,66 @@ function lookPreview(c: Ctx, i: number): void {
   c.drawImage(charSprite(`player${i}`, dir, frame), 43, 78, CH_W * 3, CH_H * 3);
 }
 
+/**
+ * New game: the three challenge rules, each on or off, then Start. Once chosen they cannot be changed for this save
+ * (src/world/rules.ts). Resolves null if the player backs out.
+ */
+async function rulesScreen(): Promise<Rules | null> {
+  const on: Rules = { ...NO_RULES };
+  const keys = ['cap', 'hard', 'nuz'] as const;
+  // on Start: A straight through is a normal game; the rules are one step up
+  let cur = 3;
+  for (;;) {
+    const r = await pickScreen({
+      count: 4,
+      start: cur,
+      lr: true,
+      onMove: (i) => (cur = i),
+      rect: (i) => [10, 24 + i * 18, 220, 16],
+      draw(c, i) {
+        rect(c, 0, 0, W, H, '#3a6ea5');
+        for (let y = 0; y < H; y += 8) rect(c, 0, y, W, 1, '#2c5888');
+        rect(c, 0, 0, W, 14, '#283848');
+        lit(c, 'NEW GAME: CHALLENGES', 6, 3);
+        box(c, 6, 18, 228, 76, 'plain');
+        keys.forEach((k, row) => {
+          const y = 28 + row * 18;
+          if (row === i) text(c, '▶', 14, y + 1, { color: '#e04848' });
+          ink(c, RULE_TEXT[k].name, 24, y);
+          ink(c, `◀ ${on[k] ? 'On' : 'Off'} ▶`, 222, y, { align: 'right', color: on[k] ? '#c03030' : '#3868b0' });
+        });
+        const y = 28 + 3 * 18;
+        if (i === 3) text(c, '▶', 14, y + 1, { color: '#e04848' });
+        ink(c, 'Start', 24, y, { color: '#2868b0' });
+        box(c, 6, 98, 228, 48, 'warm');
+        const text0 = i < 3 ? RULE_TEXT[keys[i]!].text : 'These cannot be changed once the game starts. Choose carefully.';
+        para(c, text0, 14, 104, 212, { small: true });
+        hint(c, i < 3 ? '◀▶ ON / OFF   B: BACK' : 'A: START   B: BACK');
+      },
+    });
+    if (r === -1) return null;
+    if (cur < 3) {
+      if (r === -10 || r === -11 || r >= 0) {
+        const k = keys[cur]!;
+        on[k] = !on[k];
+        sfx('move');
+      }
+      continue;
+    }
+    if (r < 0) continue;
+    const picked = keys.filter((k) => on[k]).map((k) => RULE_TEXT[k].name);
+    if (picked.length && !(await ask(`Start with ${picked.join(', ')}? It can never be changed for this game.`, {}, false))) continue;
+    return on;
+  }
+}
+
 async function newGame(): Promise<Save | null> {
   const name = await promptText('New game', 'What is your name?', cloud.user?.name.slice(0, 10) ?? '', 10);
   if (!name) return null;
   const look = await choose(['The red cap', 'The white visor'], { title: 'Your look', x: 102, y: 84, cancel: 0, under: lookPreview });
-  const s = newSave(name, Math.max(0, look));
+  const rules = await rulesScreen();
+  if (!rules) return null;
+  const s = newSave(name, Math.max(0, look), rules);
   await fadeOut(300);
   const veil: Layer = { opaque: true, draw: (c) => rect(c, 0, 0, W, H, '#181828') };
   push(veil);

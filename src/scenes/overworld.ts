@@ -12,6 +12,8 @@ import { getMap, townOfRoom } from '../world/maps';
 import { afterBattle, runScript, type World } from '../world/story';
 import { trainer } from '../world/trainers';
 import { flavorAt } from '../world/flavor';
+import { layToRest, nuzlocke } from '../world/rules';
+import { runOver } from './funeral';
 import { tileAt, type MapDef, type NpcDef } from '../world/types';
 import { fightTrainer, fightWild, rollWild } from './encounter';
 import { bagScreen, dexScreen, infoScreen, partyScreen } from './menus';
@@ -231,6 +233,8 @@ export class Overworld implements Layer {
   }
 
   async blackout(): Promise<void> {
+    // Nuzlocke: losing the whole party ends the run
+    if (nuzlocke()) return this.endRun();
     await carriedHome(this.map);
     const lost = Math.floor(G.save.money * 0.08);
     G.save.money -= lost;
@@ -243,6 +247,21 @@ export class Overworld implements Layer {
     this.hooks.save();
     this.aborted = true;
   }
+  /**
+   * Nuzlocke: the whole party fell. Everyone in it is laid to rest, the save becomes a memorial (G.save.over: the
+   * title shows it, but it cannot be played), and it is back to the title.
+   */
+  async endRun(): Promise<void> {
+    this.aborted = true;
+    const fallen = G.save.party.map((n) => layToRest(n));
+    G.save.party = [];
+    G.save.over = 1;
+    G.save.x = this.pl.x;
+    G.save.y = this.pl.y;
+    await runOver(fallen, G.save.look);
+    await this.hooks.quit();
+  }
+
   /** set when a wipe-out moved the player: whatever script was running should stop */
   aborted = false;
 

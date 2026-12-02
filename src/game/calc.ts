@@ -121,13 +121,14 @@ export interface LevelUp {
   gains: number[];
 }
 
-/** add experience; returns each level gained, in order */
-export function gainXp(n: Nixie, amount: number): LevelUp[] {
+/** add experience; returns each level gained, in order. `cap`: no growing past it (the Level cap rule), and experience beyond it is lost */
+export function gainXp(n: Nixie, amount: number, cap = MAX_LEVEL): LevelUp[] {
   const out: LevelUp[] = [];
-  if (n.lv >= MAX_LEVEL) return out;
-  n.xp += Math.max(0, Math.floor(amount));
+  const top = Math.min(MAX_LEVEL, cap);
+  if (n.lv >= top) return out;
+  n.xp = Math.min(n.xp + Math.max(0, Math.floor(amount)), xpFor(top));
   const sp = species(n.sp);
-  while (n.lv < MAX_LEVEL && n.xp >= xpFor(n.lv + 1)) {
+  while (n.lv < top && n.xp >= xpFor(n.lv + 1)) {
     const before = allStats(n);
     const hpBefore = before[0]!;
     n.lv++;
@@ -192,6 +193,8 @@ export function addBond(n: Nixie, amount: number): void {
 }
 
 export function heal(n: Nixie): void {
+  // Nuzlocke: the dead stay dead (src/world/rules.ts)
+  if (n.dead) return;
   n.hp = maxHp(n);
 }
 
