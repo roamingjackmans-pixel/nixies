@@ -10,9 +10,9 @@ import type { Nixie, Species } from './types';
 export const MAX_LEVEL = 100;
 export const EV_MAX = 252;
 export const EV_TOTAL = 510;
-export const HP_BASE = 4.6;
-export const HP_PER_LEVEL = 0.095;
-export const DEF_SCALE = 0.6;
+export const HP_BASE = 3.0;
+export const HP_PER_LEVEL = 0.115;
+export const DEF_SCALE = 0.7;
 
 function tempMult(n: Nixie, i: number): number {
   const t = TEMPERAMENTS[n.temp] ?? TEMPERAMENTS[20]!;
@@ -25,8 +25,8 @@ export function statOf(n: Nixie, i: number, sp: Species = species(n.sp)): number
   const core = 2 * sp.base[i]! + (n.iv[i] ?? 0) + Math.floor((n.ev[i] ?? 0) / 4);
   // everything grows in step with level, so a hit is worth the same share of a defense at level 5 and level 50
   const u = (core * (n.lv + 4)) / 100;
-  // battles get longer as Nixies grow: more HP per level, up to level 55
-  if (i === 0) return Math.floor(u * (HP_BASE + HP_PER_LEVEL * Math.min(n.lv, 55))) + 8;
+  // battles get longer as Nixies grow: a level 5 goes down in four or five hits, a level 50 takes real work
+  if (i === 0) return Math.floor(u * (HP_BASE + HP_PER_LEVEL * Math.min(n.lv, 55))) + 6;
   // Defense and Sp. Def run lower than attacking stats: they are subtracted from every hit
   const k = i === 2 || i === 4 ? DEF_SCALE : 1;
   return Math.max(1, Math.floor(u * k * tempMult(n, i)));

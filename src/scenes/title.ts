@@ -5,7 +5,6 @@ import { music, sfx } from '../engine/audio';
 import { pop, push, type Layer } from '../engine/core';
 import { button, h, openPanel, promptText } from '../engine/dom';
 import { H, W, ctxOf, lit, makeCanvas, rect, text, tiny, type Ctx } from '../engine/gfx';
-import { MAIN, measure, rasterText } from '../engine/font';
 import { ask, choose, fadeIn, fadeOut, say } from '../engine/ui';
 import { newSave, type Save } from '../game/state';
 import { Api, type ApiError } from '../net/api';
@@ -13,26 +12,59 @@ import { cloud, describeSave, readLocal, signIn, signOut, unpack } from '../net/
 
 declare const __GAME_VERSION__: string;
 
-let logo: HTMLCanvasElement | null = null;
-function drawLogo(): HTMLCanvasElement {
+// The logo: six chunky letters drawn pixel by pixel (rounded corners, a navy outline, a drop shadow and a gold
+// gradient), each on its own little canvas so they can bob one after another.
+const GLYPHS: Record<string, string[]> = {
+  N: ['X...X', 'XX..X', 'XX..X', 'X.X.X', 'X..XX', 'X..XX', 'X...X'],
+  I: ['XXX', '.X.', '.X.', '.X.', '.X.', '.X.', 'XXX'],
+  X: ['X...X', 'X...X', '.X.X.', '..X..', '.X.X.', 'X...X', 'X...X'],
+  E: ['XXXXX', 'X....', 'X....', 'XXXX.', 'X....', 'X....', 'XXXXX'],
+  S: ['.XXXX', 'X....', 'X....', '.XXX.', '....X', '....X', 'XXXX.'],
+};
+const LOGO_K = 4;
+const LOGO_PAD = 3;
+const GOLD = ['#fff8b8', '#ffe868', '#fcd038', '#f8b020', '#f09018', '#e07010', '#c85808'];
+interface LogoLetter {
+  cv: HTMLCanvasElement;
+  x: number;
+}
+let logo: { letters: LogoLetter[]; w: number } | null = null;
+function drawLogo(): { letters: LogoLetter[]; w: number } {
   if (logo) return logo;
-  const str = 'NIXIES';
-  const w = measure(str) + 4;
-  const small = makeCanvas(w, 12);
-  const g = ctxOf(small);
-  const put = (dx: number, dy: number, col: string): void => {
-    g.fillStyle = col;
-    rasterText(str, MAIN, (x, y) => g.fillRect(x + 2 + dx, y + 2 + dy, 1, 1));
-  };
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, -1], [1, -1], [-1, 1], [0, 2], [1, 2], [-1, 2]] as [number, number][]) put(dx, dy, '#683010');
-  put(0, 0, '#f8d040');
-  g.fillStyle = '#fff8b0';
-  rasterText(str, MAIN, (x, y) => {
-    if (y < 3) g.fillRect(x + 2, y + 2, 1, 1);
-  });
-  logo = makeCanvas(w * 4, 48);
-  const G2 = ctxOf(logo);
-  G2.drawImage(small, 0, 0, w * 4, 48);
+  const K = LOGO_K;
+  const letters: LogoLetter[] = [];
+  let x = 0;
+  for (const ch of 'NIXIES') {
+    const g = GLYPHS[ch]!;
+    const gw = g[0]!.length * K;
+    const gh = g.length * K;
+    const cell = (px: number, py: number): boolean => px >= 0 && py >= 0 && g[Math.floor(py / K)]?.[Math.floor(px / K)] === 'X';
+    // the outer corner pixel of every block is shaved off, which rounds the letters
+    const fill = (px: number, py: number): boolean => {
+      if (!cell(px, py)) return false;
+      const sx = px % K === 0 ? -1 : px % K === K - 1 ? 1 : 0;
+      const sy = py % K === 0 ? -1 : py % K === K - 1 ? 1 : 0;
+      return !(sx && sy && !cell(px + sx, py) && !cell(px, py + sy) && !cell(px + sx, py + sy));
+    };
+    const edge = (px: number, py: number): boolean => {
+      if (fill(px, py)) return false;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.abs(dx) + Math.abs(dy) <= 3 && fill(px + dx, py + dy)) return true;
+      return false;
+    };
+    const cv = makeCanvas(gw + LOGO_PAD * 2, gh + LOGO_PAD * 2 + 2);
+    const c = ctxOf(cv);
+    for (let py = -LOGO_PAD; py < gh + LOGO_PAD + 2; py++)
+      for (let px = -LOGO_PAD; px < gw + LOGO_PAD; px++) {
+        let col = '';
+        if (fill(px, py)) col = !fill(px, py - 1) ? '#fffde0' : !fill(px, py + 1) ? '#a84808' : !fill(px - 1, py) ? GOLD[Math.max(0, Math.floor((py * GOLD.length) / gh) - 1)]! : GOLD[Math.min(GOLD.length - 1, Math.floor((py * GOLD.length) / gh))]!;
+        else if (edge(px, py)) col = '#28387c';
+        else if (edge(px, py - 1) || edge(px, py - 2) || fill(px, py - 1) || fill(px, py - 2)) col = '#141c48';
+        if (col) rect(c, px + LOGO_PAD, py + LOGO_PAD, 1, 1, col);
+      }
+    letters.push({ cv, x });
+    x += gw + K;
+  }
+  logo = { letters, w: x - K + LOGO_PAD * 2 };
   return logo;
 }
 
@@ -65,8 +97,9 @@ class TitleBack implements Layer {
     rect(c, 0, 104, W, 56, '#98d870');
     for (let y = 108; y < H; y += 7) rect(c, 0, y, W, 1, '#80c858');
     const lg = drawLogo();
-    c.drawImage(lg, Math.floor((W - lg.width) / 2), 8 + Math.round(Math.sin(this.t / 500) * 2));
-    lit(c, 'Play with them All!', W / 2, 58, { align: 'center', color: '#ffffff', shadow: '#3868a8' });
+    const lx = Math.floor((W - lg.w) / 2);
+    lg.letters.forEach((l, i) => c.drawImage(l.cv, lx + l.x, 9 + Math.round(Math.sin(this.t / 420 - i * 0.8) * 2.4)));
+    lit(c, 'Play with them All!', W / 2, 52, { align: 'center', color: '#ffffff', shadow: '#3868a8' });
     for (const k of [...this.crew].sort((a, b) => a.phase - b.phase)) {
       const hop = Math.abs(Math.sin(this.t / 170 + k.phase)) * 6;
       c.drawImage(nixieSprite(k.sp, { back: false, frame: Math.floor(this.t / 300 + k.phase) % 2 }), Math.round(k.x), Math.round(64 - hop + (k.phase % 2) * 8), 64, 64);

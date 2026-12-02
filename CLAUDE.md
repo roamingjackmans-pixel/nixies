@@ -26,6 +26,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   other in `npm run balance` (docs/balance/report.md).
 
 ## Where things are
+- A wild or tamer's Nixie fields its three newest attacks and two newest utility moves (`fieldFive` in
+  `data/species.ts`), so the order of a kit in `kits.ts` decides what every tamer's deck looks like at each level.
 - `src/game/battle.ts` — the battle rules: pure, deterministic, plain-JSON state, returns events. Never looks at a
   move's id. `ai.ts` picks computer moves by trying each on a copy. `calc.ts` — stats, XP, evolving.
 - `src/data/` — `moves.ts` (moves are data; `describe()` writes the rules text from the same fields), `kits.ts`
@@ -59,7 +61,12 @@ npm run dev:client          # Vite only (launch config "nixies-dev"): plays offl
 npm run typecheck; npm test # unit tests: battle rules, data, every map
 npm run test:e2e            # Playwright: the bot plays the opening, a catch, a Care Club visit, a tamer battle
 npm run build               # dist/
-npm run balance             # playstyle round-robin -> docs/balance/report.md
+npm run balance             # playstyle round-robin at level 50 -> docs/balance/report.md
+npx vitest run --config vitest.sim.config.ts bands      # the same at levels 6 to 50 -> docs/balance/bands.md
+npx vitest run --config vitest.sim.config.ts pacing     # your level at each Master Tamer, and how hard they are
+npx vitest run --config vitest.sim.config.ts autotune   # suggests attack powers that even the styles out;
+node scripts/apply-tune.mjs                             #   ...and this writes them into src/data/moves.ts
+$env:TOUR = '1'; npx playwright test tour               # the bot visits every map, person, door and tamer (slow)
 npm run sheets              # contact sheets of all 153 Nixies -> sheets/ (look at them after touching the art)
 npx vitest run --config vitest.sim.config.ts flashjson   # rewrite public/flash.json from src/flash/mods.ts
 npx vitest run --config vitest.sim.config.ts icons       # rewrite the app icons

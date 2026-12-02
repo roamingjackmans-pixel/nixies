@@ -54,14 +54,14 @@ const STARTER_PITCH: Record<number, string> = {
 };
 
 const GUIDE: Record<number, string[]> = {
-  1: ['Brenda\'s Nixies are Bulwarks: high Defense, lots of Constitution, and they Guard.', 'Physical hits bounce off. Special attacks use Sp. Def instead, and hers is low. Poison ignores defenses completely.'],
-  2: ['Coach Kyle runs Flurries: three, four, five hits a move, building Momentum.', 'Defense crumbles after the first hit unless you have the Constitution for it. Thorns hurt them once per hit. Finish it fast or wall it out.'],
+  1: ['Brenda\'s Nixies are Bulwarks: high Defense, lots of Constitution, and they Guard.', 'Little hits bounce off. Special attacks use Sp. Def instead, and hers is low. Poison ignores defenses completely. One really big punch works too.'],
+  2: ['Coach Kyle runs Flurries: three, four, five hits a move, building Momentum.', 'Defense crumbles after the first hit unless you have the Constitution for it. Thorns hurt them on every hit. Wall it out, or flatten them first.'],
   3: ['Marguerite\'s team poisons you and waits. Poison ignores Defense and stacks.', 'It all disappears when the poisoned Nixie swaps out. Hit hard and fast, or keep rotating.'],
   4: ['Dusty\'s Spikers grow Thorns. Every hit you land costs you. Multi-hit moves are suicide.', 'One big hit at a time. Special attackers with plenty of HP do well. So does anything that strips boosts.'],
-  5: ['Fern\'s Nurturers heal, drain, and regenerate. Chip damage does nothing.', 'You need burst, Poison, or something that scales: Momentum, Charge, Mana. Outgrow the healing.'],
-  6: ['Phyllis lowers your stats, trips your Constitution and Exposes you for 40% more damage.', 'Swapping out wipes every one of those away. So does a cleanse. Don\'t sit there and take it.'],
-  7: ['Rex\'s Berserkers hit hardest when they\'re hurt, and they pay HP to hit harder still.', 'Guard or Dodge the big swings and they finish themselves. Don\'t leave one at ten percent HP and think you\'re safe.'],
-  8: ['Vesper\'s Mystics build Mana with small moves, then spend it all at once.', 'Rush them: they are fragile. Or bring Sp. Def and Guard that scales with it. Watch what her next move is before you pick yours.'],
+  5: ['Fern\'s Nurturers heal, drain, and regenerate. Chip damage does nothing.', 'You need burst, or something that scales: Charge, Mana, a Berserker in a mood. Poison just gets washed out with the linens.'],
+  6: ['Phyllis lowers your stats, trips your Constitution and Exposes you for 40% more damage.', 'Swapping out wipes every one of those away. So does a cleanse. Lots of little hits and plenty of healing both get through the paperwork.'],
+  7: ['Rex\'s Berserkers hit hardest when they\'re hurt, and they pay HP to hit harder still.', 'Hit first and hit often while their Defense is in the gutter: Flurries, Poison, anything fast. A wall will not out-wait them, and one at ten percent HP is not safe.'],
+  8: ['Vesper\'s Mystics build Mana with small moves, then spend it all at once.', 'Rush them: they are fragile, and Flurries and Tricksters catch them mid-hum. Slow teams get deleted. Watch what her next move is before you pick yours.'],
 };
 
 async function stampReward(w: World, n: number): Promise<void> {

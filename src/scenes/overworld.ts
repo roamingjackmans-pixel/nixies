@@ -13,7 +13,7 @@ import { afterBattle, runScript, type World } from '../world/story';
 import { trainer } from '../world/trainers';
 import { tileAt, type MapDef, type NpcDef } from '../world/types';
 import { fightTrainer, fightWild, rollWild } from './encounter';
-import { bagScreen, cardScreen, dexScreen, optionsScreen, partyScreen } from './menus';
+import { bagScreen, cardScreen, dexScreen, optionsScreen, partyScreen, stylesScreen } from './menus';
 import { bondCheck, careHeal, judge, moveTutor, playPen, shadyTrader, shop, tapeShop } from './town';
 
 const DX = [0, 0, -1, 1];
@@ -548,17 +548,18 @@ export class Overworld implements Layer {
 
   async pause(): Promise<void> {
     for (;;) {
-      const items = ['Nixies', 'Bag', 'Nixipedia', 'Tamer card', 'Save', 'Options', 'Close'];
+      const items = ['Nixies', 'Bag', 'Nixipedia', 'Playstyles', 'Tamer card', 'Save', 'Options', 'Close'];
       const i = await choose(items.map((label, k) => ({ label, disabled: k === 2 && !have('nixipedia') })), { x: W - 4, right: true, y: 4, title: G.save.name });
       if (i === 0) await partyScreen();
       else if (i === 1) await bagScreen();
       else if (i === 2) await dexScreen();
-      else if (i === 3) await cardScreen();
-      else if (i === 4) {
+      else if (i === 3) await stylesScreen();
+      else if (i === 4) await cardScreen();
+      else if (i === 5) {
         this.hooks.save();
         sfx('save');
         await say('Saved. Your progress is safe on this device, and in the cloud if you are signed in.');
-      } else if (i === 5) await optionsScreen();
+      } else if (i === 6) await optionsScreen();
       else return;
     }
   }

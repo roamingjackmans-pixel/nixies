@@ -98,6 +98,16 @@ export function bst(s: Species): number {
   return s.base.reduce((a, b) => a + b, 0);
 }
 
+/** the five moves to field out of everything known (oldest first): the three newest attacks and two newest utilities */
+export function fieldFive(known: string[]): string[] {
+  const isAttack = (m: string): boolean => MOVES[m]!.cat !== 'util';
+  const attacks = known.filter(isAttack).slice(-3);
+  const utils = known.filter((m) => !isAttack(m)).slice(-(5 - attacks.length));
+  const rest = known.filter(isAttack).slice(0, -3).reverse();
+  while (attacks.length + utils.length < 5 && rest.length) attacks.unshift(rest.shift()!);
+  return known.filter((m) => attacks.includes(m) || utils.includes(m));
+}
+
 /** the five moves a wild or trainer's Nixie of this species knows at a level */
 export function movesAt(s: Species, lv: number): string[] {
   const known = [...s.start];
@@ -106,19 +116,7 @@ export function movesAt(s: Species, lv: number): string[] {
     if (known.includes(m)) continue;
     known.push(m);
   }
-  // keep the five newest, but never fewer than two attacks
-  let five = known.slice(-5);
-  const attacks = (list: string[]): number => list.filter((m) => MOVES[m]!.cat !== 'util').length;
-  if (attacks(five) < 2) {
-    const older = known.slice(0, -5).reverse().filter((m) => MOVES[m]!.cat !== 'util');
-    const utils = five.filter((m) => MOVES[m]!.cat === 'util');
-    while (attacks(five) < 2 && older.length && utils.length) {
-      const drop = utils.shift()!;
-      five = five.filter((m) => m !== drop);
-      five.push(older.shift()!);
-    }
-  }
-  return five;
+  return fieldFive(known);
 }
 
 /** every move the species can have learned by a level (for the move reminder) */

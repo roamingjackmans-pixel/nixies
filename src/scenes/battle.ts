@@ -10,7 +10,7 @@ import { Input, clock, ease, pop, push, tween, wait, type Layer } from '../engin
 import { TINY, measure, wrap } from '../engine/font';
 import { H, W, bar, box, hpColor, ink, lit, makeCanvas, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { choose, fadeIn, fadeOut, flash } from '../engine/ui';
-import { act, alive, canSwap, hitCount, planAttack, snaps, type Action, type BattleKind, type BattleState, type Battler, type Card, type Ev, type Result, type Snap } from '../game/battle';
+import { act, alive, canSwap, hitCount, planAttack, snaps, type Action, type BattleKind, type BattleState, type Battler, type Card, type Ev, type HitPlan, type Result, type Snap } from '../game/battle';
 import type { Session } from '../game/session';
 import { G, have, take } from '../game/state';
 import { STAT_SHORT, type Counter, type Move } from '../game/types';
@@ -289,7 +289,7 @@ class BattleView implements Layer {
       }
       const m = MOVES[side.hand[this.cur]!.m]!;
       const left = n - this.queued.length - 1;
-      if (m.quick && left > 0 && this.queued.length < 2) {
+      if (m.quick && left > 0 && this.queued.length < 1) {
         this.queued.push(this.cur);
         sfx('select');
         // move the cursor to the next free card
@@ -393,6 +393,7 @@ class BattleView implements Layer {
   }
 
   pickAction(): Promise<Action> {
+    this.plans.clear();
     this.mode = 'pick';
     this.queued = [];
     this.cur = Math.min(this.cur, Math.max(0, this.side(this.me).hand.length - 1));
@@ -716,6 +717,15 @@ class BattleView implements Layer {
     c.globalAlpha = 1;
   }
 
+  /** what a move would do right now; worked out once per turn, not once per frame */
+  plans = new Map<string, HitPlan>();
+  plan(m: Move, first: boolean): HitPlan {
+    const key = `${m.id}${first ? 1 : 0}`;
+    let p = this.plans.get(key);
+    if (!p) this.plans.set(key, (p = planAttack(this.st, this.me, m, first)));
+    return p;
+  }
+
   drawCard(c: Ctx, card: Card, i: number, n: number): void {
     const m = MOVES[card.m]!;
     const [x, y0, w, h] = this.cardRect(i, n);
@@ -736,7 +746,7 @@ class BattleView implements Layer {
     if (m.cat === 'util') mid = shortLine(m);
     else {
       const first = this.side(this.me) && this.view[this.me]!.stage.spe >= -9;
-      const p = planAttack(this.st, this.me, m, first);
+      const p = this.plan(m, first);
       const same = p.dmg.every((d) => d === p.dmg[0]);
       mid = p.dmg.length > 1 ? (same && w >= 38 ? `${p.dmg[0]}×${p.dmg.length}` : `${p.total}`) : `${p.total}`;
       if (p.floor.every(Boolean)) color = '#9098a8';
@@ -785,7 +795,7 @@ class BattleView implements Layer {
       const m = MOVES[card.m]!;
       line = describe(m);
       if (m.cat !== 'util') {
-        const p = planAttack(this.st, this.me, m, true);
+        const p = this.plan(m, true);
         if (p.dmg.length > 1 && !p.dmg.every((d) => d === p.dmg[0])) line = `${p.dmg.join('+')}=${p.total}. ${line}`;
       }
       const owner = side.team[card.o];

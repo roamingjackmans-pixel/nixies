@@ -278,11 +278,23 @@ export function formAt(base: Species, lv: number): Species {
 }
 
 const firstForms = SPECIES.filter((s) => s.stage === 1 && !s.legendary);
+
+/**
+ * Can a tamer have this family at this level? Nixies that never evolve are born with their full stats, so the strong
+ * ones only turn up later (a level-5 tamer with a Hippowham would flatten a beginner).
+ */
+export function availableAt(base: Species, lv: number): boolean {
+  if (base.stages > 1) return true;
+  const total = base.base.reduce((a, b) => a + b, 0);
+  return lv >= 16 + Math.max(0, total - 430) / 4;
+}
 const STARTERS = new Set([1, 4, 7]);
 
 export function pickTeam(rng: Rng, style: StyleId, lo: number, hi: number, n: number, offStyle = 0.2): TeamSlot[] {
-  const own = firstForms.filter((s) => s.style === style && !STARTERS.has(s.id));
-  const other = firstForms.filter((s) => s.style !== style && !STARTERS.has(s.id));
+  const ok = (s: Species): boolean => !STARTERS.has(s.id) && availableAt(s, lo);
+  let own = firstForms.filter((s) => s.style === style && ok(s));
+  const other = firstForms.filter((s) => s.style !== style && ok(s));
+  if (!own.length) own = other;
   const team: TeamSlot[] = [];
   const used = new Set<number>();
   for (let i = 0; i < n; i++) {
@@ -326,19 +338,19 @@ function boss(id: string, name: string, cls: string, look: string, team: TeamSlo
 
 const BOSSES: TrainerDef[] = [
   // ---- the eight Master Tamers
-  boss('tamer1', 'Brenda', 'Master Tamer', 'hoa', [T('Sheepish', 10), T('Pebbuddy', 11), T('Dillow', 11), T('Shyell', 13)],
+  boss('tamer1', 'Brenda', 'Master Tamer', 'hoa', [T('Sheepish', 7), T('Pebbuddy', 8), T('Dillow', 9), T('Shyell', 10)],
     'I\'m Brenda, president of the Pebblebrook Homeowners Association. Your Nixies are not regulation height. Neither is your attitude.',
     'This is going in the newsletter. Under "Disappointments."',
-    'I\'ve fined myself forty dollars for losing. Rules are rules.', { ai: 'smart', iv: 16, ev: 20, hand: 4 }),
-  boss('tamer2', 'Coach Kyle', 'Master Tamer', 'crossfit', [T('Peckish', 16), T('Bumblebrat', 17), T('Jabbit', 17), T('Nibblit', 19)],
+    'I\'ve fined myself forty dollars for losing. Rules are rules.', { ai: 'smart', iv: 12, ev: 0, hand: 4 }),
+  boss('tamer2', 'Coach Kyle', 'Master Tamer', 'crossfit', [T('Peckish', 18), T('Bumblebrat', 18), T('Nibblit', 19), T('Jabbit', 20)],
     'WHAT\'S UP, FAM! Coach Kyle! We don\'t do one big rep here, we do FIFTY SMALL ONES, FAST! EVERY HIT IS A REP! LET\'S GO!',
     'That... was a great set. I\'m going to go throw up in a bucket. It\'s a good thing. It means it worked.',
     'Hydrate! I\'m serious! I\'m always serious about that!', { ai: 'smart', iv: 18, ev: 40 }),
-  boss('tamer3', 'Marguerite', 'Master Tamer', 'winemom', [T('Toadstool', 22), T('Hissyfit', 23), T('Odorable', 23), T('Rattlynx', 26)],
+  boss('tamer3', 'Marguerite', 'Master Tamer', 'winemom', [T('Toadstool', 25), T('Hissyfit', 26), T('Odorable', 26), T('Rattlynx', 29)],
     'Darling. Sit. I\'m Marguerite. Everyone here picks their poison, and mine is a dry white and watching things slowly fall apart.',
     'Well. That aged badly.',
     'Poison is patient, sweetie. So am I. I\'ve been waiting for this town to get a decent restaurant for thirty years.', { iv: 20, ev: 60 }),
-  boss('tamer4', 'Dusty', 'Master Tamer', 'biker', [T('Cactitude', 29), T('Hedgehurt', 30), T('Geckouch', 30), T('Urchitect', 31), T('Pangopine', 33)].slice(1),
+  boss('tamer4', 'Dusty', 'Master Tamer', 'biker', [T('Cactitude', 27), T('Hedgehurt', 28), T('Geckouch', 28), T('Urchitect', 30)],
     'Name\'s Dusty. Forty years I been tellin\' folks: don\'t touch. Don\'t touch the cactus. Don\'t touch the hog. They touch anyway.',
     'Huh. You touched it and lived.',
     'Hit me once, hard, and I respect you. Hit me a bunch of little times and you bleed. That\'s the whole lesson.', { iv: 22, ev: 80 }),
@@ -346,15 +358,15 @@ const BOSSES: TrainerDef[] = [
     'Welcome to the Fogbottom Wellness Center. I\'m Fern. We don\'t "win" here. We simply outlast. Have you tried our eleven-day cleanse?',
     'I am choosing to feel grateful for this. It is taking everything I have.',
     'Everything heals with time. Nobody mentions how much time. It is so much time.', { iv: 24, ev: 100 }),
-  boss('tamer6', 'Phyllis', 'Master Tamer', 'librarian', [T('Purrpetrator', 42), T('Coodetat', 43), T('Motheaten', 43), T('Ratchet', 45)],
+  boss('tamer6', 'Phyllis', 'Master Tamer', 'librarian', [T('Purrpetrator', 40), T('Coodetat', 41), T('Motheaten', 41), T('Ratchet', 43)],
     'Phyllis. Internal Audit. I\'ve reviewed your team and found several irregularities. I\'ll be correcting them now. Sign here, here, and initial here.',
     'I\'ll need this defeat in triplicate.',
     'I never raise my voice. I lower everyone else\'s numbers.', { iv: 26, ev: 120 }),
-  boss('tamer7', 'Rex', 'Master Tamer', 'wrestler', [T('Wolvermean', 48), T('Hamageddon', 49), T('Chihuahorror', 49), T('Tantrumpet', 51)],
+  boss('tamer7', 'Rex', 'Master Tamer', 'wrestler', [T('Wolvermean', 48), T('Hamageddon', 49), T('Chihuahorror', 50), T('Tantrumpet', 52)],
     'I\'M REX "THE WRECKING BALL" KOWALSKI! Three-time regional champion! Two-time divorcee! AND I\'M ABOUT TO GET REAL MAD ABOUT BOTH!',
     'That\'s it. That\'s the bell. Somebody help me up. My knees are from 1987.',
     'The madder I get, the harder I hit. My therapist says that\'s "a problem." My therapist has never won a belt.', { iv: 28, ev: 150 }),
-  boss('tamer8', 'Vesper', 'Master Tamer', 'goth', [T('Waxwitch', 52), T('Mothematics', 53), T('Kitsunova', 53), T('Owlchemist', 54), T('Chandelich', 56)].slice(1),
+  boss('tamer8', 'Vesper', 'Master Tamer', 'goth', [T('Mothematics', 51), T('Kitsunova', 51), T('Owlchemist', 52), T('Chandelich', 54)],
     'Shh. This is a library. I am Vesper. I have read every book here and they all end the same way. Let me show you.',
     'A twist ending. I despise those. Well done.',
     'I hum, I think, and then I end the conversation. It is the only way to live.', { iv: 30, ev: 200 }),
@@ -393,22 +405,22 @@ const BOSSES: TrainerDef[] = [
     'I\'m pivoting. I\'m pivoting! This is a pivot!', 'I\'ve already sold the company. To myself. At a loss.', { iv: 30, ev: 200, tune: 'synergy' }),
 
   // ---- the World Tamer League
-  boss('elite1', 'Coach Ruth', 'League Four', 'elite1', [T('Kangaruin', 58), T('Batteram', 58), T('Haymoose', 59), T('Unbearable', 60)],
+  boss('elite1', 'Coach Ruth', 'League Four', 'elite1', [T('Kangaruin', 54), T('Batteram', 54), T('Haymoose', 55), T('Unbearable', 56)],
     'Ruth. Forty years coaching boxing. I\'ve got one piece of advice and I give it to everyone: don\'t get hit. You\'re about to ignore it.',
     'Good. You hit back. Most don\'t.', 'One clean punch. That\'s all it ever takes. Go on, the next room\'s worse.', { tune: 'league', iv: 31, ev: 252 }),
-  boss('elite2', 'The Amazing Gary', 'League Four', 'elite2', [T('Acrobat', 59), T('Polecatapult', 59), T('Mocktopus', 60), T('Kleptocoon', 61)],
+  boss('elite2', 'The Amazing Gary', 'League Four', 'elite2', [T('Acrobat', 55), T('Polecatapult', 55), T('Mocktopus', 56), T('Kleptocoon', 57)],
     'Ladies and gentlemen! Pick a card! Any card! No, not that one. That one\'s mine. They\'re all mine. That\'s the trick.',
     'And for my final trick... I disappear. In shame.', 'A magician never reveals his secrets. Mine is debt.', { tune: 'league', iv: 31, ev: 252 }),
-  boss('elite3', 'Pat and Pat', 'League Four', 'elite3', [T('Bufoon', 60), T('Quillotine', 60), T('Hisstrionic', 61), T('Cactastrophe', 62)],
+  boss('elite3', 'Pat and Pat', 'League Four', 'elite3', [T('Bufoon', 55), T('Quillotine', 55), T('Hisstrionic', 56), T('Cactastrophe', 57)],
     'We\'re Pat and Pat, Pest Control. One of us poisons it. One of us makes it sorry it touched anything. We don\'t remember which is which.',
     'We\'ll send you an invoice.', 'Thirty years in business. Zero repeat customers. That\'s how you know it works.', { tune: 'league', iv: 31, ev: 252 }),
-  boss('elite4', 'The Landlord', 'League Four', 'elite4', [T('Vaultoise', 61), T('Capybarista', 61), T('Escargoliath', 62), T('Boulderdash', 63)],
+  boss('elite4', 'The Landlord', 'League Four', 'elite4', [T('Vaultoise', 56), T('Capybarista', 56), T('Escargoliath', 57), T('Boulderdash', 58)],
     'I own this room. I own the last three rooms. I am not going anywhere, I am not fixing anything, and your deposit is non-refundable.',
     'You\'ll be hearing from my lawyer. He\'s also me.', 'Rent\'s going up. It\'s always going up. That\'s my whole thing.', { tune: 'league', iv: 31, ev: 252 }),
-  boss('champion', 'Mom', 'World Champion', 'champion', [T('Motherclucker', 64), T('Jaguarattle', 64), T('Bureaucrat', 65), T('Mantislam', 66)],
+  boss('champion', 'Mom', 'World Champion', 'champion', [T('Motherclucker', 57), T('Jaguarattle', 57), T('Bureaucrat', 58), T('Mantislam', 59)],
     'Hi, honey. Surprised? I\'ve held this title for nineteen years. Where did you think I went on Thursdays? Now show me you didn\'t waste a year in the tall grass.',
     'Oh, sweetheart. Look at you. ...You\'re still doing the dishes tonight.',
-    'I\'m so proud of you. Also, the scooter\'s battery is dead. We\'ll talk about it at home.', { tune: 'league', iv: 31, ev: 252, money: 20000 }),
+    'I\'m so proud of you. Also, the scooter\'s battery is dead. We\'ll talk about it at home.', { tune: 'league', iv: 28, ev: 200, money: 20000 }),
 ];
 
 for (const b of BOSSES) made.set(b.id, b);

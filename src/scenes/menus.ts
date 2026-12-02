@@ -3,7 +3,7 @@ import { flatSprite, nixieIcon, nixieSprite } from '../art/sprites';
 import { ITEMS, ITEM_LIST, TEMPERAMENTS, itemLabel, tapeFits } from '../data/items';
 import { MOVES, describe } from '../data/moves';
 import { SPECIES, species } from '../data/species';
-import { STYLES } from '../data/styles';
+import { STYLES, STYLE_IDS } from '../data/styles';
 import { setVolume, sfx } from '../engine/audio';
 import { promptText } from '../engine/dom';
 import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
@@ -452,6 +452,43 @@ export async function dexScreen(): Promise<void> {
       } else break;
     }
   }
+}
+
+// ------------------------------------------------------------------ the playstyle guide
+
+/** the ten playstyles: what each does, what two and four of a kind give you, and what beats it */
+export async function stylesScreen(): Promise<void> {
+  const mine = (id: string): number => G.save.party.filter((n) => species(n.sp).style === id).length;
+  await pickScreen({
+    count: STYLE_IDS.length,
+    rect: (i) => [4, 20 + i * 13, 82, 13],
+    draw(c, i) {
+      backdrop(c, 'PLAYSTYLES');
+      box(c, 2, 16, 86, 140, 'plain');
+      STYLE_IDS.forEach((id, k) => {
+        const y = 21 + k * 13;
+        if (k === i) text(c, '▶', 7, y + 1, { color: '#e04848' });
+        const st = STYLES[id];
+        rect(c, 16, y + 1, 5, 7, st.color[0]);
+        ink(c, st.name, 25, y);
+        const n = mine(id);
+        if (n) tiny(c, `x${n}`, 82, y + 2, n >= 2 ? '#c03030' : '#8890a0', 'right');
+      });
+      const st = STYLES[STYLE_IDS[i]!]!;
+      box(c, 90, 16, 148, 140, 'warm');
+      styleTag(c, 96, 21, st.id);
+      let y = para(c, st.blurb, 96, 36, 136, { small: true });
+      const part = (head: string, body: string, col: string): void => {
+        y += 4;
+        tiny(c, head, 96, y, col);
+        y = para(c, body, 96, y + 7, 136, { small: true });
+      };
+      part('TWO IN YOUR PARTY', st.two, '#2868b0');
+      part('ALL FOUR', st.four, '#2868b0');
+      part('WHAT BEATS IT', st.counter, '#c03030');
+      hint(c, 'B: BACK');
+    },
+  });
 }
 
 // ------------------------------------------------------------------ tamer card and options

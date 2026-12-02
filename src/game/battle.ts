@@ -163,7 +163,8 @@ export const aliveCount = (side: Side): number => side.team.filter(alive).length
 export const ctr = (b: Battler, c: Counter): number => b.c[c] ?? 0;
 
 export function stageMult(n: number): number {
-  return n >= 0 ? 1 + 0.25 * n : 1 / (1 + 0.33 * -n);
+  // with flat defenses a little Attack goes a long way, so a stage is a modest step
+  return n >= 0 ? 1 + 0.2 * n : 1 / (1 + 0.25 * -n);
 }
 
 /** stage including timed changes, clamped to -6..6 */
@@ -616,7 +617,8 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
         ev.push({ e: 'hit', s: fs, dmg, block, i, n, soft: rawPlan.soft, floor: rawPlan.floor, spec: m.cat === 'spec', v: snaps(st) });
         const th = thornsNow(t);
         if (th > 0) {
-          const td = Math.min(u.hp, th * ((foeSide.res.spiker ?? 0) >= 4 ? 2 : 1));
+          // the first hit of an attack takes the Thorns in full, the rest of a flurry half
+          const td = Math.min(u.hp, Math.max(1, Math.round(th * (i === 0 ? 1 : 0.5) * ((foeSide.res.spiker ?? 0) >= 4 ? 1.5 : 1))));
           u.hp -= td;
           ev.push({ e: 'thorn', s, dmg: td, v: snaps(st) });
         }
@@ -684,7 +686,8 @@ export function legal(st: BattleState, s: number, a: Action): boolean {
   if (st.phase === 'replace') return false;
   switch (a.t) {
     case 'cards': {
-      if (!a.idx.length || a.idx.length > 4) return false;
+      // one Quick move, then one more
+      if (!a.idx.length || a.idx.length > 2) return false;
       const seen = new Set<number>();
       for (let i = 0; i < a.idx.length; i++) {
         const c = side.hand[a.idx[i]!];

@@ -89,7 +89,7 @@ describe('the deck', () => {
 });
 
 describe('special rules', () => {
-  it('Thorns hurt the attacker once per hit', () => {
+  it('Thorns hurt the attacker on every hit: the first in full, the rest of the attack by half', () => {
     const { state } = createBattle('trainer', 2, { name: 'A', team: [dummy({ moves: ['pitterpat', 'pitterpat', 'pitterpat', 'pitterpat', 'pitterpat'], spe: 99 })] }, { name: 'B', team: [dummy({ style: 'nurturer', moves: ['bristle', 'bristle', 'bristle', 'bristle', 'bristle'], def: 50 })] });
     state.sides[0].choice = { t: 'pass' };
     state.sides[1].choice = { t: 'cards', idx: [0] };
@@ -100,7 +100,7 @@ describe('special rules', () => {
     state.sides[0].choice = { t: 'cards', idx: [0] };
     state.sides[1].choice = { t: 'pass' };
     resolveTurn(state);
-    expect(before - act(state.sides[0]).hp).toBe(thorns * 3);
+    expect(before - act(state.sides[0]).hp).toBe(thorns + 2 * Math.round(thorns / 2));
   });
   it('Poison ignores defense and wears off one stack a turn', () => {
     const { state } = createBattle('trainer', 2, { name: 'A', team: [dummy({ moves: ['sneeze', 'sneeze', 'sneeze', 'sneeze', 'sneeze'] })] }, { name: 'B', team: [dummy({ style: 'nurturer', def: 9999, spd: 9999 })] });
@@ -108,8 +108,9 @@ describe('special rules', () => {
     state.sides[1].choice = { t: 'pass' };
     resolveTurn(state);
     const foe = act(state.sides[1]);
-    expect(foe.hp).toBe(500 - 50);
-    expect(foe.c.poison).toBe(3);
+    // Sneeze: 6 Poison, 2.5% of max HP each
+    expect(foe.hp).toBe(500 - 75);
+    expect(foe.c.poison).toBe(5);
   });
   it('Quick moves let you play another from the same hand', () => {
     const { state } = createBattle('trainer', 2, { name: 'A', team: [dummy({ moves: ['quickjab', 'quickjab', 'quickjab', 'bonk', 'bonk'] })] }, { name: 'B', team: [dummy({ style: 'nurturer' })] });

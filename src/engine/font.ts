@@ -198,7 +198,22 @@ function glyphOf(f: FontDef, ch: string): string[] | undefined {
 }
 
 /** width of one line of text in px (1 px between glyphs) */
+// Screens measure and wrap the same strings every frame, so both remember their answers.
+const measured = new Map<FontDef, Map<string, number>>();
+const wrapped = new Map<string, string[]>();
+
 export function measure(text: string, f: FontDef = MAIN): number {
+  let memo = measured.get(f);
+  if (!memo) measured.set(f, (memo = new Map()));
+  const known = memo.get(text);
+  if (known !== undefined) return known;
+  if (memo.size > 4000) memo.clear();
+  const v = measureNow(text, f);
+  memo.set(text, v);
+  return v;
+}
+
+function measureNow(text: string, f: FontDef): number {
   let w = 0;
   for (const ch of text) {
     if (ch === ' ') w += f.space + 1;
@@ -212,6 +227,16 @@ export function measure(text: string, f: FontDef = MAIN): number {
 
 /** break text into lines no wider than `width` px; '\n' forces a break */
 export function wrap(text: string, width: number, f: FontDef = MAIN): string[] {
+  const key = `${f === MAIN ? 'm' : 't'}${width}|${text}`;
+  const known = wrapped.get(key);
+  if (known) return known;
+  if (wrapped.size > 1500) wrapped.clear();
+  const out = wrapNow(text, width, f);
+  wrapped.set(key, out);
+  return out;
+}
+
+function wrapNow(text: string, width: number, f: FontDef): string[] {
   const out: string[] = [];
   for (const para of text.split('\n')) {
     let line = '';

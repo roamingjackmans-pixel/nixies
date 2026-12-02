@@ -2,13 +2,13 @@
 // and a small "player bot" (walkTo, talkTo, auto) that the end-to-end tests drive the game with.
 import { INFO } from './art/tiles';
 import { sid, species } from './data/species';
-import { layers } from './engine/core';
+import { clock, layers } from './engine/core';
 import { press, release } from './engine/input';
 import { fadeIn } from './engine/ui';
 import { G, addNixie, give, healParty, mint, setFlag } from './game/state';
 import { fightTrainer, fightWild } from './scenes/encounter';
 import type { Overworld } from './scenes/overworld';
-import { getMap } from './world/maps';
+import { allMapIds, getMap } from './world/maps';
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const DX = [0, 0, -1, 1];
@@ -93,6 +93,9 @@ export function installDebug(ow: Overworld): void {
     }),
     species,
     getMap,
+    allMapIds,
+    /** run the game clock faster (tests) */
+    speed: (n: number) => void (clock.speed = n),
     /** press A (and sometimes move the cursor) whenever something other than walking is on screen */
     auto(on: boolean): void {
       window.clearInterval(autoTimer);

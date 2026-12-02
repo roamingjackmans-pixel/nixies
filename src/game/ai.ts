@@ -1,7 +1,7 @@
 // How computer opponents pick a move. They try each thing they could do on a copy of the battle and score how
 // much better off it leaves them. Wild Nixies are careless about it; Master Tamers are not.
 import { MOVES } from '../data/moves';
-import { act, alive, canSwap, ctr, legal, simulate, stageOf, statNow, thornsNow, type Action, type AiLevel, type BattleState, type Side } from './battle';
+import { act, alive, canSwap, ctr, legal, simulate, stageMult, stageOf, statNow, thornsNow, type Action, type AiLevel, type BattleState, type Side } from './battle';
 import { rngStep } from './rng';
 
 /** how good the battle looks for one side: its own health and boosts, minus its troubles */
@@ -12,11 +12,11 @@ function standing(st: BattleState, s: number): number {
   const b = act(side);
   if (!alive(b)) return v - 30;
   v += (20 * b.hp) / b.maxHp;
-  const hasPhys = side.deck.concat(side.hand, side.discard).some((c) => MOVES[c.m]!.cat === 'phys');
-  const hasSpec = side.deck.concat(side.hand, side.discard).some((c) => MOVES[c.m]!.cat === 'spec');
-  v += stageOf(b, 'atk') * (hasPhys ? 7 : 1);
-  v += stageOf(b, 'spa') * (hasSpec ? 7 : 1);
-  v += stageOf(b, 'def') * 5 + stageOf(b, 'spd') * 5 + stageOf(b, 'spe') * 4;
+  // a boost or a drop is worth what the side's own moves make of it: Attack means nothing to a deck of Shield Bashes
+  const use = statUse(side);
+  const worth = (stat: 'atk' | 'def' | 'spa' | 'spd' | 'spe', w: number): number => (stageMult(stageOf(b, stat)) - 1) * w;
+  v += worth('atk', 2 + 32 * use.atk) + worth('spa', 2 + 32 * use.spa);
+  v += worth('def', 22 + 32 * use.def) + worth('spd', 22 + 32 * use.spd) + worth('spe', 16 + 32 * use.spe);
   v += b.conMod * 7;
   for (const t of b.timed) if (t.stat === 'con') v += t.n * 3;
   v += Math.min(25, (ctr(b, 'guard') / b.maxHp) * 60);
@@ -25,6 +25,23 @@ function standing(st: BattleState, s: number): number {
   v -= ctr(b, 'poison') * 5.5 + ctr(b, 'expose') * 6 + ctr(b, 'jam') * 6 + ctr(b, 'stun') * 22;
   v += side.drawBonus * 5;
   return v;
+}
+
+/** the share of a side's attacks that run on each stat */
+function statUse(side: Side): Record<'atk' | 'def' | 'spa' | 'spd' | 'spe', number> {
+  const out = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+  let n = 0;
+  for (const pile of [side.deck, side.hand, side.discard])
+    for (const c of pile) {
+      const m = MOVES[c.m]!;
+      if (m.cat === 'util') continue;
+      n++;
+      if (m.stat === 'def') out.def++;
+      else if (m.stat === 'spe') out.spe++;
+      else if (!m.stat) out[m.cat === 'phys' ? 'atk' : 'spa']++;
+    }
+  if (n) for (const k of Object.keys(out) as (keyof typeof out)[]) out[k] /= n;
+  return out;
 }
 
 function score(st: BattleState, s: number, a: Action): number {
@@ -49,12 +66,6 @@ function cardPlays(side: Side): number[][] {
     side.hand.forEach((_c, i) => {
       if (i !== q) out.push([q, i]);
     });
-    for (const q2 of quick) {
-      if (q2 === q) continue;
-      side.hand.forEach((_c, i) => {
-        if (i !== q && i !== q2) out.push([q, q2, i]);
-      });
-    }
   }
   return out;
 }

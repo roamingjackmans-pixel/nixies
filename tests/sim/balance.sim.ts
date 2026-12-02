@@ -10,12 +10,14 @@ import type { BattlerInit } from '../../src/game/battle';
 import { makeNixie, toBattler } from '../../src/game/calc';
 import { Rng } from '../../src/game/rng';
 import type { StyleId } from '../../src/game/types';
+import { availableAt, formAt } from '../../src/world/trainers';
 
 const GAMES = Number(process.env.GAMES ?? 40);
-const LV = 50;
+const LV = Number(process.env.LV ?? 50);
 
 function team(style: StyleId, rng: Rng): BattlerInit[] {
-  const pool = SPECIES.filter((s) => s.style === style && s.stage === s.stages && !s.legendary);
+  // the forms a tamer would have at this level: fully grown at 50, younger below
+  const pool = SPECIES.filter((s) => s.style === style && s.stage === 1 && !s.legendary && availableAt(s, LV)).map((s) => formAt(s, LV));
   const picks = rng.shuffle([...pool]).slice(0, 4);
   return picks.map((s) => toBattler(makeNixie(s.id, LV, rng, { iv: 15 })));
 }
@@ -66,7 +68,11 @@ test('balance', () => {
     lines.push(`| ${STYLES[s].name} | ${Math.min(...t)} | ${Math.max(...t)} |`);
   }
   mkdirSync('docs/balance', { recursive: true });
-  writeFileSync('docs/balance/report.md', `${lines.join('\n')}\n`);
+  writeFileSync(LV === 50 ? 'docs/balance/report.md' : `docs/balance/report-lv${LV}.md`,`${lines.join('\n')}\n`);
   console.log(lines.slice(0, 20 + STYLE_IDS.length * 2).join('\n'));
-  if (!process.env.NO_ASSERT) for (const o of overall) expect(o.rate, o.s).toBeGreaterThan(0.2);
+  // the owner's rule: every style within 30% of the average (level 50 only; the other levels are in bands.md)
+  if (LV === 50 && !process.env.NO_ASSERT) for (const o of overall) {
+    expect(o.rate, o.s).toBeGreaterThan(0.35);
+    expect(o.rate, o.s).toBeLessThan(0.65);
+  }
 });
