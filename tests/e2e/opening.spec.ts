@@ -364,3 +364,32 @@ test('Info > Stats counts the save slot: a wild battle shows up in the numbers',
   await page.waitForTimeout(300);
   expect(errors).toEqual([]);
 });
+
+test('walking puts one foot forward on one tile and the other foot on the next', async ({ page }) => {
+  const errors = await newGame(page);
+  await page.evaluate(() => window.__nx.waitIdle());
+  expect(await page.evaluate(() => window.__nx.walkTo(2, 2))).toBe(true);
+  await page.evaluate(() => window.__nx.waitIdle());
+  // hold Right across the bedroom and note, every frame drawn, which step it is and which picture is showing
+  await page.keyboard.down('ArrowRight');
+  const seen = await page.evaluate(async () => {
+    const pl = (window.__nx.ow as unknown as { pl: { stepN: number; frame: number; mv: unknown } }).pl;
+    const out: [number, number][] = [];
+    const t0 = performance.now();
+    while (performance.now() - t0 < 900) {
+      await new Promise((r) => requestAnimationFrame(r));
+      if (pl.mv) out.push([pl.stepN, pl.frame]);
+    }
+    return out;
+  });
+  await page.keyboard.up('ArrowRight');
+  const steps = [...new Set(seen.map(([n]) => n))];
+  expect(steps.length).toBeGreaterThanOrEqual(3);
+  for (const n of steps) {
+    const frames = seen.filter(([k]) => k === n).map(([, f]) => f);
+    // one foot per tile, never both: 1 on one tile, 2 on the next, and standing (0) as the legs pass
+    expect(new Set(frames.filter((f) => f > 0)), `step ${n}: ${frames.join('')}`).toEqual(new Set([n % 2 ? 2 : 1]));
+  }
+  expect(seen.some(([, f]) => f === 0)).toBe(true);
+  expect(errors).toEqual([]);
+});

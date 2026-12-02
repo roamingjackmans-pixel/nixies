@@ -1,5 +1,5 @@
 // People on the overworld: 16 x 20 sprites drawn from a small description (skin, hair, clothes, hat), in four
-// directions with a two-step walk.
+// directions, with a walk that puts one foot forward and then the other.
 import { Raster, hex, lighten, mix, type Col } from './raster';
 
 export interface Look {
@@ -69,7 +69,7 @@ export const LOOKS: Record<string, Look> = {
 export const CH_W = 16;
 export const CH_H = 20;
 
-/** dir: 0 down, 1 up, 2 left, 3 right; frame: 0 standing, 1 and 2 walking */
+/** dir: 0 down, 1 up, 2 left, 3 right; frame: 0 standing, 1 a step with one foot, 2 a step with the other */
 export function drawChar(look: Look, dir: number, frame: number): Raster {
   const r = new Raster(CH_W, CH_H);
   const skin = hex(look.skin);
@@ -78,7 +78,6 @@ export function drawChar(look: Look, dir: number, frame: number): Raster {
   const hairL = lighten(hair, 0.3);
   const top = hex(look.top);
   const topD = mix(top, 0xff000000, 0.25);
-  const bottom = hex(look.bottom);
   const shoe = hex('#383038');
   // the side view below is drawn facing left (eye and cap brim on the left), so facing right is the mirror image
   const flip = dir === 3;
@@ -88,43 +87,78 @@ export function drawChar(look: Look, dir: number, frame: number): Raster {
   const box = (x: number, y: number, w: number, h: number, c: Col): void => {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, c);
   };
-  const bob = frame ? 1 : 0;
+  // A step is one frame: 1 puts one foot forward, 2 the other, and the walk passes through standing (0) in between.
+  // The body dips a pixel while the legs are apart.
+  const stride = frame === 1 || frame === 2;
+  const by = 9 + (stride ? 1 : 0);
+  const hip = by + 6;
+  const pants = hex(look.bottom);
+  const pantsD = mix(pants, 0xff000000, 0.35);
   // legs
   if (side) {
-    const a = frame === 1 ? -2 : frame === 2 ? 2 : 0;
-    box(6 + Math.min(0, a), 15, 3, 3, bottom);
-    box(8 + Math.max(0, a), 15, 3, 3, mix(bottom, 0xff000000, 0.2));
-    box(6 + Math.min(0, a), 18, 3, 1, shoe);
-    box(8 + Math.max(0, a), 18, 3, 1, shoe);
-    if (frame) box(7, 15, 3, 2, bottom);
+    if (!stride) {
+      box(8, 15, 3, 3, pantsD);
+      box(6, 15, 3, 3, pants);
+      box(6, 18, 5, 1, shoe);
+    } else {
+      // frame 1: the near leg strides ahead and the far (darker) one trails with its heel up; frame 2: they swap
+      const lead = frame === 1 ? pants : pantsD;
+      const trail = frame === 1 ? pantsD : pants;
+      box(8, hip, 3, 1, trail);
+      box(9, hip + 1, 3, 1, shoe);
+      box(5, hip, 3, 1, lead);
+      box(4, hip + 1, 3, 1, lead);
+      box(3, hip + 2, 4, 1, shoe);
+    }
+  } else if (!stride) {
+    box(5, 15, 6, 3, pants);
+    box(5, 18, 6, 1, shoe);
   } else {
-    const l = frame === 1 ? 1 : 0;
-    const rr = frame === 2 ? 1 : 0;
-    box(5, 15, 3, 3 - l, bottom);
-    box(8, 15, 3, 3 - rr, bottom);
-    box(5, 18 - l, 3, 1, shoe);
-    box(8, 18 - rr, 3, 1, shoe);
+    // seen from the front or the back, the foot nearer the camera is planted low and wide, the other one lifted
+    // behind it: frame 1 plants the foot on the left of the picture, frame 2 the one on the right
+    const low = frame === 1 ? 5 : 8;
+    const high = frame === 1 ? 8 : 5;
+    box(high, hip, 3, 1, pantsD);
+    box(high, hip + 1, 3, 1, shoe);
+    box(low, hip, 3, 2, pants);
+    box(frame === 1 ? 4 : 8, hip + 2, 4, 1, shoe);
   }
-  // body
-  const by = 9 + bob;
+  // body; the arms go on after the apron and the coat, so they swing in front of both
+  const farArm = (x: number): void => {
+    put(x, by + 3, mix(top, 0xff000000, 0.4));
+    put(x, by + 4, skinD);
+  };
   if (side) {
+    // the far arm swings the other way to the near one: only its hand shows, past the edge of the body
+    if (stride) farArm(frame === 1 ? 4 : 11);
     box(5, by, 6, 6, top);
     box(5, by, 1, 6, topD);
-    const sw = frame === 1 ? 1 : frame === 2 ? -1 : 0;
-    box(7 + sw, by + 1, 2, 4, topD);
-    put(7 + sw, by + 5, skin);
-    put(8 + sw, by + 5, skin);
-  } else {
-    box(4, by, 8, 6, top);
-    box(4, by, 1, 5, topD);
-    box(11, by, 1, 5, topD);
-    put(4, by + 5, skin);
-    put(11, by + 5, skin);
-  }
+  } else box(5, by, 6, 6, top);
   if (look.extra === 'apron' && !up) box(side ? 8 : 6, by + 1, side ? 3 : 4, 5, hex('#f8f8f8'));
   if (look.extra === 'coat') {
     box(side ? 5 : 4, by + 4, side ? 6 : 8, 4, top);
     if (!up && !side) box(7, by, 2, 6, hex('#d0d8e0'));
+  }
+  if (side) {
+    // each arm swings against its own leg: back while the near leg leads (frame 1), forward when it trails
+    const sw = frame === 1 ? 1 : frame === 2 ? -1 : 0;
+    if (!sw) {
+      box(7, by + 1, 2, 4, topD);
+      box(7, by + 5, 2, 1, skin);
+    } else {
+      box(7, by + 1, 2, 1, topD);
+      box(7 + sw, by + 2, 2, 2, topD);
+      box(7 + sw * 2, by + 4, 2, 1, skin);
+    }
+  } else {
+    // the arm on the side of the planted foot is drawn short (swung away from the camera), the other one long
+    const arm = (x: number, swing: number): void => {
+      box(x, by, 1, 5 + swing, topD);
+      put(x, by + 5 + swing, skin);
+    };
+    const sw = frame === 1 ? -1 : frame === 2 ? 1 : 0;
+    arm(4, sw);
+    arm(11, -sw);
   }
   if (look.extra === 'tie' && !up && !side) {
     put(7, by, hex('#f8f8f8'));
@@ -133,7 +167,7 @@ export function drawChar(look: Look, dir: number, frame: number): Raster {
   }
   if (look.extra === 'scarf') box(side ? 5 : 4, by, side ? 6 : 8, 2, hex('#e85848'));
   // head
-  const hy = 1 + bob;
+  const hy = by - 8;
   box(4, hy + 1, 8, 7, skin);
   box(5, hy, 6, 9, skin);
   box(5, hy + 8, 6, 1, skinD);

@@ -24,6 +24,8 @@ import { bondCheck, careHeal, judge, moveTutor, playPen, shadyTrader, shop, tape
 const DX = [0, 0, -1, 1];
 const DY = [1, -1, 0, 0];
 const OPP = [1, 0, 3, 2];
+/** how much of each tile walked is spent with a foot out (the rest passes through standing) */
+const STRIDE = 0.55;
 
 interface NpcRT {
   def: NpcDef;
@@ -33,6 +35,8 @@ interface NpcRT {
   py: number;
   dir: number;
   frame: number;
+  /** steps taken so far: even steps lead with one foot, odd steps with the other */
+  stepN: number;
   look: string;
   /** walking: from/to in pixels */
   mv: { fx: number; fy: number; tx: number; ty: number; t: number; dur: number } | null;
@@ -128,7 +132,7 @@ export class Overworld implements Layer {
       if (d.hideIf && flag(d.hideIf)) continue;
       if (d.showIf && !flag(d.showIf)) continue;
       const look = d.trainer ? trainer(d.trainer).look : d.look;
-      this.npcs.push({ def: d, x: d.x, y: d.y, px: d.x * TS, py: d.y * TS, dir: d.dir, frame: 0, look, mv: null, wait: 500 + Math.random() * 2000, alert: 0 });
+      this.npcs.push({ def: d, x: d.x, y: d.y, px: d.x * TS, py: d.y * TS, dir: d.dir, frame: 0, stepN: 0, look, mv: null, wait: 500 + Math.random() * 2000, alert: 0 });
     }
   }
 
@@ -621,17 +625,20 @@ export class Overworld implements Layer {
     this.banner.t += dt;
     if (top) G.save.playMs += dt;
     const p = this.pl;
-    const stepMover = (o: { px: number; py: number; mv: NpcRT['mv']; frame: number }): boolean => {
+    // one tile is one step: the leading foot is out for the first part of it, then the walker passes through standing,
+    // and the next tile leads with the other foot
+    const stepMover = (o: { px: number; py: number; mv: NpcRT['mv']; frame: number; stepN: number }): boolean => {
       const mv = o.mv;
       if (!mv) return false;
       mv.t += dt;
       const k = Math.min(1, mv.t / mv.dur);
       o.px = mv.fx + (mv.tx - mv.fx) * k;
       o.py = mv.fy + (mv.ty - mv.fy) * k;
-      o.frame = k < 0.5 ? 1 : 2;
+      o.frame = k < STRIDE ? (o.stepN & 1 ? 2 : 1) : 0;
       if (k >= 1) {
         o.mv = null;
         o.frame = 0;
+        o.stepN++;
         return true;
       }
       return false;
@@ -654,7 +661,6 @@ export class Overworld implements Layer {
     if (p.mv) {
       const wasJump = p.jump;
       if (stepMover(p)) {
-        p.stepN++;
         void wasJump;
         void this.run(() => this.arrived());
       } else if (p.jump) p.jump = Math.sin(Math.min(1, p.mv!.t / p.mv!.dur) * Math.PI) * 7 + 0.01;
@@ -763,7 +769,8 @@ export class Overworld implements Layer {
           c.globalAlpha = 1;
         }
         if (p.surf) c.drawImage(flamingoSprite(), sx - 2, sy + 6 + (frame ? 1 : 0));
-        const img = charSprite(`player${G.save.look}`, p.dir, p.frame);
+        // riding the flamingo you sit still: no striding arms above the water
+        const img = charSprite(`player${G.save.look}`, p.dir, p.surf ? 0 : p.frame);
         if (p.surf) c.drawImage(img, 0, 0, 16, 14, sx, sy - 6 + (frame ? 1 : 0), 16, 14);
         else {
           c.drawImage(img, sx, sy - 5);

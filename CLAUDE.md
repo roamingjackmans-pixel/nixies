@@ -101,6 +101,7 @@ $env:TOUR = '1'; npx playwright test tour.spec          # the bot visits every m
                                                         #   PARTS=12 PART=n for a slice, CLEAR=1 to cut bamboo and boulders)
 $env:PERF = '1'; npx playwright test perf.spec          # prints frame cost, map load time and how long a battle turn takes
 npm run sheets              # contact sheets of all 153 Nixies -> sheets/ (look at them after touching the art)
+npx vitest run --config vitest.sim.config.ts walk        # the people's walk cycle -> sheets/walk.png (WALK_LOOKS=all)
 npx vitest run --config vitest.sim.config.ts flashjson   # rewrite public/flash.json from src/flash/mods.ts
 npx vitest run --config vitest.sim.config.ts icons       # rewrite the app icons
 ```
