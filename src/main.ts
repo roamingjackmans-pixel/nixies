@@ -3,13 +3,13 @@
 import { isInstalledApp, isIos } from './net/install';
 import { pauseAudio, setVolume, unlockAudio } from './engine/audio';
 import { startFullscreen } from './engine/fullscreen';
-import { push, startLoop } from './engine/core';
+import { pop, push, startLoop } from './engine/core';
 import { initScreen } from './engine/gfx';
 import { initInput } from './engine/input';
 import { initPad, setPadAlways } from './engine/pad';
-import { fadeIn, uiOpts } from './engine/ui';
+import { fadeIn, fadeOut, uiOpts } from './engine/ui';
 import { G } from './game/state';
-import { adopt, resume, saveIsLive, saveOnExit, saveSoon } from './net/cloud';
+import { adopt, leaveGame, resume, saveIsLive, saveOnExit, saveSoon } from './net/cloud';
 import { linkDesk } from './net/link';
 import { startUpdates } from './net/update';
 import { Overworld } from './scenes/overworld';
@@ -43,7 +43,7 @@ async function boot(): Promise<void> {
   startFullscreen(isInstalledApp(), isIos());
 
   // a cloud save, if a session is already open (never wait long for it)
-  const cloudSave = await Promise.race([resume(), new Promise<null>((r) => setTimeout(() => r(null), 3500))]);
+  let cloudSave = await Promise.race([resume(), new Promise<null>((r) => setTimeout(() => r(null), 3500))]);
   for (;;) {
     const save = await titleScreen(cloudSave);
     adopt(save);
@@ -52,16 +52,28 @@ async function boot(): Promise<void> {
     setVolume(o.sound, o.music);
     setPadAlways(o.pad);
     if (save.flags.starter) setRivalStarter(save.flags.starter);
-    const quit = new Promise<void>((res) => {
-      const ow = new Overworld({ link: () => linkDesk(), save: () => saveSoon(true), quit: res });
-      const id = hasMap(save.map) ? save.map : 'home1f';
-      ow.load(id, save.x, save.y, save.dir);
-      push(ow);
-      if (import.meta.env.DEV) void import('./debug').then((d) => d.installDebug(ow));
+    let left!: () => void;
+    const quit = new Promise<void>((res) => (left = res));
+    const ow = new Overworld({
+      link: () => linkDesk(),
+      save: () => saveSoon(true),
+      // pause menu > Quit: save, fade out, and back to the title
+      quit: async () => {
+        await leaveGame();
+        await fadeOut(400);
+        left();
+      },
     });
+    const id = hasMap(save.map) ? save.map : 'home1f';
+    ow.load(id, save.x, save.y, save.dir);
+    push(ow);
+    if (import.meta.env.DEV) void import('./debug').then((d) => d.installDebug(ow));
     saveSoon();
     await fadeIn(300);
     await quit;
+    pop(ow);
+    // the save just written on this device is the newest one now (the title shows it as Continue)
+    cloudSave = null;
   }
 }
 

@@ -133,3 +133,46 @@ test('sitting on the title screen never touches the save', async ({ page }) => {
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => localStorage.getItem('nixies.save.v1'))).toBe(kept);
 });
+
+test('Quit in the pause menu saves, goes back to the title, and Continue picks up where you were', async ({ page }) => {
+  const errors = await newGame(page);
+  type Top = { kind: string; labels?: string[] };
+  const nx = (): Promise<{ map: string; x: number; y: number; dir: number }> =>
+    page.evaluate(() => {
+      const w = window.__nx as unknown as { ow: { map: { id: string }; pl: { x: number; y: number; dir: number } } };
+      return { map: w.ow.map.id, x: w.ow.pl.x, y: w.ow.pl.y, dir: w.ow.pl.dir };
+    });
+  const top = (): Promise<Top> => page.evaluate(() => (window.__nx as unknown as { top(): Top }).top()).catch(() => ({ kind: 'none' }));
+  const menu = (label: string): Promise<boolean> => page.evaluate((l) => (window.__nx as unknown as { menu(l: string): Promise<boolean> }).menu(l), label);
+  await page.evaluate(() => window.__nx.waitIdle());
+  // the bot answers menus by itself when auto is on: this test picks every choice itself
+  await page.evaluate(() => window.__nx.auto(false));
+  const before = await nx();
+  // the pause menu has Quit and no Close
+  await page.keyboard.press('m');
+  await expect.poll(async () => (await top()).labels ?? []).toContain('Quit');
+  expect((await top()).labels).not.toContain('Close');
+  expect(await menu('Quit')).toBe(true);
+  expect(await menu('Yes')).toBe(true);
+  // back on the title, with the game saved where you stood
+  await expect.poll(async () => (await top()).labels ?? [], { timeout: 15_000 }).toContain('Continue');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('nixies.save.v1') ?? 'null'));
+  expect(saved.name).toBe('Joe');
+  expect({ map: saved.map, x: saved.x, y: saved.y }).toEqual({ map: before.map, x: before.x, y: before.y });
+  // the title is "no save chosen" again: hiding the page now writes nothing
+  const raw = await page.evaluate(() => localStorage.getItem('nixies.save.v1'));
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => localStorage.getItem('nixies.save.v1'))).toBe(raw);
+  // Continue: the same place
+  const oldBot = await page.evaluate(() => {
+    (window as unknown as { __old: unknown }).__old = window.__nx;
+    return true;
+  });
+  expect(oldBot).toBe(true);
+  expect(await menu('Continue')).toBe(true);
+  await page.waitForFunction(() => window.__nx !== (window as unknown as { __old: unknown }).__old, undefined, { timeout: 15_000 });
+  await page.evaluate(() => window.__nx.waitIdle());
+  const after = await nx();
+  expect({ map: after.map, x: after.x, y: after.y }).toEqual({ map: before.map, x: before.x, y: before.y });
+  expect(errors).toEqual([]);
+});

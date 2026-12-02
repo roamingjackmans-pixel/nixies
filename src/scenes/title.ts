@@ -1,10 +1,11 @@
 // The title screen, starting a new game, and the account panel (sign in, make an account, reset a password).
-import { nixieSprite } from '../art/sprites';
+import { CH_H, CH_W } from '../art/chars';
+import { charSprite, nixieSprite } from '../art/sprites';
 import { SPECIES } from '../data/species';
 import { music, sfx } from '../engine/audio';
 import { pop, push, type Layer } from '../engine/core';
 import { button, h, openPanel, promptText } from '../engine/dom';
-import { H, W, ctxOf, lit, makeCanvas, rect, text, tiny, type Ctx } from '../engine/gfx';
+import { H, W, box, ctxOf, lit, makeCanvas, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { FULLSCREEN_TEXT, fullscreenChanged, fullscreenSupported, isFullscreen, toggleFullscreen } from '../engine/fullscreen';
 import { ask, choose, fadeIn, fadeOut, INTERRUPTED, say } from '../engine/ui';
 import { newSave, type Save } from '../game/state';
@@ -283,10 +284,23 @@ export async function titleScreen(cloudSave: Save | null): Promise<Save> {
   }
 }
 
+/**
+ * Beside the "Your look" choice: the tamer you would play as, three times size, walking on the spot and turning
+ * (front, left, back, right) so every side of the look shows. Follows the cursor.
+ */
+function lookPreview(c: Ctx, i: number): void {
+  const t = performance.now();
+  const dir = [0, 2, 1, 3][Math.floor(t / 900) % 4]!;
+  const frame = [0, 1, 0, 2][Math.floor(t / 180) % 4]!;
+  box(c, 38, 72, 58, 74, 'plain');
+  rect(c, 42, 136, 50, 1, '#d8dce8');
+  c.drawImage(charSprite(`player${i}`, dir, frame), 43, 78, CH_W * 3, CH_H * 3);
+}
+
 async function newGame(): Promise<Save | null> {
   const name = await promptText('New game', 'What is your name?', cloud.user?.name.slice(0, 10) ?? '', 10);
   if (!name) return null;
-  const look = await choose(['The red cap', 'The white visor'], { title: 'Your look', x: 70, y: 84, cancel: 0 });
+  const look = await choose(['The red cap', 'The white visor'], { title: 'Your look', x: 102, y: 84, cancel: 0, under: lookPreview });
   const s = newSave(name, Math.max(0, look));
   await fadeOut(300);
   const veil: Layer = { opaque: true, draw: (c) => rect(c, 0, 0, W, H, '#181828') };

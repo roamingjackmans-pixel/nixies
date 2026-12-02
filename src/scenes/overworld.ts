@@ -40,9 +40,12 @@ export interface Hooks {
   link(): Promise<void>;
   /** write the save (and send it to the cloud when signed in) */
   save(): void;
-  /** leave to the title screen */
-  quit(): void;
+  /** save, then leave to the title screen (resolves once the screen has faded out) */
+  quit(): Promise<void>;
 }
+
+/** Pause menu > Quit (font glyphs checked in tests/unit/pwa.test.ts) */
+export const QUIT_ASK = 'Quit to the title screen? Your game is saved first.';
 
 export class Overworld implements Layer {
   opaque = true;
@@ -548,8 +551,9 @@ export class Overworld implements Layer {
 
   async pause(): Promise<void> {
     for (;;) {
-      const items = ['Nixies', 'Bag', 'Nixipedia', 'Playstyles', 'Tamer card', 'Save', 'Options', 'Close'];
-      const i = await choose(items.map((label, k) => ({ label, disabled: k === 2 && !have('nixipedia') })), { x: W - 4, right: true, y: 4, title: G.save.name });
+      // no Close: B, a tap outside the menu or the Menu button again closes it ("extra" returns -2 - n for Menu)
+      const items = ['Nixies', 'Bag', 'Nixipedia', 'Playstyles', 'Tamer card', 'Save', 'Options', 'Quit'];
+      const i = await choose(items.map((label, k) => ({ label, disabled: k === 2 && !have('nixipedia') })), { x: W - 4, right: true, y: 4, title: G.save.name, extra: true });
       if (i === 0) await partyScreen();
       else if (i === 1) await bagScreen();
       else if (i === 2) await dexScreen();
@@ -560,7 +564,17 @@ export class Overworld implements Layer {
         sfx('save');
         await say('Saved. Your progress is safe on this device, and in the cloud if you are signed in.');
       } else if (i === 6) await optionsScreen();
-      else return;
+      else if (i === 7) {
+        if (!(await ask(QUIT_ASK, {}, false))) continue;
+        // where you stand goes into the save before it is written (run() only does this once it has finished)
+        G.save.x = this.pl.x;
+        G.save.y = this.pl.y;
+        G.save.dir = this.pl.dir;
+        sfx('save');
+        // saves, fades out and goes back to the title (main.ts); busy until then, so nothing moves meanwhile
+        await this.hooks.quit();
+        return;
+      } else return;
     }
   }
 

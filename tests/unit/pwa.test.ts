@@ -44,8 +44,9 @@ describe('installing', () => {
     expect(html).toContain('viewport-fit=cover');
   });
 
-  it('the install, update and fullscreen options use only letters the pixel font has', () => {
-    for (const s of [...Object.values(INSTALL_TEXT), ...Object.values(UPDATE_TEXT), ...Object.values(FULLSCREEN_TEXT)]) for (const ch of s) expect(hasGlyph(ch), `"${ch}" in "${s}"`).toBe(true);
+  it('the install, update, fullscreen and quit texts use only letters the pixel font has', async () => {
+    const { QUIT_ASK } = await import('../../src/scenes/overworld');
+    for (const s of [...Object.values(INSTALL_TEXT), ...Object.values(UPDATE_TEXT), ...Object.values(FULLSCREEN_TEXT), QUIT_ASK]) for (const ch of s) expect(hasGlyph(ch), `"${ch}" in "${s}"`).toBe(true);
   });
 
   it('the title menu is wide enough for its longest row', () => {

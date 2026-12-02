@@ -158,6 +158,25 @@ export async function signOut(): Promise<void> {
   cloud.status = 'off';
 }
 
+/**
+ * Quit to the title (pause menu): save here, and to the cloud when signed in (waiting for it a few seconds at most),
+ * then save nothing more until a save is chosen on the title screen again, as at the start.
+ */
+export async function leaveGame(): Promise<void> {
+  if (G.flash || !live) return;
+  writeLocal();
+  if (cloud.user) {
+    window.clearTimeout(timer);
+    const sent = (async (): Promise<void> => {
+      // a save already on its way may hold an older copy: let it land, then send this one
+      while (sending) await new Promise((r) => setTimeout(r, 100));
+      await push();
+    })();
+    await Promise.race([sent, new Promise((r) => setTimeout(r, 5000))]);
+  }
+  live = false;
+}
+
 /** start playing a save */
 export function adopt(s: Save): void {
   loadSave(s);

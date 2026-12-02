@@ -79,7 +79,8 @@ export function drawChar(look: Look, dir: number, frame: number): Raster {
   const topD = mix(top, 0xff000000, 0.25);
   const bottom = hex(look.bottom);
   const shoe = hex('#383038');
-  const flip = dir === 2;
+  // the side view below is drawn facing left (eye and cap brim on the left), so facing right is the mirror image
+  const flip = dir === 3;
   const side = dir >= 2;
   const up = dir === 1;
   const put = (x: number, y: number, c: Col): void => r.set(flip ? 15 - x : x, y, c);
