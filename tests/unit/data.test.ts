@@ -59,6 +59,33 @@ describe('the Nixies', () => {
     for (const s of SPECIES.filter((x) => x.legendary)) expect(bst(s)).toBeGreaterThanOrEqual(640);
   });
 
+  it('families of one playstyle share a theme, not a stat spread', () => {
+    // the owner's rule: two Nixies of a style must not be the same Nixie with a different sprite
+    const finals = SPECIES.filter((s) => s.stage === s.stages && !s.legendary);
+    for (const st of STYLE_IDS) {
+      const fam = finals.filter((s) => s.style === st);
+      for (let a = 0; a < fam.length; a++)
+        for (let b = a + 1; b < fam.length; b++) {
+          const d = fam[a]!.base.map((v, i) => Math.abs(v - fam[b]!.base[i]!));
+          const all = d.reduce((x, y) => x + y, 0);
+          expect(all, `${fam[a]!.name} / ${fam[b]!.name}: ${d.join(' ')}`).toBeGreaterThanOrEqual(65);
+          expect(d.filter((v) => v >= 14).length, `${fam[a]!.name} / ${fam[b]!.name}: ${d.join(' ')}`).toBeGreaterThanOrEqual(2);
+        }
+      // and across the style every stat has a real range: some are fast and some are not, and so on
+      for (let i = 0; i < 6; i++) {
+        const vals = fam.map((s) => s.base[i]!);
+        expect(Math.max(...vals) - Math.min(...vals), `${st} stat ${i}`).toBeGreaterThanOrEqual(30);
+      }
+    }
+    // it shows from the start: the four Flurries of Route 1 and the lab
+    const firsts = ['Chipmunch', 'Peepsqueak', 'Larvalous', 'Nibblit'].map((n) => SPECIES.find((s) => s.name === n)!);
+    for (let a = 0; a < firsts.length; a++)
+      for (let b = a + 1; b < firsts.length; b++) {
+        const d = firsts[a]!.base.map((v, i) => Math.abs(v - firsts[b]!.base[i]!));
+        expect(d.reduce((x, y) => x + y, 0), `${firsts[a]!.name} / ${firsts[b]!.name}`).toBeGreaterThanOrEqual(45);
+      }
+  });
+
   it('every Nixie can be drawn, front and back', () => {
     for (const s of SPECIES) {
       expect(PLAN_NAMES, s.name).toContain(s.art.plan);

@@ -18,8 +18,10 @@ import { G, PARTY_MAX, dexCounts, have, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie } from '../game/types';
 import { INSTALL_TEXT, installOffer, promptInstall } from '../net/install';
 import { UPDATE_TEXT, switchNow, updateWaiting } from '../net/update';
+import { REGION, growsFrom, habitats, placeOf, type Habitat } from '../world/habitat';
 import { areaName, levelCap, nuzlocke, wildAreas } from '../world/rules';
 import { checkEvolutions, evolutionScene, learnMove, resonanceText } from './progress';
+import { drawRegion } from './regionmap';
 import { SEX_COLOR, SEX_WORD, drawSex } from './sexmark';
 
 const BG = '#3a6ea5';
@@ -380,41 +382,126 @@ export async function bagScreen(): Promise<void> {
 
 // ------------------------------------------------------------------ the Nixipedia
 
-async function dexEntry(id: number): Promise<number> {
+/** which page of an entry is open (0 about it, 1 where it lives); kept as you flip through entries */
+let dexPage = 0;
+const DEX_PAGES = ['ABOUT', 'WHERE'];
+/** the two page tabs in the title bar, for taps */
+const DEX_TABS: [number, number, number, number][] = [[150, 0, 44, 14], [194, 0, 46, 14]];
+
+/** what the Where page says about how a Nixie is met at the place picked */
+export const WHERE_TEXT = {
+  unknown: 'Where it lives is a mystery. Befriend one and the Nixipedia will mark the map.',
+  nowhere: 'Not found in the wild.',
+  wild: 'IN THE TALL GRASS',
+  cave: 'ANYWHERE IN THE CAVE',
+  water: 'OUT ON THE WATER',
+  gift: 'A GIFT FROM DR. FENNIMORE',
+  legend: 'ONCE YOU ARE CHAMPION',
+};
+
+function dexAbout(c: Ctx, id: number, caught: boolean, t: number): void {
   const sp = species(id);
+  box(c, 2, 16, 76, 76, 'warm');
+  c.drawImage(nixieSprite(id, { frame: Math.floor(t / 500) % 2 }), 8, 20);
+  box(c, 80, 16, 158, 76, 'plain');
+  ink(c, sp.name, 88, 22);
+  styleTag(c, 232 - measure(STYLES[sp.style].name) - 8, 20, sp.style);
+  tiny(c, `THE ${sp.kind.toUpperCase()} NIXIE`, 88, 35, '#606878');
+  if (caught) {
+    // base stats: a bar and the number, so two Nixies of one playstyle can be told apart at a glance
+    const best = Math.max(...sp.base);
+    STATS.forEach((s, i) => {
+      const y = 45 + i * 7;
+      const v = sp.base[i]!;
+      tiny(c, STAT_NAMES[s].toUpperCase().slice(0, 7), 88, y, '#606878');
+      bar(c, 122, y, 50, 4, v / 180, v === best ? '#e8a020' : '#48a0e8', '#d8e0e8');
+      tiny(c, String(v), 188, y, v === best ? '#b87010' : '#404858', 'right');
+    });
+    tiny(c, `TOTAL ${sp.base.reduce((a, b) => a + b, 0)}`, 196, 45, '#404858');
+    tiny(c, `CON ${sp.con}`, 196, 53, '#c89010');
+    // the Daycare: who it can have eggs with, and how many in a hundred are female
+    tiny(c, GROUPS[sp.group].name.toUpperCase(), 196, 63, '#a03868');
+    if (sp.female !== null) {
+      tiny(c, `♀ ${Math.round(sp.female * 100)}%`, 196, 71, SEX_COLOR.f);
+      tiny(c, `♂ ${Math.round((1 - sp.female) * 100)}%`, 196, 79, SEX_COLOR.m);
+    }
+  } else tiny(c, 'BEFRIEND ONE TO LEARN MORE', 88, 64, '#8898a8');
+  box(c, 2, 94, 236, 54, 'plain');
+  if (caught) {
+    const y = para(c, sp.dex, 10, 100, 220, { small: true, max: 4 });
+    para(c, sp.hint, 10, y + 2, 220, { small: true, max: 3, color: '#3868b0' });
+  } else para(c, 'You have seen this Nixie but never made friends with one.', 10, 102, 220);
+}
+
+/** the Where page: the region map with the places it lives flashing, and the list of them (once you have befriended one) */
+function dexWhere(c: Ctx, id: number, caught: boolean, homes: Habitat[], cur: number, here: string | null, t: number): void {
+  const sp = species(id);
+  box(c, 2, 16, 134, 132, 'plain');
+  const picked = homes[cur];
+  drawRegion(c, 4, 18, { flash: homes.map((h) => h.area), pick: picked?.area, here, t });
+  box(c, 138, 16, 100, 132, 'warm');
+  c.drawImage(nixieIcon(id, false, Math.floor(t / 400) % 2), 140, 17);
+  tiny(c, `NO. ${String(id).padStart(3, '0')}`, 176, 24, '#806040');
+  tiny(c, !caught ? '? PLACES' : !homes.length ? 'NOT WILD' : `${homes.length} PLACE${homes.length === 1 ? '' : 'S'}`, 176, 33, '#806040');
+  ink(c, sp.name, 144, 50);
+  rect(c, 143, 62, 90, 1, '#e0c898');
+  if (!caught) {
+    para(c, WHERE_TEXT.unknown, 144, 68, 88, { small: true });
+    return;
+  }
+  if (!homes.length) {
+    const from = growsFrom(id);
+    para(c, from ? `${WHERE_TEXT.nowhere} It grows from ${species(from).name}.` : WHERE_TEXT.nowhere, 144, 68, 88, { small: true });
+    return;
+  }
+  // seven rows fit; the list follows the cursor past that
+  const top = Math.max(0, Math.min(homes.length - 7, cur - 3));
+  for (let k = 0; k < 7; k++) {
+    const h = homes[top + k];
+    if (!h) break;
+    const y = 67 + k * 8;
+    const sel = top + k === cur;
+    if (sel) tiny(c, '▶', 142, y, '#e04848');
+    tiny(c, h.name.toUpperCase(), 148, y, sel ? '#c03030' : '#283040');
+    tiny(c, h.lo === h.hi ? `L${h.lo}` : `L${h.lo}-${h.hi}`, 234, y, h.how === 'water' ? '#3070c8' : '#806040', 'right');
+  }
+  if (picked) {
+    rect(c, 143, 126, 90, 1, '#e0c898');
+    const cave = REGION[picked.area]?.kind === 'cave';
+    para(c, picked.how === 'wild' ? (cave ? WHERE_TEXT.cave : WHERE_TEXT.wild) : WHERE_TEXT[picked.how], 144, 130, 88, { small: true, max: 2, color: picked.how === 'water' ? '#3070c8' : '#806040' });
+  }
+}
+
+async function dexEntry(id: number): Promise<number> {
   const caught = G.save.caught.includes(id);
-  return pickScreen({
-    count: 1,
-    lr: true,
-    draw(c, _i, t) {
-      backdrop(c, `NIXIPEDIA  NO. ${String(id).padStart(3, '0')}`);
-      box(c, 2, 16, 76, 76, 'warm');
-      c.drawImage(nixieSprite(id, { frame: Math.floor(t / 500) % 2 }), 8, 20);
-      box(c, 80, 16, 158, 76, 'plain');
-      ink(c, sp.name, 88, 22);
-      tiny(c, `THE ${sp.kind.toUpperCase()} NIXIE`, 88, 35, '#606878');
-      styleTag(c, 88, 44, sp.style);
-      if (caught) {
-        STATS.forEach((s, i) => {
-          tiny(c, STAT_NAMES[s].toUpperCase().slice(0, 7), 88, 60 + i * 5, '#606878');
-          bar(c, 124, 60 + i * 5, 60, 3, sp.base[i]! / 160, '#48a0e8', '#d8e0e8');
+  // where it lives is unknown until you have befriended one
+  const homes = caught ? habitats(id) : [];
+  const here = placeOf(G.save.map);
+  let cur = 0;
+  for (;;) {
+    const where = dexPage === 1;
+    const r = await pickScreen({
+      count: where ? Math.max(1, homes.length) : 1,
+      start: where ? cur : 0,
+      lr: true,
+      taps: DEX_TABS,
+      onMove: (i) => (cur = i),
+      draw(c, i, t) {
+        backdrop(c, `NIXIPEDIA  NO. ${String(id).padStart(3, '0')}`);
+        DEX_PAGES.forEach((label, k) => {
+          const [x, , w] = DEX_TABS[k]!;
+          panel(c, x, 2, w - 2, 11, k === dexPage ? '#f8d040' : '#58708c');
+          tiny(c, label, x + (w - 2) / 2, 5, k === dexPage ? '#283848' : '#c8d8e8', 'center');
         });
-        tiny(c, `CON ${sp.con}`, 196, 60, '#c89010');
-        // the Daycare: who it can have eggs with, and how many in a hundred are female
-        tiny(c, GROUPS[sp.group].name.toUpperCase(), 196, 67, '#a03868');
-        if (sp.female !== null) {
-          tiny(c, `♀ ${Math.round(sp.female * 100)}%`, 196, 74, SEX_COLOR.f);
-          tiny(c, `♂ ${Math.round((1 - sp.female) * 100)}%`, 196, 81, SEX_COLOR.m);
-        }
-      } else tiny(c, 'BEFRIEND ONE TO LEARN MORE', 88, 64, '#8898a8');
-      box(c, 2, 94, 236, 54, 'plain');
-      if (caught) {
-        const y = para(c, sp.dex, 10, 100, 220, { small: true, max: 4 });
-        para(c, sp.hint, 10, y + 2, 220, { small: true, max: 3, color: '#3868b0' });
-      } else para(c, 'You have seen this Nixie but never made friends with one.', 10, 102, 220);
-      hint(c, '◀▶ NEXT   B: BACK');
-    },
-  });
+        if (where) dexWhere(c, id, caught, homes, i, here, t);
+        else dexAbout(c, id, caught, t);
+        hint(c, where ? '◀▶ NEXT   A: ABOUT IT   B: BACK' : '◀▶ NEXT   A: WHERE IT LIVES   B: BACK');
+      },
+    });
+    if (r <= TAPPED) dexPage = TAPPED - r;
+    else if (r >= 0) dexPage = 1 - dexPage;
+    else return r;
+  }
 }
 
 export async function dexScreen(): Promise<void> {

@@ -24,6 +24,10 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - Every evolution is a different-looking creature (its own art recipe and usually a different body plan).
 - Fully grown Nixies are deliberately uneven (stat totals 440 to 570). The ten styles must stay within 30% of each
   other in `npm run balance` (docs/balance/report.md).
+- Families of one playstyle share a theme, not a stat spread (2026-12-02): within a style some are fast and some are
+  not, some lean on Defense and some on Sp. Def, and so on for every stat. Two must never be "the same Nixie with a
+  different sprite" (`tests/unit/data.test.ts` checks every pair). A family's stat total is right as it is: change how
+  it is spread, not how much there is.
 - The Daycare (2026-12-02). Every family is in exactly one of ten egg groups; two Nixies breed when they share a
   group and one is female, the other male. Sexes are 50/50 except the families listed in `data/breeding.ts` (70/30
   or 90/10). The four legendaries are in the group Unique, have no sex and cannot be bred. The baby is always its
@@ -43,6 +47,9 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - `src/game/breed.ts` — the Daycare's rules: pure and seeded like the battle rules (who can breed, what a baby gets,
   eggs over steps). `src/data/breeding.ts` — the egg groups and sex ratios. `src/scenes/daycare.ts` — the Nanny's
   desk, the eggs you carry (pause menu > Eggs) and the hatching scene. `Save.daycare` and `Save.eggs` hold it all.
+- `src/world/habitat.ts` — where each kind of Nixie lives (read from the maps' own wild tables) and `REGION`, the
+  grid the region map is drawn on. `src/scenes/regionmap.ts` draws it. The Nixipedia entry has two pages, About and
+  Where; Where flashes the places a Nixie can be met, and says nothing until you have befriended one.
 - `src/art/` — `raster.ts` (pixel rasterizer), `nixieparts.ts` + `nixieart.ts` (Nixies drawn from recipes),
   `tiles.ts`, `chars.ts`, `sprites.ts` (canvas cache).
 - `src/world/` — `gen.ts` (route / cave / town / room builders), `maps.ts` (the whole world), `trainers.ts`,
@@ -67,6 +74,10 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   Anything that walks "every Nixie in the save" (like `migrate`) must use it.
 - `BattleState` and `Save` stay plain JSON. Change the save shape -> bump `SAVE_VERSION` and extend `migrate()`.
 - Text must use characters the pixel font has (`engine/font.ts`); tests check every name, line and sign.
+- A new town, route or cave needs a cell in `REGION` (world/habitat.ts), next to the places it joins:
+  `tests/unit/habitat.test.ts` checks the map against the world's edges.
+- Changing how stats are spread inside a style moves the balance by level even when the style's averages stay put
+  (extremes count for more against flat defenses): rerun `balance`, `bands` and `counters` afterwards.
 - Every map must stay walkable: `tests/unit/world.test.ts` builds all of them and checks exits, doors, people,
   gift bags, and that every family of Nixies can be found.
 - FlashGames mode must never read or write the save or the account (`G.flash`), and `flash.json` ids stay stable.

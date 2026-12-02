@@ -396,7 +396,7 @@ const BOSSES: TrainerDef[] = [
     'I\'m Brenda, president of the Pebblebrook Homeowners Association. Your Nixies are not regulation height. Neither is your attitude.',
     'This is going in the newsletter. Under "Disappointments."',
     'I\'ve fined myself forty dollars for losing. Rules are rules.', { ai: 'smart', iv: 12, ev: 0, hand: 4 }),
-  boss('tamer2', 'Coach Kyle', 'Master Tamer', 'crossfit', [T('Peckish', 18), T('Bumblebrat', 18), T('Nibblit', 19), T('Jabbit', 20)],
+  boss('tamer2', 'Coach Kyle', 'Master Tamer', 'crossfit', [T('Peckish', 18), T('Bumblebrat', 19), T('Nibblit', 19), T('Jabbit', 20)],
     'WHAT\'S UP, FAM! Coach Kyle! We don\'t do one big rep here, we do FIFTY SMALL ONES, FAST! EVERY HIT IS A REP! LET\'S GO!',
     'That... was a great set. I\'m going to go throw up in a bucket. It\'s a good thing. It means it worked.',
     'Hydrate! I\'m serious! I\'m always serious about that!', { ai: 'smart', iv: 18, ev: 40 }),

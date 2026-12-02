@@ -29,6 +29,9 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
   your party when another takes its place.
 - **Nobody shows their next move**, computer or friend: watch what their Nixies are building up, and guess. (FlashGames
   runs still show the other tamer's next move, except on No Peeking days.)
+- **No two alike.** Nixies of one playstyle share a theme, not a stat spread: one Flurry is a glass speedster, another
+  a slower bruiser, another all teeth. The Nixipedia shows every base stat, and a map of where each Nixie lives once
+  you have befriended one.
 - **Seven stats, plus genes, effort and temperament.** HP, Attack, Defense, Sp. Atk, Sp. Def, Speed, Constitution.
   Every Nixie is born with genes (graded D to S), earns effort from what it beats, and has one of 25 Temperaments.
 - **Care Clubs** heal your Nixies with treats and playtime, hold the Play Pen (storage and team changes), and (from

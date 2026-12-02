@@ -1,0 +1,117 @@
+// The Nixipedia's Where page: the region map matches the world, and every Nixie's places are the ones it really
+// lives in.
+import { describe, expect, it } from 'vitest';
+import { SPECIES, sid } from '../../src/data/species';
+import { TINY, hasGlyph, measure, wrap } from '../../src/engine/font';
+import { WHERE_TEXT } from '../../src/scenes/menus';
+import { REGION_H, REGION_W, placeAt } from '../../src/scenes/regionmap';
+import { REGION, growsFrom, habitats, placeOf, roads } from '../../src/world/habitat';
+import { allMapIds, getMap, hasMap } from '../../src/world/maps';
+import { areaOf, wildAreas } from '../../src/world/rules';
+
+describe('the region map', () => {
+  it('has every town and every place with wild Nixies, each a real map in its own spot', () => {
+    for (const id of Object.keys(REGION)) expect(hasMap(id), id).toBe(true);
+    for (const a of wildAreas()) expect(REGION[a], a).toBeTruthy();
+    for (const id of allMapIds()) if (id.endsWith('_care')) expect(REGION[id.slice(0, -5)]?.kind, id).toBe('town');
+    expect(REGION.dozewater?.kind).toBe('town');
+    const cells = Object.values(REGION).map((p) => `${p.x},${p.y}`);
+    expect(new Set(cells).size).toBe(cells.length);
+    // and all of it fits in the map's box
+    for (const id of Object.keys(REGION)) {
+      const [x, y] = placeAt(id);
+      expect(x).toBeGreaterThanOrEqual(12);
+      expect(x).toBeLessThanOrEqual(REGION_W - 12);
+      expect(y).toBeGreaterThanOrEqual(7);
+      expect(y).toBeLessThanOrEqual(REGION_H - 7);
+    }
+  });
+
+  it('places joined by a road are next to each other, in the direction you walk', () => {
+    const r = roads();
+    // one road fewer than places: the region is a single trail with two caves off it
+    expect(r.length).toBe(Object.keys(REGION).length - 1);
+    for (const [a, b] of r) {
+      const pa = REGION[a]!;
+      const pb = REGION[b]!;
+      expect(Math.abs(pa.x - pb.x) + Math.abs(pa.y - pb.y), `${a} - ${b}`).toBe(1);
+    }
+    for (const id of Object.keys(REGION)) {
+      const m = getMap(id);
+      const p = REGION[id]!;
+      for (const [d, to] of Object.entries(m.edges)) {
+        const q = REGION[areaOf(to!)];
+        if (!q || areaOf(to!) === id) continue;
+        const want = d === 'n' ? [0, 1] : d === 's' ? [0, -1] : d === 'e' ? [1, 0] : [-1, 0];
+        // a cave reached through a door leaves "south" back to wherever its door is
+        if (REGION[id]!.kind === 'cave' && d === 's' && m.gates.s !== undefined && getMap(to!).edges.n !== id) continue;
+        expect([q.x - p.x, q.y - p.y], `${id} ${d} -> ${to}`).toEqual(want);
+      }
+    }
+  });
+
+  it('knows which place any map is in', () => {
+    expect(placeOf('route3')).toBe('route3');
+    expect(placeOf('pebblebrook_care')).toBe('pebblebrook');
+    expect(placeOf('seacave2')).toBe('seacave1');
+    expect(placeOf('hq3')).toBe('saltlick');
+    expect(placeOf('home2f')).toBe('dozewater');
+    expect(placeOf('champion')).toBe('plateau');
+    expect(placeOf('nowhere')).toBeNull();
+    for (const id of allMapIds()) expect(placeOf(id), id).not.toBeNull();
+  });
+});
+
+describe('where Nixies live', () => {
+  it('every kind lives somewhere, or grows from one that does', () => {
+    for (const s of SPECIES) {
+      const h = habitats(s.id);
+      if (!h.length) {
+        expect(growsFrom(s.id), s.name).not.toBeNull();
+        continue;
+      }
+      for (const p of h) {
+        expect(REGION[p.area], `${s.name} in ${p.area}`).toBeTruthy();
+        expect(p.lo).toBeLessThanOrEqual(p.hi);
+      }
+      expect(new Set(h.map((p) => p.area)).size, s.name).toBe(h.length);
+    }
+    // every family's first form can be met
+    for (const s of SPECIES.filter((x) => x.stage === 1)) expect(habitats(s.id).length, s.name).toBeGreaterThan(0);
+  });
+
+  it('matches the wild tables: grass, water, gifts and the Good Boys', () => {
+    const at = (name: string): Record<string, string> => Object.fromEntries(habitats(sid(name)).map((h) => [h.area, h.how]));
+    expect(at('Peepsqueak')).toEqual({ route1: 'wild', route2: 'wild' });
+    // in the grass on Route 2, only on the water on Route 3 (by Route 5 they have grown into Toadstool)
+    expect(at('Polliwart')).toEqual({ route2: 'wild', route3: 'water' });
+    expect(at('Toadstool').route5).toBe('wild');
+    expect(at('Chipmunch')).toEqual({ dozewater: 'gift' });
+    expect(at('Dozerman')).toEqual({ seacave1: 'legend' });
+    expect(at('Corgiggle')).toEqual({ victoryroad1: 'legend' });
+    // both floors of a cave are one place, with the levels of both
+    const shy = habitats(sid('Shyell')).find((h) => h.area === 'seacave1')!;
+    expect([shy.lo, shy.hi]).toEqual([16, 21]);
+    // in the order you travel
+    expect(habitats(sid('Dingbat')).map((h) => h.area)).toEqual(['mulchwood', 'seacave1']);
+    // a form that only comes from evolving has no place of its own
+    expect(habitats(sid('Squirrage'))).toEqual([]);
+    expect(growsFrom(sid('Squirrage'))).toBe(sid('Squirmish'));
+  });
+
+  it('every line of the list fits its panel, in letters the small font has', () => {
+    for (const s of SPECIES)
+      for (const h of habitats(s.id)) {
+        const lv = h.lo === h.hi ? `L${h.lo}` : `L${h.lo}-${h.hi}`;
+        // 86 px between the cursor and the edge of the panel
+        expect(measure(h.name.toUpperCase(), TINY) + 4 + measure(lv, TINY), `${s.name}: ${h.name}`).toBeLessThanOrEqual(86);
+        for (const ch of h.name.toUpperCase()) expect(ch === ' ' || hasGlyph(ch, TINY), `"${ch}"`).toBe(true);
+      }
+    for (const [k, str] of Object.entries(WHERE_TEXT)) {
+      for (const ch of str.toUpperCase()) expect(ch === ' ' || hasGlyph(ch, TINY), `${k}: "${ch}"`).toBe(true);
+      expect(wrap(str, 88, TINY).length, k).toBeLessThanOrEqual(k === 'unknown' ? 8 : 2);
+    }
+    // the longest "grows from" line still fits above the bottom of the panel
+    expect(wrap(`${WHERE_TEXT.nowhere} It grows from Motherclucker.`, 88, TINY).length).toBeLessThanOrEqual(8);
+  });
+});
