@@ -123,7 +123,8 @@ def('dozewater', () => {
       npc('dz3', 'jogger', ['Hold B to run! Well, to scoot. I saw you had your mom\'s scooter.']),
     ],
   });
-  m.triggers.push({ x: (m.gates.n ?? 16) - 1, y: 4, w: 4, h: 1, script: 'needNixie' });
+  // the only way out is the two road tiles through the tree line
+  m.triggers.push({ x: m.gates.n ?? 16, y: 1, w: 2, h: 1, script: 'needNixie' });
   return m;
 });
 

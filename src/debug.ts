@@ -1,15 +1,83 @@
-// Development helpers on window.__nx (only loaded by the dev server): jump around, hand out Nixies, start battles.
+// Development helpers on window.__nx (only loaded by the dev server): jump around, hand out Nixies, start battles,
+// and a small "player bot" (walkTo, talkTo, auto) that the end-to-end tests drive the game with.
+import { INFO } from './art/tiles';
 import { sid, species } from './data/species';
+import { layers } from './engine/core';
+import { press, release } from './engine/input';
+import { fadeIn } from './engine/ui';
 import { G, addNixie, give, healParty, mint, setFlag } from './game/state';
 import { fightTrainer, fightWild } from './scenes/encounter';
 import type { Overworld } from './scenes/overworld';
-import { fadeIn } from './engine/ui';
+import { getMap } from './world/maps';
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+const DX = [0, 0, -1, 1];
+const DY = [1, -1, 0, 0];
+
+async function tap(b: 'a' | 'b' | 'up' | 'down' | 'left' | 'right' | 'menu', hold = 60): Promise<void> {
+  press(b, 'bot');
+  await sleep(hold);
+  release(b, 'bot');
+  await sleep(40);
+}
 
 export function installDebug(ow: Overworld): void {
+  let autoTimer = 0;
+  const idle = (): boolean => layers[layers.length - 1] === ow && !ow.busy && !ow.pl.mv;
+  const waitIdle = async (ms = 20000): Promise<boolean> => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) {
+      if (idle()) return true;
+      await sleep(50);
+    }
+    return false;
+  };
+  /** shortest walk from the player to (tx, ty), or next to it when it is not walkable itself */
+  const path = (tx: number, ty: number, adjacent: boolean): number[] | null => {
+    const m = ow.map;
+    const prev = new Int32Array(m.w * m.h).fill(-1);
+    const dirOf = new Int8Array(m.w * m.h);
+    const start = ow.pl.y * m.w + ow.pl.x;
+    const q = [start];
+    prev[start] = start;
+    const goal = (x: number, y: number): boolean => (adjacent ? Math.abs(x - tx) + Math.abs(y - ty) === 1 : x === tx && y === ty);
+    while (q.length) {
+      const cur = q.shift()!;
+      const x = cur % m.w;
+      const y = Math.floor(cur / m.w);
+      if (goal(x, y)) {
+        const out: number[] = [];
+        let c = cur;
+        while (c !== start) {
+          out.unshift(dirOf[c]!);
+          c = prev[c]!;
+        }
+        return out;
+      }
+      for (let d = 0; d < 4; d++) {
+        const nx = x + DX[d]!;
+        const ny = y + DY[d]!;
+        if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue;
+        const k = ny * m.w + nx;
+        if (prev[k]! >= 0) continue;
+        const t = ow.tile(nx, ny);
+        if (INFO[t]!.ledge) continue;
+        if (!ow.free(nx, ny)) continue;
+        // never plan a walk across a warp or a door mat unless that is where we are going
+        if (ow.map.warps.some((w) => w.x === nx && w.y === ny) && !(nx === tx && ny === ty)) continue;
+        prev[k] = cur;
+        dirOf[k] = d;
+        q.push(k);
+      }
+    }
+    return null;
+  };
   const nx = {
     ow,
     G,
-    /** add a Nixie by name or number */
+    tap,
+    idle,
+    waitIdle,
     give: (who: string | number, lv = 10) => addNixie(mint(typeof who === 'number' ? who : sid(who), lv)),
     item: (id: string, n = 1) => give(id, n),
     flag: (k: string, v = 1) => setFlag(k, v),
@@ -24,6 +92,82 @@ export function installDebug(ow: Overworld): void {
       await fadeIn(200);
     }),
     species,
+    getMap,
+    /** press A (and sometimes move the cursor) whenever something other than walking is on screen */
+    auto(on: boolean): void {
+      window.clearInterval(autoTimer);
+      if (!on) return;
+      let n = 0;
+      autoTimer = window.setInterval(() => {
+        const top = layers[layers.length - 1] as unknown as { items?: { disabled?: boolean }[]; i?: number; mode?: string; cur?: number; queued?: number[] };
+        if ((top as unknown) === ow) return;
+        n++;
+        // a menu whose highlighted row is greyed out: move down
+        if (top.items && top.i !== undefined && top.items[top.i]?.disabled) void tap('down');
+        else void tap('a');
+      }, 110);
+    },
+    /** walk to a tile (or next to it); resolves false if there is no way or something interrupted */
+    async walkTo(tx: number, ty: number, adjacent = false): Promise<boolean> {
+      const visits = new Map<number, number>();
+      for (let guard = 0; guard < 400; guard++) {
+        if (!(await waitIdle())) return false;
+        // being sent back to the same tile again and again means something will not let us through
+        const here = ow.pl.y * 1000 + ow.pl.x;
+        visits.set(here, (visits.get(here) ?? 0) + 1);
+        if (visits.get(here)! > 3) return false;
+        const p = path(tx, ty, adjacent);
+        if (!p) return false;
+        if (!p.length) return true;
+        const map = ow.map.id;
+        ow.tryMove(p[0]!);
+        await sleep(30);
+        await waitIdle();
+        if (ow.map.id !== map) return true;
+      }
+      return false;
+    },
+    /** walk up to someone and talk to them */
+    async talkTo(id: string): Promise<boolean> {
+      const n = ow.npcs.find((x) => x.def.id === id);
+      if (!n) return false;
+      // across a counter if there is one in front of them
+      let tx = n.x;
+      let ty = n.y;
+      let ok = await nx.walkTo(tx, ty, true);
+      if (!ok) {
+        tx = n.x + DX[n.dir]!;
+        ty = n.y + DY[n.dir]!;
+        ok = await nx.walkTo(tx, ty, true);
+      }
+      if (!ok) return false;
+      for (let d = 0; d < 4; d++) if (ow.pl.x + DX[d]! === tx && ow.pl.y + DY[d]! === ty) ow.pl.dir = d;
+      await ow.run(() => ow.interact());
+      return true;
+    },
+    /** leave the map by an edge: 'n', 's', 'e' or 'w' */
+    async exit(d: 'n' | 's' | 'e' | 'w'): Promise<boolean> {
+      const m = ow.map;
+      const g = m.gates[d];
+      if (g === undefined) return false;
+      const [tx, ty] = d === 'n' ? [g, 0] : d === 's' ? [g, m.h - 1] : d === 'w' ? [0, g] : [m.w - 1, g];
+      if (!(await nx.walkTo(tx, ty))) return false;
+      if (ow.map.id !== m.id) return true;
+      ow.tryMove(d === 'n' ? 1 : d === 's' ? 0 : d === 'w' ? 2 : 3);
+      await sleep(600);
+      return waitIdle();
+    },
+    /** walk into a building's door */
+    async enter(to: string): Promise<boolean> {
+      const { BUILDINGS } = await import('./art/tiles');
+      const b = ow.map.buildings.find((x) => x.to === to);
+      if (!b) return false;
+      const k = BUILDINGS[b.kind]!;
+      if (!(await nx.walkTo(b.x + k.door, b.y + k.h))) return false;
+      ow.tryMove(1);
+      await sleep(700);
+      return waitIdle();
+    },
   };
   (window as unknown as { __nx: typeof nx }).__nx = nx;
 }
