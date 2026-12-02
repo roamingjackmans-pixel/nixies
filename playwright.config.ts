@@ -5,7 +5,7 @@ const PORT = Number(process.env.NX_PORT ?? 5191);
 export default defineConfig({
   testDir: 'tests/e2e',
   // the world tour (every map, person, door and tamer) takes a long while: TOUR=1 npx playwright test tour
-  testIgnore: process.env.TOUR ? [] : [/tour/],
+  testIgnore: [...(process.env.TOUR ? [] : [/tour/]), ...(process.env.PERF ? [] : [/perf/])],
   timeout: 240_000,
   fullyParallel: false,
   workers: 1,

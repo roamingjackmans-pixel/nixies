@@ -1,10 +1,12 @@
 // Development helpers on window.__nx (only loaded by the dev server): jump around, hand out Nixies, start battles,
 // and a small "player bot" (walkTo, talkTo, auto) that the end-to-end tests drive the game with.
-import { INFO } from './art/tiles';
+import { INFO, T } from './art/tiles';
 import { sid, species } from './data/species';
 import { clock, layers } from './engine/core';
 import { press, release } from './engine/input';
 import { fadeIn } from './engine/ui';
+import { chooseAction } from './game/ai';
+import type { Action, BattleState } from './game/battle';
 import { G, addNixie, give, healParty, mint, setFlag } from './game/state';
 import { fightTrainer, fightWild } from './scenes/encounter';
 import type { Overworld } from './scenes/overworld';
@@ -97,12 +99,28 @@ export function installDebug(ow: Overworld): void {
     species,
     getMap,
     allMapIds,
+    /** cut every bamboo thicket and blow up every cracked boulder on this map, as the katana and fireworks would */
+    clear(): number {
+      let n = 0;
+      const m = ow.map;
+      for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+        const t = ow.tile(x, y);
+        if (t === T.BAMBOO) ow.setTile(x, y, T.STUMP);
+        else if (t === T.BOULDER) ow.setTile(x, y, m.biome === 'cave' || m.biome === 'icecave' ? T.CAVE : T.PATH);
+        else continue;
+        n++;
+      }
+      return n;
+    },
     /** run the game clock faster (tests) */
     speed: (n: number) => void (clock.speed = n),
     /** fast-forward the whole game: n logic frames for every one drawn (tests) */
     turbo: (n: number) => void (clock.turbo = n),
-    /** press A (and sometimes move the cursor) whenever something other than walking is on screen */
-    auto(on: boolean): void {
+    /**
+     * press A (and sometimes move the cursor) whenever something other than walking is on screen. With `smart`, a
+     * battle is played the way a computer tamer would play it instead of always taking the first card.
+     */
+    auto(on: boolean, smart = false): void {
       window.clearInterval(autoTimer);
       if (!on) return;
       let n = 0;
@@ -110,6 +128,13 @@ export function installDebug(ow: Overworld): void {
         const top = layers[layers.length - 1] as unknown as { items?: { disabled?: boolean }[]; i?: number; mode?: string; cur?: number; queued?: number[] };
         if ((top as unknown) === ow) return;
         n++;
+        if (smart && top.mode === 'pick') {
+          const view = top as unknown as { s: { state: BattleState }; me: number; busy?: boolean; resolvePick: unknown; give(a: Action): void };
+          if (!view.busy && view.resolvePick && view.s.state.phase === 'choose') {
+            const a = chooseAction(view.s.state, view.me, 'smart');
+            if (a.t === 'cards' || a.t === 'swap') return void view.give(a);
+          }
+        }
         // a menu whose highlighted row is greyed out: move down
         if (top.items && top.i !== undefined && top.items[top.i]?.disabled) void tap('down');
         else void tap('a');

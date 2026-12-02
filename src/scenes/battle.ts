@@ -876,7 +876,8 @@ export async function battleScene(setup: BattleSetup): Promise<BattleEnd> {
   const v = new BattleView(setup);
   const s = setup.session;
   const prevSpeed = clock.speed;
-  clock.speed = [0.8, 1, 1.6, 2.6][Math.round(G.save.opts.battle)] ?? 1;
+  // a turn at the default speed used to take about three seconds (tests/e2e/perf.spec.ts); a notch quicker reads better
+  clock.speed = [0.85, 1.25, 1.8, 2.8][Math.round(G.save.opts.battle)] ?? 1.25;
   await fadeOut(120, '#ffffff');
   push(v);
   music(setup.tune);

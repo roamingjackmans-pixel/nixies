@@ -203,6 +203,7 @@ export const SCRIPTS: Record<string, Script> = {
     await w.say('Wear a wild one down, then offer a Snack. That\'s how you make friends. It is also how I met my second husband.', who);
     await w.say('There are eight Master Tamers out there. Each gives a stamp for your loyalty card. Eight stamps gets you into the World Tamer League.', who);
     await w.say('Every one of them plays a different style. If your team is a bad match, don\'t be a hero: catch something that isn\'t, and swap at a Care Club.', who);
+    await w.say('The Playstyles page in your menu says what each style does and what beats it. I wrote it myself. It has been peer reviewed by my cat.', who);
     w.save();
   },
 

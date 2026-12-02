@@ -33,7 +33,7 @@ test('world tour', async ({ page }) => {
   await page.waitForFunction(() => !!(window as unknown as { __nx?: unknown }).__nx, undefined, { timeout: 20_000 });
   const part = Number(process.env.PART ?? 0);
   const parts = Number(process.env.PARTS ?? 4);
-  await page.evaluate(([part, parts]) => {
+  await page.evaluate(([part, parts, clear]) => {
     /* eslint-disable @typescript-eslint/no-explicit-any */
     const nx = (window as any).__nx;
     const rep: Report = { done: false, at: '', stuck: [], notes: [], battles: 0 };
@@ -45,10 +45,10 @@ test('world tour', async ({ page }) => {
       // a shop or a menu that the A button never leaves: back out of it
       nx.auto(false);
       for (let i = 0; i < 60 && !nx.idle(); i++) {
-        await nx.tap('b');
+        await nx.tap(i % 5 === 4 ? 'a' : 'b');
         await sleep(80);
       }
-      nx.auto(true);
+      nx.auto(true, true);
       if (await nx.waitIdle(30_000)) return true;
       rep.stuck.push(`${label}: ${JSON.stringify(nx.top())}`);
       return false;
@@ -56,13 +56,15 @@ test('world tour', async ({ page }) => {
     const back = async (id: string): Promise<boolean> => {
       if (nx.ow.map.id === id && nx.idle()) return true;
       await nx.warp(id);
-      return settle(`back to ${id}`);
+      const ok = await settle(`back to ${id}`);
+      if (clear) nx.clear();
+      return ok;
     };
     void (async () => {
       for (const who of ['Squirrage', 'Armadillord', 'Axolunar', 'Jaguarattle']) nx.give(who, 95);
       for (const it of ['katana', 'fireworks', 'flamingo', 'headlamp', 'scooter', 'leaguepass']) nx.item(it);
       nx.turbo(10);
-      nx.auto(true);
+      nx.auto(true, true);
       await settle('start');
       let ids: string[] = nx.allMapIds();
       if (part) ids = ids.filter((_id: string, i: number) => i % parts! === part - 1);
@@ -71,6 +73,8 @@ test('world tour', async ({ page }) => {
         if (!(await settle(`warp ${id}`))) break;
         const m = nx.ow.map;
         if (m.id !== id) rep.notes.push(`warp ${id} landed in ${m.id}`);
+        // the first pass leaves bamboo and boulders standing (what a new player meets); CLEAR=1 removes them
+        if (clear) nx.clear();
         let ok = true;
         for (const n of [...m.npcs] as { id: string; trainer?: string; script?: string }[]) {
           // the Friend Desk opens the sign-in panel; friends.spec.ts covers it
@@ -83,10 +87,10 @@ test('world tour', async ({ page }) => {
           if (talked === 'slow') {
             nx.auto(false);
             for (let i = 0; i < 80 && !nx.idle(); i++) {
-              await nx.tap('b');
+              await nx.tap(i % 5 === 4 ? 'a' : 'b');
               await sleep(80);
             }
-            nx.auto(true);
+            nx.auto(true, true);
           }
           if (!talked) {
             rep.notes.push(`cannot reach ${id}/${n.id}`);
@@ -126,7 +130,7 @@ test('world tour', async ({ page }) => {
       }
       rep.done = true;
     })();
-  }, [part, parts]);
+  }, [part, parts, process.env.CLEAR ? 1 : 0]);
   let last = '';
   await expect.poll(async () => {
     const r = await page.evaluate(() => (window as unknown as { __tour: Report }).__tour);

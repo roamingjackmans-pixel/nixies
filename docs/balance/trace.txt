@@ -1,0 +1,51 @@
+A Squirrage L95 flurry hp1584 atk232 def104 spa143 spd99 spe286 con2 :: extrahelping,rhythm,stampede,grandfinale,tickles
+A Armadillord L95 bulwark hp2083 atk223 def197 spa123 spd115 spe113 con4 :: fortify,immovable,doorslam,fortressfall,sitonit
+A Axolunar L95 mystic hp1621 atk113 def96 spa295 spd160 spe182 con1 :: overthink,ward,moonbeam,grandtheory,supernova
+A Jaguarattle L95 venom hp1880 atk246 def119 spa193 spd109 spe245 con2 :: popit,slowburn,lastbite,lastcall,plagueparty
+B Corvillain L55 trickster hp1133 atk147 def69 spa145 spd81 spe191 con1 :: ambush,lapthem,sleightofpaw,blink,smokebomb
+B Catastrophe L56 saboteur hp1264 atk175 def86 spa135 spd90 spe172 con2 :: kneecap,burstbubble,demolition,gaslight,audit
+B Clobster L56 slugger hp1276 atk180 def112 spa79 spd78 spe116 con2 :: flex,holdthat,truegrit,anvildrop,piledriver
+B Armadillord L58 bulwark hp1549 atk153 def141 spa103 spd88 spe107 con4 :: fortify,immovable,doorslam,fortressfall,sitonit
+T1  Squirrage 1584/1584 {} -> fortressfall  ||  Corvillain 1133/1133 {} -> smokebomb
+      
+T2  Squirrage 1584/1584 {} -> rhythm  ||  Corvillain 1133/1133 {"dodge":1} -> sleightofpaw+anvildrop
+      hit0:432
+T3  Squirrage 1152/1584 {"mom":5} -> lastcall  ||  Corvillain 1133/1133 {"dodge":1} -> kneecap
+      poison1:-169 hit0:279 poison1:-169
+T4  Squirrage 873/1584 {"mom":5} -> tickles  ||  Corvillain 795/1133 {"poison":5} -> burstbubble+demolition
+      hit1:43 hit1:85 hit1:85 hit1:85 hit1:85 hit1:85 hit1:85 hit1:85 hit1:85 hit0:426 poison1:-72
+T5  Squirrage 447/1584 {"mom":5,"expose":2} -> doorslam  ||  Armadillord 1549/1549 {} -> demolition
+      hit1:260 hit0:261
+T6  Squirrage 186/1584 {"mom":5,"expose":3} -> popit  ||  Armadillord 1289/1549 {} -> doorslam
+      hit0:186
+T7  Armadillord 2083/2083 {} -> supernova  ||  Armadillord 1289/1549 {} -> sleightofpaw+sitonit
+      hit1:213 hit0:649
+T8  Armadillord 1434/2083 {} -> overthink  ||  Armadillord 1076/1549 {} -> burstbubble+fortressfall
+      hit0:908
+T9  Armadillord 526/2083 {"mana":4} -> stampede  ||  Armadillord 1076/1549 {} -> sleightofpaw+sitonit
+      hit1:36 hit1:40 hit1:45 hit1:51 hit1:56 hit0:526
+T10  Axolunar 1621/1621 {} -> grandfinale  ||  Armadillord 848/1549 {} -> burstbubble+doorslam
+      hit1:28 hit1:28 hit1:28 hit0:567
+T11  Axolunar 1054/1621 {} -> moonbeam  ||  Armadillord 764/1549 {} -> fortressfall
+      hit1:507 hit0:665
+T12  Axolunar 389/1621 {"mana":2} -> doorslam  ||  Armadillord 257/1549 {} -> audit
+      hit1:181 hit0:0
+T13  Axolunar 389/1621 {"mana":2,"expose":1} -> grandtheory  ||  Armadillord 76/1549 {} -> kneecap
+      hit1:76
+T14  Axolunar 389/1621 {} -> stampede  ||  Catastrophe 1264/1264 {} -> fortressfall
+      hit1:18 hit1:19 hit1:60 hit1:63 hit1:65 hit0:368
+T15  Axolunar 21/1621 {"mom":5} -> sitonit  ||  Catastrophe 1039/1264 {} -> burstbubble+doorslam
+      hit0:21
+T16  Jaguarattle 1880/1880 {} -> grandfinale  ||  Catastrophe 1039/1264 {} -> sleightofpaw+holdthat
+      hit1:214 hit1:214 hit1:214
+T17  Jaguarattle 1880/1880 {} -> fortressfall  ||  Catastrophe 397/1264 {"charge":150} -> sleightofpaw+anvildrop
+      hit1:397
+T18  Jaguarattle 1880/1880 {} -> moonbeam  ||  Clobster 1276/1276 {} -> demolition
+      hit1:311 hit0:345
+T19  Jaguarattle 1535/1880 {"mana":2,"expose":1} -> ward  ||  Clobster 965/1276 {} -> burstbubble+fortify
+      
+T20  Jaguarattle 1535/1880 {"mana":2,"expose":1} -> popit  ||  Clobster 965/1276 {} -> holdthat
+      
+T20  Jaguarattle 1535/1880 {"mana":2} -> extrahelping  ||  Clobster 965/1276 {"charge":150} -> sleightofpaw+sitonit
+      hit0:1535
+result lose
