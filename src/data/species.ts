@@ -3,7 +3,7 @@
 import type { EvoRule, Species } from '../game/types';
 import { KITS } from './kits';
 import { MOVES } from './moves';
-import { STYLE_TUNE } from './styles';
+import { GROWTH_TUNE, STYLE_TUNE } from './styles';
 import { LINES_A } from './lines1';
 export type { EvoSpec, FormDef, LineDef } from './linedef';
 import { LINES_B } from './lines2';
@@ -39,7 +39,8 @@ function build(): Species[] {
     line.forms.forEach((form, i) => {
       const k = SCALE[n]![i]!;
       const tune = STYLE_TUNE[line.style];
-      const base = line.stats.map((v, si) => Math.round(v * tune[si]! * (si === 5 ? 0.35 + 0.65 * k : k))) as Species['base'];
+      const grow = i === n - 1 ? 1 : GROWTH_TUNE[line.style][n === 3 && i === 0 ? 0 : 1];
+      const base = line.stats.map((v, si) => Math.round(v * tune[si]! * grow * (si === 5 ? 0.35 + 0.65 * k : k))) as Species['base'];
       const id = firstId + i;
       let evo: EvoRule | undefined;
       if (form.evo !== undefined) evo = typeof form.evo === 'number' ? { to: id + 1, how: 'level', lv: form.evo } : { to: id + 1, ...form.evo };

@@ -11,8 +11,8 @@ A party of four that fights every tamer on the way and 9 wild Nixies per area.
 | Fern (tamer5) | 36, 37, 37, 39 | 37 | 132 |
 | Phyllis (tamer6) | 40, 41, 41, 43 | 44 | 155 |
 | Rex (tamer7) | 48, 49, 50, 52 | 53 | 201 |
-| Vesper (tamer8) | 51, 51, 52, 54 | 56 | 220 |
-| Coach Ruth (elite1) | 54, 54, 55, 56 | 64 | 266 |
+| Vesper (tamer8) | 51, 51, 52, 54 | 57 | 220 |
+| Coach Ruth (elite1) | 54, 54, 55, 56 | 65 | 266 |
 
 Level after the last leg: 65. Battles fought: 267.
 

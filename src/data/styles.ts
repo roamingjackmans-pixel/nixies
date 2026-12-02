@@ -93,15 +93,37 @@ export const STYLE_IDS = Object.keys(STYLES) as StyleId[];
  * Base-stat multipliers by style (HP, Atk, Def, SpA, SpD, Spe), applied when the Nixies are built. This is where a
  * whole style is nudged up or down after a balance report (npm run balance) without touching 153 stat lines.
  */
+// tune:style-begin (scripts/apply-tune.mjs rewrites the lines between these markers)
 export const STYLE_TUNE: Record<StyleId, number[]> = {
   flurry: [1, 1, 1, 1, 1, 0.94],
   slugger: [1, 0.94, 1, 1, 1, 1],
   bulwark: [1, 1, 1, 1, 1, 1],
   mystic: [1, 1, 1, 0.97, 1, 1],
-  venom: [1.1, 1.06, 1.1, 1.06, 1.1, 1],
-  spiker: [1.03, 1.08, 1, 1.03, 1.05, 1],
+  venom: [1.13, 1.09, 1.13, 1.09, 1.13, 1],
+  spiker: [1.05, 1.1, 1.02, 1.05, 1.07, 1],
   nurturer: [1.06, 1.2, 1.1, 1.2, 1.08, 1],
   berserker: [1, 0.95, 1, 1, 1, 1],
   trickster: [1.06, 1, 1.08, 1, 1.08, 1.12],
-  saboteur: [1.05, 1.12, 1.05, 1.12, 1.05, 1],
+  saboteur: [1.07, 1.14, 1.07, 1.14, 1.07, 1],
 };
+// tune:style-end
+
+/**
+ * The same idea for Nixies that are not fully grown: every base stat of a first form of three, and of a middle form
+ * (or the first form of two), is multiplied by these. A style whose early moves are weak gets sturdier youngsters
+ * instead of an early move that out-hits its later ones.
+ */
+// tune:growth-begin
+export const GROWTH_TUNE: Record<StyleId, [number, number]> = {
+  flurry: [1, 1],
+  slugger: [1.03, 1],
+  bulwark: [1, 1],
+  mystic: [1, 1],
+  venom: [1, 1.03],
+  spiker: [1, 1],
+  nurturer: [1.05, 1.03],
+  berserker: [1, 1],
+  trickster: [0.95, 1],
+  saboteur: [1, 1],
+};
+// tune:growth-end
