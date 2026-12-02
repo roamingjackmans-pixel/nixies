@@ -7,7 +7,7 @@ import { STYLES } from '../data/styles';
 import { music, sfx } from '../engine/audio';
 import { pop, push, wait, type Layer } from '../engine/core';
 import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
-import { ask, choose, hint, para, pickNumber, pickScreen, say } from '../engine/ui';
+import { ask, choose, closeSay, hint, para, pickNumber, pickScreen, say } from '../engine/ui';
 import { addBond, evolvesInto, ivRating, maxHp, nameOf } from '../game/calc';
 import { G, PARTY_MAX, PEN_MAX, give, have, healParty, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie } from '../game/types';
@@ -312,7 +312,6 @@ export async function shop(): Promise<void> {
   for (;;) {
     await say('Welcome in. Everything is priced to move. Nothing moves.', { who, hold: true });
     const i = await choose(['Buy', 'Sell', 'Leave'], { x: W - 60, y: H - 46 - 52 });
-    const { closeSay } = await import('../engine/ui');
     closeSay();
     if (i === 0) await buyList(shopStock(stamps()), 'CORNER STORE', who);
     else if (i === 1) await sellList(who);

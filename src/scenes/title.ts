@@ -7,7 +7,7 @@ import { button, h, openPanel, promptText } from '../engine/dom';
 import { H, W, ctxOf, lit, makeCanvas, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { ask, choose, fadeIn, fadeOut, say } from '../engine/ui';
 import { newSave, type Save } from '../game/state';
-import { Api, type ApiError } from '../net/api';
+import { Api, setToken, type ApiError } from '../net/api';
 import { cloud, describeSave, readLocal, signIn, signOut, unpack } from '../net/cloud';
 
 declare const __GAME_VERSION__: string;
@@ -139,7 +139,6 @@ export function accountPanel(): Promise<Save | null | undefined> {
         }
         if (mode === 'reset') {
           const r = await Api.reset(email.value.trim(), code.value.trim(), pass.value);
-          const { setToken } = await import('../net/api');
           setToken(r.token);
           const me = await Api.me();
           cloud.user = me.user;

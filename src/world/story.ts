@@ -3,6 +3,7 @@
 import { species, sid } from '../data/species';
 import { STYLES } from '../data/styles';
 import { sfx } from '../engine/audio';
+import { ITEMS } from '../data/items';
 import { G, PARTY_MAX, addNixie, flag, give, have, mint, setFlag, stamps } from '../game/state';
 import { nameOf } from '../game/calc';
 import type { Result } from '../game/battle';
@@ -43,7 +44,6 @@ type Script = (w: World, arg: string) => Promise<boolean | void>;
 async function getItem(w: World, id: string, n = 1, how = 'You got'): Promise<void> {
   give(id, n);
   sfx('item');
-  const { ITEMS } = await import('../data/items');
   await w.say(`${how} ${n > 1 ? `${n} ` : 'the '}${ITEMS[id]!.name}${n > 1 ? 's' : ''}!`);
 }
 
