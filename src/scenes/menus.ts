@@ -310,8 +310,8 @@ export async function useItem(id: string): Promise<boolean> {
   } else if (it.evoItem) {
     const to = evolvesInto(n, { item: id });
     if (to) {
-      take(id);
-      await evolutionScene(n, to);
+      // stopped with B, it keeps the item: "it will try again another time" has to be true
+      if (await evolutionScene(n, to)) take(id);
       return true;
     }
   } else if (it.bond) {

@@ -4,10 +4,10 @@ import { flatSprite, nixieSprite } from '../art/sprites';
 import { MOVES, describe } from '../data/moves';
 import { species } from '../data/species';
 import { STYLES } from '../data/styles';
-import { music, sfx } from '../engine/audio';
+import { currentTune, music, sfx, type TuneId } from '../engine/audio';
 import { Input, pop, push, tween, wait, type Layer } from '../engine/core';
 import { H, W, box, ink, lit, rect, tiny, type Ctx } from '../engine/gfx';
-import { ask, choose, fadeIn, fadeOut, para, say } from '../engine/ui';
+import { ask, choose, fadeIn, fadeLevel, fadeOut, para, say } from '../engine/ui';
 import type { BattleState } from '../game/battle';
 import { addBond, addEffort, allStats, evolve, evolvesInto, gainXp, nameOf, teach, xpGain, xpShares, type EvoContext } from '../game/calc';
 import { count } from '../game/records';
@@ -95,6 +95,18 @@ export async function evolutionScene(n: Nixie, to: number): Promise<boolean> {
       }
     },
   };
+  // Afterwards the screen goes back the way it was. After a battle it is already dark, and the map fades in by
+  // itself when the battle is over. From the Bag, a Care Club, the Shady Trader or a trade it was showing something,
+  // and nothing else would bring it back: the screen stayed black.
+  const wasDark = fadeLevel() >= 1;
+  const tune = currentTune();
+  const leave = async (): Promise<void> => {
+    await fadeOut(200);
+    pop(l);
+    if (wasDark) return;
+    if (tune) music(tune as TuneId);
+    await fadeIn(200);
+  };
   await fadeOut(200);
   push(l);
   music('none');
@@ -107,8 +119,7 @@ export async function evolutionScene(n: Nixie, to: number): Promise<boolean> {
   if (cancelled) {
     phase = 3;
     await say(`Huh? ${nameOf(n)} stopped changing. (It will try again another time.)`);
-    await fadeOut(200);
-    pop(l);
+    await leave();
     return false;
   }
   await tween(250, (k) => (white = k));
@@ -123,8 +134,7 @@ export async function evolutionScene(n: Nixie, to: number): Promise<boolean> {
   music('victory');
   await say(`Congratulations! Your ${hadNick ? nameOf(n) : from.name} grew into ${next.name}, the ${next.kind} Nixie!`);
   for (const m of learn) await learnMove(n, m);
-  await fadeOut(200);
-  pop(l);
+  await leave();
   return true;
 }
 

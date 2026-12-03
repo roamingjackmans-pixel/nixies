@@ -4,7 +4,7 @@ import { INFO, T } from './art/tiles';
 import { sid, species } from './data/species';
 import { clock, gate, layers } from './engine/core';
 import { press, release } from './engine/input';
-import { fadeIn } from './engine/ui';
+import { fadeIn, fadeLevel } from './engine/ui';
 import { chooseAction } from './game/ai';
 import { stepDaycare } from './game/breed';
 import type { Action, BattleState } from './game/battle';
@@ -196,6 +196,8 @@ export function installDebug(ow: Overworld): void {
       await fadeIn(200);
     }),
     species,
+    /** how dark the screen is faded: 0 clear, 1 black (a scene that forgets to fade back in leaves it at 1) */
+    fade: () => fadeLevel(),
     getMap,
     allMapIds,
     /** cut every bamboo thicket and blow up every cracked boulder on this map, as the katana and fireworks would */

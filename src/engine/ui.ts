@@ -363,6 +363,11 @@ const fadeLayer: Layer = {
   },
 };
 
+/** how dark the screen is faded right now: 0 not at all, 1 black */
+export function fadeLevel(): number {
+  return fader.a;
+}
+
 function keepFadeOnTop(): void {
   if (!overlays.includes(fadeLayer)) overlays.push(fadeLayer);
 }
