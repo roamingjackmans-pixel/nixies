@@ -3,7 +3,7 @@
 import { TEMPERAMENTS } from '../data/items';
 import { MOVES } from '../data/moves';
 import { bst, movesAt, species } from '../data/species';
-import type { BattlerInit } from './battle';
+import type { Battler, BattleState, BattlerInit } from './battle';
 import { Rng, hash } from './rng';
 import type { Nixie, Sex, Species } from './types';
 
@@ -48,6 +48,24 @@ export function nameOf(n: Nixie): string {
 /** total experience needed to be a level */
 export function xpFor(lv: number): number {
   return lv <= 1 ? 0 : lv * lv * lv;
+}
+
+/**
+ * Who on side `me` earns experience from a battle, and from which foes: everyone who was standing when a foe was
+ * knocked out earns from that foe, however the battle ends (beat a tamer's first Nixie and lose to the second, and
+ * the first still counts). A caught Nixie counts for everyone standing at the end. `out`: it had been out by then
+ * (full experience; the rest get 60%). Keyed by team index, in team order.
+ */
+export function xpShares(st: BattleState, me: number): Map<number, { foe: Battler; out: boolean }[]> {
+  const foe = st.sides[1 - me]!;
+  const kos = (st.kos ?? []).filter((k) => k.s === 1 - me);
+  if (st.result === 'caught' && me === 0) kos.push({ s: 1 - me, idx: foe.active, by: st.sides[me]!.team.flatMap((x, i) => (x.hp > 0 ? [{ i, out: x.seen }] : [])) });
+  const out = new Map<number, { foe: Battler; out: boolean }[]>();
+  for (const k of kos) for (const b of k.by) {
+    if (!out.has(b.i)) out.set(b.i, []);
+    out.get(b.i)!.push({ foe: foe.team[k.idx]!, out: b.out });
+  }
+  return new Map([...out].sort((a, b) => a[0] - b[0]));
 }
 
 /** experience one Nixie earns for beating another */

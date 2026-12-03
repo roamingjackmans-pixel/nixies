@@ -98,6 +98,15 @@ export interface BattleState {
   /** from side 0's point of view */
   result: Result;
   phase: 'choose' | 'replace' | 'over';
+  /** every Nixie knocked out so far, and who on the other side was still standing then (they earn experience from it) */
+  kos?: Ko[];
+}
+
+/** side `s` lost its `idx`-th Nixie; `by`: the other side's Nixies standing at that moment, and whether each had been out */
+export interface Ko {
+  s: number;
+  idx: number;
+  by: { i: number; out: boolean }[];
 }
 
 export interface Snap {
@@ -562,6 +571,8 @@ function checkFaint(st: BattleState, s: number, ev: Ev[]): boolean {
   if (b.hp > 0 || side.mustSwap) return b.hp <= 0;
   side.mustSwap = true;
   clearBattler(b);
+  const by = st.sides[1 - s]!.team.flatMap((x, i) => (x.hp > 0 ? [{ i, out: x.seen }] : []));
+  (st.kos ??= []).push({ s, idx: side.active, by });
   ev.push({ e: 'faint', s, idx: side.active, v: snaps(st) });
   return true;
 }

@@ -9,7 +9,7 @@ import { Input, pop, push, tween, wait, type Layer } from '../engine/core';
 import { H, W, box, ink, lit, rect, tiny, type Ctx } from '../engine/gfx';
 import { ask, choose, fadeIn, fadeOut, para, say } from '../engine/ui';
 import type { BattleState } from '../game/battle';
-import { addBond, addEffort, allStats, evolve, evolvesInto, gainXp, nameOf, teach, xpGain, type EvoContext } from '../game/calc';
+import { addBond, addEffort, allStats, evolve, evolvesInto, gainXp, nameOf, teach, xpGain, xpShares, type EvoContext } from '../game/calc';
 import { count } from '../game/records';
 import { capSetter, levelCap, xpTimes } from '../world/rules';
 import { G, registerCaught, stat } from '../game/state';
@@ -149,29 +149,34 @@ class GainBox implements Layer {
   }
 }
 
-/** give out experience and effort for everything the player beat; handles level-ups and new moves */
+/**
+ * Give out experience and effort for every Nixie the player knocked out (or caught), won or lost: each one counts
+ * for whoever was standing when it fell (`xpShares`). Handles level-ups and new moves.
+ */
 export async function awardBattle(state: BattleState, me: number, trainer: boolean): Promise<void> {
   const mine = state.sides[me]!;
-  const foes = state.sides[1 - me]!.team.filter((b) => b.hp <= 0 || state.result === 'caught');
-  if (!foes.length) return;
+  const shares = xpShares(state, me);
+  if (!shares.size) return;
   // the Level cap rule: nobody grows past the next Master Tamer's strongest Nixie (src/world/rules.ts)
   const cap = levelCap();
   const capped: string[] = [];
-  for (const b of mine.team) {
+  for (const [i, foes] of shares) {
+    const b = mine.team[i]!;
     const n = G.save.party.find((p) => p.uid === b.uid);
-    if (!n || b.hp <= 0) continue;
+    // (a Nuzlocke's dead earn nothing, even from a Nixie they knocked out before they fell)
+    if (!n || n.dead) continue;
     if (cap !== null && n.lv >= cap) {
       capped.push(nameOf(n));
       continue;
     }
     let total = 0;
-    for (const f of foes) {
+    for (const { foe: f, out } of foes) {
       const fs = species(f.sp);
-      total += xpGain(fs, f.lv, n.lv, trainer, b.seen);
-      if (b.seen) addEffort(n, fs.yield);
+      total += xpGain(fs, f.lv, n.lv, trainer, out);
+      if (out) addEffort(n, fs.yield);
       else addEffort(n, fs.yield.map(([s, p]) => [s, Math.max(1, Math.floor(p / 2))] as [number, number]));
     }
-    addBond(n, b.seen ? 3 : 1);
+    addBond(n, foes.some((f) => f.out) ? 3 : 1);
     // the Double XP rule (src/world/rules.ts)
     total *= xpTimes();
     const ups = gainXp(n, total, cap ?? undefined);

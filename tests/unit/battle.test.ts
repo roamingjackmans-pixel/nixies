@@ -3,7 +3,7 @@ import { MOVES } from '../../src/data/moves';
 import { SPECIES, sid } from '../../src/data/species';
 import { autoBattle } from '../../src/game/autoplay';
 import { act, createBattle, legal, planAttack, replace, resolveTurn, type BattlerInit } from '../../src/game/battle';
-import { makeNixie, toBattler } from '../../src/game/calc';
+import { makeNixie, toBattler, xpShares } from '../../src/game/calc';
 import { Rng } from '../../src/game/rng';
 import type { Move } from '../../src/game/types';
 
@@ -165,5 +165,38 @@ describe('the computer keeps its next move to itself', () => {
     expect(hp(hidden)).toEqual(hp(told));
     expect(hp(hidden).flat().some((h, i) => h !== hp(soloSession('trainer', 21, { name: 'A', team: team() }, { name: 'B', team: team(), ai: 'smart' })).flat()[i])).toBe(true);
     expect(hidden.intent()).toBeNull();
+  });
+});
+
+describe('experience comes from every knockout, however the battle ends', () => {
+  // my team: a fast hard hitter made of glass, and a second who has not been out yet. Theirs: one that falls to a
+  // single hit, then one that flattens anything
+  const mine = (): BattlerInit[] => [dummy({ uid: 'glass', atk: 400, spe: 300, maxHp: 60, hp: 60, def: 0, spd: 0 }), dummy({ uid: 'bench', atk: 10, spe: 10, maxHp: 60, hp: 60, def: 0, spd: 0 })];
+  const theirs = (): BattlerInit[] => [dummy({ uid: 'weak', style: 'nurturer', maxHp: 1, hp: 1, spe: 1 }), dummy({ uid: 'brute', style: 'nurturer', atk: 900, spa: 900, maxHp: 5000, hp: 5000, spe: 1 })];
+
+  it('a tamer\'s first Nixie knocked out, then the battle lost: both of mine earn from the first, the one out in full', () => {
+    const r = autoBattle(mine(), theirs(), 7, 'basic');
+    expect(r.state.result).toBe('lose');
+    expect(r.state.kos?.filter((k) => k.s === 1)).toEqual([{ s: 1, idx: 0, by: [{ i: 0, out: true }, { i: 1, out: false }] }]);
+    const shares = xpShares(r.state, 0);
+    expect([...shares.keys()]).toEqual([0, 1]);
+    expect(shares.get(0)!.map((f) => [f.foe.uid, f.out])).toEqual([['weak', true]]);
+    expect(shares.get(1)!.map((f) => [f.foe.uid, f.out])).toEqual([['weak', false]]);
+    // and nobody earns anything from the Nixie that was never knocked out
+    expect([...shares.values()].flat().some((f) => f.foe.uid === 'brute')).toBe(false);
+  });
+
+  it('a Nixie that was already down when a foe fell earns nothing from that one', () => {
+    const r = autoBattle([dummy({ uid: 'gone', atk: 1, spe: 1, maxHp: 1, hp: 1, def: 0, spd: 0 }), dummy({ uid: 'hero', atk: 900, spe: 900 })], [dummy({ uid: 'a', style: 'nurturer', spe: 300 }), dummy({ uid: 'b', style: 'nurturer', maxHp: 1, hp: 1 })], 3, 'basic');
+    expect(r.state.result).toBe('win');
+    const shares = xpShares(r.state, 0);
+    expect([...shares.keys()]).toEqual([1]);
+    expect(shares.get(1)!.map((f) => f.foe.uid).sort()).toEqual(['a', 'b']);
+  });
+
+  it('a state from before this was kept (no kos) earns nothing rather than breaking', () => {
+    const r = autoBattle(mine(), theirs(), 7, 'basic');
+    delete r.state.kos;
+    expect(xpShares(r.state, 0).size).toBe(0);
   });
 });

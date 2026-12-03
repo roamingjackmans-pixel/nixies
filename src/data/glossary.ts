@@ -48,7 +48,7 @@ const ENTRIES: GlossaryEntry[] = [
   { word: 'Playstyle', text: 'Ten styles instead of elements, one for each Nixie. The Playstyles tab says what each style does and what beats it.' },
   { word: 'Resonance', text: 'Two Nixies of the same playstyle on your team give a bonus, and all four give a bigger one. The Tamer Card tab shows what is Resonating.' },
   { word: 'Knocked out', text: 'At 0 HP a Nixie faints and you send in another. Lose all four and the local Nixies carry you back to the last Care Club.' },
-  { word: 'Level', text: 'Battles give experience. With enough of it a Nixie goes up a level, its stats grow, and it may learn a move or evolve.' },
+  { word: 'Level', text: 'Every Nixie you knock out gives experience to each of yours still standing, even if you lose the battle later. With enough of it a Nixie goes up a level, its stats grow, and it may learn a move or evolve.' },
   { word: 'Genes', text: 'Every Nixie is born with genes in each stat, graded D, C, B, A or S. They never change. S genes make a stronger Nixie.' },
   { word: 'Effects list', text: 'In a battle, tap a Nixie name box, or press the menu button, to see everything affecting it right now: its stats, Constitution, Poison, Momentum, Guard and the rest, with turns left.' },
   { word: 'Effort', text: `Points a Nixie earns in a stat from the Nixies it beats. Every 4 points add 1 to that stat. Up to ${EV_MAX} in one stat and ${EV_TOTAL} in all.` },

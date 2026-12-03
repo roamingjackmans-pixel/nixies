@@ -18,6 +18,11 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - Defense and Sp. Def are flat reductions, but a hit always does at least 20% of itself.
 - Constitution = how many hits of one attack get full defense; later hits face 40% of it.
 - Party is always four once you have four; a Nixie only leaves the party when another takes its place.
+- Experience comes from every Nixie you knock out, however the battle ends (2026-12-03): each one counts for your
+  Nixies standing when it fell (full for those that had been out, 60% for the rest), so beating a tamer's first Nixie
+  and losing to the second still pays. It is handed out after the battle (`xpShares` in calc.ts reads
+  `BattleState.kos`); a lost battle pays no coins and evolves nobody until the next win. The dead in a Nuzlocke earn
+  nothing.
 - Moves of a knocked-out Nixie stay in the deck. Boosts sit on the Nixie that is out and are lost when it leaves.
 - Shuffled deck: draw 4, play 1, the rest are discarded; reshuffle when the deck runs out.
 - Playstyles only, no elemental chart. 27 lines of three forms, 25 of two, 22 single (4 legendary) = 153.

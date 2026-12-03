@@ -138,6 +138,8 @@ export async function fightTrainer(id: string, map: MapDef): Promise<boolean> {
   if (end.result !== 'lose') await mourn(died);
   if (end.result === 'lose') count('wipeouts');
   if (end.result !== 'win') {
+    // the Nixies knocked out before the loss still count (no coins, though, and no evolving until the next win)
+    await awardBattle(session.state, 0, true);
     G.onChange();
     return false;
   }
