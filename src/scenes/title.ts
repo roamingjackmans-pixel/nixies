@@ -263,7 +263,7 @@ export async function slotScreen(mode: 'load' | 'new' | 'soul', saves: (Save | n
           ink(c, where[i]!, 224, y + 3, { align: 'right', color: '#3868b0', ...dim });
           tiny(c, `${st} STAMP${st === 1 ? '' : 'S'}   ${s.caught.length} NIXIES   ${Math.floor(mins / 60)}H ${String(mins % 60).padStart(2, '0')}M`, 34, y + 15, fits(s) ? '#606878' : '#a0a0a8');
           // the challenge rules it was started with: a Soullocke (and which side of it), or a Nuzlocke
-          const tags = [s.soul ? (s.soul.host ? 'SOUL HOST' : 'SOUL JOIN') : s.rules?.nuz ? 'NUZ' : '', s.rules?.hard ? 'HARD' : '', s.rules?.cap ? 'CAP' : '', s.rules?.xp2 ? '2XP' : ''].filter(Boolean).join(' ');
+          const tags = [s.soul ? (mode !== 'soul' ? 'SOUL' : s.soul.host ? 'HOST' : 'JOIN') : s.rules?.nuz ? 'NUZ' : '', s.rules?.hard ? 'HARD' : '', s.rules?.cap ? 'CAP' : '', s.rules?.xp2 ? '2XP' : ''].filter(Boolean).join(' ');
           if (tags) tiny(c, tags, 224, y + 15, fits(s) ? '#c03030' : '#a0a0a8', 'right');
         }
         hint(c, mode === 'load' ? SLOT_TEXT.loadHint : mode === 'soul' ? SOUL_TEXT.slotHint : SLOT_TEXT.newHint);

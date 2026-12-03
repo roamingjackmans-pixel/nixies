@@ -150,13 +150,9 @@ export class SoulLink {
 
   /** connect to the account server; false if it cannot be reached (it keeps trying all the same) */
   async connect(): Promise<boolean> {
-    const base = await serverBase();
-    const { io } = await import('socket.io-client');
-    try {
-      this.fc = (await Api.friends()).code;
-    } catch {
-      /* no friend code: the two will need the room code each time */
-    }
+    // (three things to fetch, none waiting for another; with no friend code the two need the room code each time)
+    const [base, { io }, fc] = await Promise.all([serverBase(), import('socket.io-client'), Api.friends().then((f) => f.code, () => '')]);
+    this.fc = fc;
     if (this.closed) return false;
     const s = io(base || location.origin, { path: '/games/shoallhell/socket.io', auth: { token: getToken(), game: 'nx' }, transports: ['websocket', 'polling'], reconnection: true, reconnectionDelay: 800, reconnectionDelayMax: 4000 });
     this.socket = s;
@@ -293,15 +289,31 @@ export class SoulLink {
       if (!mine()) return;
       // a new run has no partner to look for: its screen asks for a code
       if (!this.partner) return;
-      this.code = '';
+      // (that room is gone, or was not theirs: next time the partner is asked where they are)
+      if (!this.inRoom && !this.joining) this.code = '';
       await sleep(2500);
     }
   }
 
+  private joining = false;
+
   /** join the room with this code; null when in, or what went wrong */
   async joinCode(code: string): Promise<string | null> {
     if (this.host) return 'The host does not join.';
-    const r = await this.emit('room:join', { code: code.trim() });
+    code = code.trim();
+    // one way in at a time: an invitation and the search for the partner's room can both turn up the same room
+    if (this.inRoom && this.code === code) return null;
+    if (this.joining) return 'Already on the way in.';
+    this.joining = true;
+    try {
+      return await this.enterRoom(code);
+    } finally {
+      this.joining = false;
+    }
+  }
+
+  private async enterRoom(code: string): Promise<string | null> {
+    const r = await this.emit('room:join', { code });
     if (!r.ok || !r.room) {
       this.error = r.error ?? 'Could not join that room.';
       this.changed();
@@ -364,7 +376,16 @@ export class SoulLink {
       const h: Hello = { t: 'soul', v: 1, id: typeof m.id === 'string' && m.id ? m.id.slice(0, 24) : null, fresh: !!m.fresh, name: text(m.name, 12) || 'Partner', cap: !!m.cap, hard: !!m.hard, xp2: !!m.xp2, fc: text(m.fc, 12) };
       this.hello = h;
       this.peerHere = true;
-      if (this.up || this.asking) return;
+      if (this.asking) return;
+      if (this.up) {
+        // a hello from someone already linked means they do not think so (they came into the room again, or missed
+        // the answer): it is answered as it was the first time, or one side would wait for the other for ever
+        if (h.id === this.me.id) {
+          if (this.host) this.sayHello();
+          else this.send({ t: 'agree', yes: true });
+        }
+        return;
+      }
       if (this.host) {
         // the host only checks; the joined player is the one who says yes
         const same = this.me.fresh ? h.fresh && !h.id : h.id === this.me.id;

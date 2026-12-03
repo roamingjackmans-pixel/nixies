@@ -164,7 +164,7 @@ export async function memorialList(list: Memorial[]): Promise<void> {
           const sel = top + k === i;
           box(c, 8, y, 224, 24, 'dark');
           if (sel) rect(c, 10, y + 2, 2, 20, '#f8d040');
-          ink(c, m.name, 18, y + 3, { color: sel ? '#f8d040' : '#e8e0f8' });
+          lit(c, m.name, 18, y + 3, { color: sel ? '#f8d040' : '#e8e0f8' });
           tiny(c, memorialKind(m), 224, y + 5, '#c8a0a0', 'right');
           tiny(c, oneLine(`${m.fallen.length} FALLEN   ${m.stamps} STAMP${m.stamps === 1 ? '' : 'S'}   ${played(m.playMs)}${m.where ? `   ENDED IN ${m.where.toUpperCase()}` : ''}`, 212), 18, y + 15, '#a098c0');
         });
@@ -197,10 +197,10 @@ export async function memorial(s: Memorial): Promise<void> {
           const y = 23 + k * 17;
           const sel = top + k === i;
           c.drawImage(nixieIcon(f.sp, false, sel ? Math.floor(t / 300) % 2 : 0), 14, y - 2, 16, 16);
-          ink(c, `${f.name}, Lv ${f.lv}`, 44, y, sel ? { color: '#f8d040' } : { color: '#e8e0f8' });
+          lit(c, `${f.name}, Lv ${f.lv}`, 44, y, sel ? { color: '#f8d040' } : { color: '#e8e0f8' });
           tiny(c, oneLine(`IT ${f.died.toUpperCase()}`, 184), 44, y + 10, '#a098c0');
         });
-        if (!fallen.length) ink(c, 'Nobody. Somehow.', 120, 70, { align: 'center', color: '#e8e0f8' });
+        if (!fallen.length) lit(c, 'Nobody. Somehow.', 120, 70, { align: 'center', color: '#e8e0f8' });
         hint(c, oneLine(`${fallen.length} FALLEN   ${memorialKind(s)}   B: BACK`, 244));
       },
     });

@@ -730,13 +730,15 @@ async function cardTab(): Promise<TabGo> {
         tabPage(c, 2);
         box(c, 6, 18, 228, 128, 'warm');
         ink(c, s.name, 16, 26);
-        tiny(c, 'TAMER LOYALTY CARD', 224, 28, '#a08060', 'right');
+        tiny(c, s.soul ? `SOUL-BOUND TO ${soulPeer().toUpperCase()}` : 'TAMER LOYALTY CARD', 224, 28, '#a08060', 'right');
         // the challenge rules this game was started with (they never change)
         const cap = levelCap();
-        const rules = [s.rules?.cap ? (cap ? `LEVEL CAP ${cap}` : 'LEVEL CAP') : '', s.rules?.hard ? 'HARDCORE' : '', s.rules?.xp2 ? 'DOUBLE XP' : '', s.soul ? 'SOULLOCKE' : s.rules?.nuz ? 'NUZLOCKE' : ''].filter(Boolean).join('  ');
+        // (a Soullocke can have four things to say here, so it says them shortly)
+        const rules = s.soul
+          ? [s.rules?.cap ? (cap ? `CAP ${cap}` : 'CAP') : '', s.rules?.hard ? 'HARDCORE' : '', s.rules?.xp2 ? 'DOUBLE XP' : '', 'SOULLOCKE'].filter(Boolean).join('  ')
+          : [s.rules?.cap ? (cap ? `LEVEL CAP ${cap}` : 'LEVEL CAP') : '', s.rules?.hard ? 'HARDCORE' : '', s.rules?.nuz ? 'NUZLOCKE' : ''].filter(Boolean).join('  ');
         if (rules) tiny(c, rules, 224, 39, '#c03030', 'right');
-        // a Soullocke's card says whose soul yours is tied to (the member number makes way for it)
-        tiny(c, s.soul ? `SOUL-BOUND TO ${soulPeer().toUpperCase()}` : `MEMBER NO. ${s.id}`, 16, 39, '#606878');
+        tiny(c, `MEMBER NO. ${s.id}`, 16, 39, '#606878');
         ink(c, `Coins: ${s.money}`, 16, 50);
         ink(c, `Played: ${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`, 16, 62);
         const d = dexCounts();

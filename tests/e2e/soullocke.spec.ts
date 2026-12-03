@@ -264,8 +264,27 @@ test('a Soullocke: host and join, shared deaths, a shared swap, finding each oth
   await expect.poll(() => playing(a), { timeout: 40_000 }).toBe(true);
   await expect.poll(async () => { const l = await link(b); return !!l?.up && !l.waiting; }, { timeout: 20_000 }).toBe(true);
   await bot(a, 'b.waitIdle()');
-  await record(a);
   expect((await save(a)).party.map((n) => n.area)).toEqual(sa.party.map((n) => n.area));
+  // the other way: Ann quits again, and this time Bob saves and quits from the waiting box (Menu, twice). Later
+  // each picks Continue, and Bob's game looks for Ann's room by itself
+  await key(a, 'm', 400);
+  expect(await bot<boolean>(a, 'b.menu("Quit")')).toBe(true);
+  expect(await bot<boolean>(a, 'b.menu("Yes")')).toBe(true);
+  await expect.poll(async () => !!(await link(b))?.waiting, { timeout: 20_000 }).toBe(true);
+  await key(b, 'm', 500);
+  await key(b, 'm', 500);
+  for (const p of [a, b]) await expect.poll(() => labels(p), { timeout: 20_000 }).toContain('Continue');
+  expect(await title<boolean>(b, 't.pick("Continue")')).toBe(true);
+  await b.waitForTimeout(2500);
+  await shot(b, 'soul-10b-looking');
+  expect(await title<boolean>(a, 't.pick("Continue")')).toBe(true);
+  for (const p of [a, b]) await expect.poll(() => playing(p), { timeout: 40_000 }).toBe(true);
+  for (const p of [a, b]) {
+    await bot(p, 'b.waitIdle()');
+    await record(p);
+    expect((await link(p))!.waiting).toBe(false);
+  }
+  expect((await save(b)).party.map((n) => n.area)).toEqual(sb.party.map((n) => n.area));
 
   // ---- one ending: Bob's whole party falls, and the run is over for both. Both slots are emptied, and the run is
   // in each player's Memorial
@@ -289,5 +308,54 @@ test('a Soullocke: host and join, shared deaths, a shared swap, finding each oth
   await shot(a, 'soul-12-memorial-list');
   await key(a, 'z', 1200);
   await shot(a, 'soul-13-memorial');
+
+  // ---- another run, with no code this time: they are friends now, so Ann invites Bob from her invite screen
+  await key(a, 'x', 600);
+  await key(a, 'x', 600);
+  const again = async (p: Page, name: string, side: 'Host' | 'Join'): Promise<void> => {
+    await expect.poll(() => labels(p), { timeout: 15_000 }).toContain('Soullocke');
+    expect(await title<boolean>(p, 't.pick("Soullocke")')).toBe(true);
+    await titleOn(p, async () => (await labels(p)).includes(`${side} a Soullocke`));
+    expect(await title<boolean>(p, `t.pick("${side} a")`)).toBe(true);
+    await expect.poll(() => title<string>(p, 't.top().kind')).toBe('other');
+    await p.waitForTimeout(400);
+    await key(p, 'z', 400);
+    await p.locator('.nx-panel input').fill(name);
+    await p.keyboard.press('Enter');
+    await expect.poll(() => labels(p)).toContain('The red cap');
+    expect(await title<boolean>(p, 't.pick("The red cap")')).toBe(true);
+    await expect.poll(() => title<string>(p, 't.top().kind'), { timeout: 30_000 }).toBe('other');
+    await p.waitForTimeout(400);
+  };
+  await again(a, 'Ann2', 'Host');
+  // no challenges this time: straight through Start
+  await key(a, 'z', 400);
+  await again(b, 'Bob2', 'Join');
+  // Ann's list shows Bob once he is on his join screen; A on his row invites him (too early is only a "nope")
+  let invited = false;
+  for (let i = 0; i < 12 && !invited; i++) {
+    await a.waitForTimeout(2500);
+    if (i === 3) await shot(a, 'soul-14-invite-friends');
+    await key(a, 'z', 600);
+    // the invitation is a question on Bob's screen: read it, and there is Yes and No
+    for (let k = 0; k < 6 && (await title<string>(b, 't.top().kind')) === 'text'; k++) await key(b, 'z', 400);
+    invited = (await labels(b)).includes('Yes');
+  }
+  expect(invited).toBe(true);
+  await shot(b, 'soul-15-invited');
+  expect(await title<boolean>(b, 't.pick("Yes")')).toBe(true);
+  // then Ann's challenges, as before
+  await expect.poll(() => title<string>(b, 't.top().kind'), { timeout: 10_000 }).not.toBe('menu');
+  await titleOn(b, async () => (await labels(b)).includes('Yes'));
+  expect(await title<boolean>(b, 't.pick("Yes")')).toBe(true);
+  // (through the opening again, until the new saves are the ones being played)
+  for (const [p, name] of [[a, 'Ann2'], [b, 'Bob2']] as const) await titleOn(p, async () => (await playing(p)) && (await bot<string>(p, 'b.G.save.name')) === name, 300);
+  const ra = await save(a);
+  const rb = await save(b);
+  expect(ra.name).toBe('Ann2');
+  expect(rb.soul).toMatchObject({ host: false, id: ra.soul!.id, partner: { name: 'Ann2' } });
+  expect(ra.soul!.id).not.toBe(sa.soul!.id);
+  expect(ra.rules).toEqual({ cap: false, hard: false, nuz: true });
+  expect(rb.rules).toEqual({ cap: false, hard: false, nuz: true });
   expect(errors).toEqual([]);
 });

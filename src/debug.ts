@@ -210,6 +210,8 @@ export function installDebug(ow: Overworld): void {
     /** what is on top of the screen right now, for tests */
     top(): { kind: string; labels?: string[]; title?: string; text?: string } {
       const t = layers[layers.length - 1] as unknown as { items?: { label: string }[]; o?: { title?: string }; lines?: string[]; mode?: string };
+      // (nothing at all for a moment between the game and the title screen)
+      if (!t) return { kind: 'none' };
       if ((t as unknown) === ow) return { kind: 'world' };
       const fx = t as { effects?: boolean; text?: () => string };
       if (fx.effects) return { kind: 'effects', text: fx.text?.() };
