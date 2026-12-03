@@ -167,6 +167,8 @@ npm run test:e2e            # Playwright: the bot plays the opening, a catch, a 
                             #   friends.spec and soullocke.spec (two browsers) need the account server on :3031
 npm run build               # dist/
 npm run balance             # playstyle round-robin at level 50 -> docs/balance/report.md
+npm run stats               # every Nixie's base stats -> docs/stats.md (rerun after changing stats or their tuning:
+                            #   a unit test fails while it is out of date)
 npx vitest run --config vitest.sim.config.ts bands      # the same at levels 6 to 50 -> docs/balance/bands.md
 npx vitest run --config vitest.sim.config.ts pacing     # your level when you reach each Master Tamer
 npx vitest run --config vitest.sim.config.ts counters   # every style, a two-pair team and a no-synergy team against

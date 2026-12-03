@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "description": "Nixies: Play with them All! A creature-collecting RPG where your team of four pools its moves into one deck. 153 Nixies, 8 Master Tamers, trading and battles with friends.",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:client": "vite",
@@ -14,7 +16,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "sheets": "vitest run --config vitest.sim.config.ts sheets",
-    "balance": "vitest run --config vitest.sim.config.ts balance"
+    "balance": "vitest run --config vitest.sim.config.ts balance",
+    "stats": "vitest run --config vitest.sim.config.ts stats"
   },
   "dependencies": {
     "socket.io-client": "^4.8.4"
