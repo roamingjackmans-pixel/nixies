@@ -86,6 +86,8 @@ export class Overworld implements Layer {
     this.tiles = m.tiles.slice();
     // a Soullocke has a patch of tall grass in the first two towns
     if (G.save.soul && m.soul) for (const i of m.soul.grass) this.tiles[i] = T.TALL;
+    // a Nuzlocke has no Daycare: the Nanny's corner of a Care Club is the plain room's
+    if (nuzlocke() && m.nuz) for (const [i, t] of m.nuz) this.tiles[i] = t;
     this.pl.x = x;
     this.pl.y = y;
     this.pl.px = x * TS;
@@ -141,6 +143,8 @@ export class Overworld implements Layer {
     for (const d of this.map.npcs) {
       if (d.hideIf && anyFlag(d.hideIf)) continue;
       if (d.showIf && !anyFlag(d.showIf)) continue;
+      // one Nixie an area: no eggs and no trades, so no Nanny and nobody at the Friend Desk
+      if (d.notNuz && nuzlocke()) continue;
       const look = d.trainer ? trainer(d.trainer).look : d.look;
       this.npcs.push({ def: d, x: d.x, y: d.y, px: d.x * TS, py: d.y * TS, dir: d.dir, frame: 0, stepN: 0, look, mv: null, wait: 500 + Math.random() * 2000, alert: 0 });
     }
@@ -598,7 +602,7 @@ export class Overworld implements Layer {
       else if (n.def.script) {
         await runScript(this.world(n.def), n.def.script);
         this.aborted = false;
-      } else for (const line of n.def.talk ?? ['...']) await say(line, n.def.name ? { who: n.def.name } : {});
+      } else for (const line of (nuzlocke() && n.def.nuzTalk) || n.def.talk || ['...']) await say(line, n.def.name ? { who: n.def.name } : {});
       return;
     }
     tx = p.x + DX[p.dir]!;
@@ -615,7 +619,7 @@ export class Overworld implements Layer {
     }
     const sign = this.map.signs.find((s) => s.x === tx && s.y === ty);
     if (sign) {
-      await say(sign.text, { style: 'warm' });
+      await say((nuzlocke() && sign.nuz) || sign.text, { style: 'warm' });
       return;
     }
     const t = this.tile(tx, ty);

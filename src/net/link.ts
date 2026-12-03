@@ -385,6 +385,8 @@ const signedInAs = (): string | null => cloud.user?.name ?? null;
 export async function linkDesk(): Promise<void> {
   // Soullocke: the two games already share a room on the server, and a second one would get in its way
   if (G.save.soul) return void (await say('A Soullocke! Your soul is spoken for, hon. The Friend Desk is closed to you until that is over, one way or the other.', { who: WHO }));
+  // Nuzlocke: one Nixie an area means no trades. Nobody is at the desk in one (NpcDef.notNuz), so nobody gets here.
+  if (G.save.rules?.nuz) return;
   await say('Welcome to the Friend Desk! Trade Nixies or battle with a friend who is at any Care Club right now.', { who: WHO });
   if (!cloud.user) {
     if (!(await ask('You need to be signed in for that. Sign in or make an account now?', { who: WHO }))) return;

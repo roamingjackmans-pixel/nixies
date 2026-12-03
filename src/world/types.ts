@@ -22,6 +22,10 @@ export interface NpcDef {
   /** only there while this flag is unset / set; several flags joined with "|" mean any of them */
   hideIf?: string;
   showIf?: string;
+  /** not there in a Nuzlocke (the Nanny and the Friend Desk: one Nixie an area means no eggs and no trades) */
+  notNuz?: boolean;
+  /** the plain lines to say instead in a Nuzlocke */
+  nuzTalk?: string[];
   /** drawn as a Nixie (species id) instead of a person */
   nixie?: number;
 }
@@ -48,6 +52,8 @@ export interface SignDef {
   x: number;
   y: number;
   text: string;
+  /** what it says instead in a Nuzlocke */
+  nuz?: string;
 }
 
 export interface Trigger {
@@ -103,6 +109,8 @@ export interface MapDef {
    * what lives in it. The place is then an area of its own, so both players get one more pair out of it.
    */
   soul?: { grass: number[]; wild: WildSlot[] };
+  /** a Nuzlocke only: these tiles ([index into `tiles`, tile]) are laid over the map when it is loaded */
+  nuz?: [number, number][];
   music: TuneId;
   dark?: boolean;
   indoor?: boolean;

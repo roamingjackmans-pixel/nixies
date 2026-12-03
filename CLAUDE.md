@@ -35,6 +35,11 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   even chance of passing, but only moves the mother's family could learn. There are no held items: breeder gear is
   handed to the Nanny (eggs hatch 2x, eggs come 2x, two or three genes from each parent, three or five from the one
   you pick). The Nanny is in every Care Club from the third (Port Brine) on; the first Care Club has no Friend Desk.
+- A Nuzlocke (and so a Soullocke) has no Nanny and nobody at the Friend Desk (2026-12-03): one Nixie an area means
+  no eggs and no trades. They are not in the room at all (`NpcDef.notNuz`), the Nanny's corner is the plain Care
+  Club's again (`MapDef.nuz`, laid over the tiles by `Overworld.load` like the Soullocke grass), and a sign or a
+  person who mentions either says something else (`SignDef.nuz`, `NpcDef.nuzTalk`; `tests/unit/breed.test.ts`
+  checks that they do). Trade-only evolutions are then the shady trader's in Saltlick City.
 - No road onward before its Master Tamer (2026-12-02). Brenda's katana cuts the bamboo on Route 2 and Fern's flamingo
   crosses the lake; on the other six roads two people stand in the town's gate until you have that stamp, then one
   waits beside the road and says why they moved (`ROADBLOCKS` in `world/maps.ts`). A new town with a Master Tamer

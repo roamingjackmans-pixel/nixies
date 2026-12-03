@@ -208,10 +208,22 @@ test('a Nuzlocke has no Daycare, and a lone tamer with no pen cannot empty the p
   expect(s.party).toHaveLength(2);
   await key(page, 'x');
   await bot(page, 'b.waitIdle()');
-  // the Nuzlocke rule: the Nanny turns you away
+  // the Nuzlocke rule: one Nixie an area, so no eggs and no trades. Walk in again as a Nuzlocke, and neither the
+  // Nanny nor anyone at the Friend Desk is in; her corner is the plain Care Club's (a table, and no basket)
+  type Room = { who: string[]; table: boolean; nest: boolean };
+  const room = (): Promise<Room> => bot<Room>(page, `(() => {
+    const T = { TABLE: 19, NEST: 51 };
+    const tiles = [];
+    for (let y = 0; y < b.ow.map.h; y++) for (let x = 0; x < b.ow.map.w; x++) tiles.push(b.ow.tile(x, y));
+    return { who: b.ow.npcs.map((n) => n.def.id).sort(), table: b.ow.tile(2, 4) === T.TABLE, nest: tiles.includes(T.NEST) };
+  })()`);
+  expect(await room()).toEqual({ who: ['dale', 'judge', 'link', 'nanny', 'pen'], table: false, nest: true });
   await bot(page, `(() => { b.G.save.rules.nuz = true; })()`);
-  void bot(page, `b.talkTo('nanny')`);
-  await readOn(page, (t) => t.kind === 'world');
+  await bot(page, `b.warp('portbrine_care')`);
+  await bot(page, 'b.waitIdle()');
+  expect(await room()).toEqual({ who: ['dale', 'judge', 'pen'], table: true, nest: false });
+  expect(await bot<boolean>(page, `b.talkTo('nanny')`)).toBe(false);
+  expect(await bot<boolean>(page, `b.talkTo('link')`)).toBe(false);
   s = await save(page);
   expect(s.daycare.pair).toHaveLength(0);
   expect(errors).toEqual([]);

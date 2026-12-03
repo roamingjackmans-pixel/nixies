@@ -1,6 +1,7 @@
 // The Daycare: egg groups, sexes, what a baby gets from its parents, what the breeder gear does, eggs over steps,
 // and old saves coming up to date.
 import { describe, expect, it } from 'vitest';
+import { T } from '../../src/art/tiles';
 import { BREED_GROUPS, FEMALE_CHANCE, GROUPS, GROUP_MEMBERS } from '../../src/data/breeding';
 import { ITEMS } from '../../src/data/items';
 import { MOVES } from '../../src/data/moves';
@@ -329,6 +330,36 @@ describe('Care Clubs', () => {
       for (const always of ['dale', 'pen', 'judge']) expect(who, id).toContain(always);
       expect(getMap(id).npcs.find((n) => n.id === 'nanny')?.script, id).toBe(i >= 2 ? 'daycare' : undefined);
     });
+  });
+
+  it('a Nuzlocke has no Daycare and no Friend Desk: neither is in, the Nanny\'s corner is the plain room again, and the sign says so', () => {
+    const plain = getMap('mulchhollow_care');
+    for (const id of allMapIds()) {
+      const m = getMap(id);
+      const nanny = m.npcs.find((n) => n.id === 'nanny');
+      // (nobody else leaves for a Nuzlocke, and no other map changes for one)
+      expect(m.npcs.filter((n) => n.notNuz).map((n) => n.script).sort(), id).toEqual(m.npcs.filter((n) => n.script === 'daycare' || n.script === 'link').map((n) => n.script).sort());
+      expect(!!m.nuz, id).toBe(!!nanny);
+      // whoever talks about either has something else to say in one
+      for (const n of m.npcs) if ((n.talk ?? []).some((l) => /Friend Desk|Nanny|Daycare/.test(l))) {
+        expect(n.nuzTalk?.length, `${id} ${n.id}`).toBeGreaterThan(0);
+        for (const ch of n.nuzTalk!.join('')) expect(hasGlyph(ch), `${id} ${n.id} "${ch}"`).toBe(true);
+      }
+      if (!nanny) continue;
+      const tiles = m.tiles.slice();
+      for (const [i, t] of m.nuz!) tiles[i] = t;
+      expect([...tiles], id).toEqual([...plain.tiles]);
+      // the table is back where she stood, and her basket is gone
+      expect(tiles[nanny.y * m.w + nanny.x], id).toBe(T.TABLE);
+      expect([...tiles], id).not.toContain(T.NEST);
+      expect([...m.tiles], id).toContain(T.NEST);
+    }
+    const signs = allMapIds().flatMap((id) => getMap(id).signs).filter((s) => /nanny|daycare/i.test(s.text));
+    expect(signs.length).toBeGreaterThan(0);
+    for (const s of signs) {
+      expect(s.nuz, s.text).toBeTruthy();
+      expect(s.nuz, s.text).not.toMatch(/So is the Nanny|& DAYCARE/);
+    }
   });
 });
 

@@ -557,7 +557,7 @@ export interface TownSpec {
   w?: number;
   h?: number;
   /** buildings in order; the first ones get the best spots on the main street */
-  buildings: { kind: string; to?: string; script?: string; sign?: string }[];
+  buildings: { kind: string; to?: string; script?: string; sign?: string; signNuz?: string }[];
   exits: { n?: boolean; s?: boolean; e?: boolean; w?: boolean };
   npcs?: Omit<NpcDef, 'x' | 'y'>[];
   music?: TuneId;
@@ -632,7 +632,7 @@ export function genTown(s: TownSpec): MapDef {
         }
         const sy = row - 1;
         void sy;
-        m.signs.push({ x: x + k.door, y: y + k.h - 1, text: b.sign });
+        m.signs.push({ x: x + k.door, y: y + k.h - 1, text: b.sign, ...(b.signNuz ? { nuz: b.signNuz } : {}) });
       }
       return;
     }
@@ -713,6 +713,8 @@ export interface RoomSpec {
   id: string;
   name: string;
   rows: string[];
+  /** the room as it is in a Nuzlocke (MapDef.nuz): the same size, with other furniture */
+  nuzRows?: string[];
   biome?: string;
   /** where the exit mat leads */
   exit?: { to: string; x: number; y: number };
@@ -741,6 +743,14 @@ export function genRoom(s: RoomSpec): MapDef {
       const k = ROOM_KEY[row[x]!];
       setTile(m, x, y, k === undefined || k === -1 ? base : k);
       if (row[x] === 'M' && s.exit) m.warps.push({ x, y, to: s.exit.to, tx: s.exit.x, ty: s.exit.y, dir: 0 });
+    }
+  }
+  if (s.nuzRows) {
+    m.nuz = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const k = ROOM_KEY[s.nuzRows[y]!.padEnd(w, ' ')[x]!];
+      const t = k === undefined || k === -1 ? base : k;
+      if (t !== tileAt(m, x, y)) m.nuz.push([y * w + x, t]);
     }
   }
   for (const l of s.links ?? []) m.warps.push({ x: l.x, y: l.y, to: l.to, tx: l.tx, ty: l.ty });

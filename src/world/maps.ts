@@ -50,19 +50,19 @@ const HALL = ['#############', '#U....p....U#', '#...........#', '#..kkkkkkk..#'
 /**
  * A town's Care Club. Every one has Dale, the Play Pen and the Old Timer. The Friend Desk is in all but the first
  * (Pebblebrook), and the Daycare desk (the Nanny and her basket: one nursery shared by them all) from the third
- * (Port Brine) on.
+ * (Port Brine) on. In a Nuzlocke neither of those two is in, and the Nanny's corner is the plain room's again.
  */
 function care(town: string, townName: string, o: { friendDesk?: boolean; nanny?: boolean } = {}): void {
   const friendDesk = o.friendDesk ?? true;
   const nanny = o.nanny ?? true;
   def(`${town}_care`, () => genRoom({
-    id: `${town}_care`, name: `${townName} Care Club`, rows: nanny ? CARE_NURSERY : CARE, exit: { to: town, x: -1, y: -1 }, music: 'care',
+    id: `${town}_care`, name: `${townName} Care Club`, rows: nanny ? CARE_NURSERY : CARE, ...(nanny ? { nuzRows: CARE } : {}), exit: { to: town, x: -1, y: -1 }, music: 'care',
     npcs: [
       { id: 'dale', x: 5, y: 1, dir: 0, look: 'dale', name: 'Dale', script: 'heal' },
       { id: 'pen', x: 9, y: 1, dir: 0, look: 'ranger', name: 'Pen Pal', script: 'pen' },
-      ...(friendDesk ? [{ id: 'link', x: 2, y: 1, dir: 0, look: 'girl', name: 'Friend Desk', script: 'link' }] : []),
+      ...(friendDesk ? [{ id: 'link', x: 2, y: 1, dir: 0, look: 'girl', name: 'Friend Desk', script: 'link', notNuz: true }] : []),
       { id: 'judge', x: 9, y: 6, dir: 2, look: 'retiree', name: 'Old Timer', script: 'judge' },
-      ...(nanny ? [{ id: 'nanny', x: 2, y: 4, dir: 3, look: 'nanny', name: 'Nanny', script: 'daycare' }] : []),
+      ...(nanny ? [{ id: 'nanny', x: 2, y: 4, dir: 3, look: 'nanny', name: 'Nanny', script: 'daycare', notNuz: true }] : []),
     ],
   }));
 }
@@ -247,7 +247,7 @@ house('pt_house2', 'portbrine', 'A House', 1, [{ id: 'a', x: 2, y: 3, dir: 3, lo
 def('portbrine', () => genTown({
   id: 'portbrine', name: 'Port Brine', biome: 'beach', exits: { s: true, e: true }, zone: 3, pond: true,
   buildings: [
-    { kind: 'care', to: 'portbrine_care', sign: 'CARE CLUB & DAYCARE. Dale is in. So is the Nanny.' },
+    { kind: 'care', to: 'portbrine_care', sign: 'CARE CLUB & DAYCARE. Dale is in. So is the Nanny.', signNuz: 'CARE CLUB. Dale is in. The Nanny is not: one Nixie an area, and no stork.' },
     { kind: 'hall', to: 'portbrine_hall', sign: 'PORT BRINE TAMER HALL. Master Tamer: MARGUERITE. "Pick Your Poison."' },
     { kind: 'shop', to: 'portbrine_shop', sign: 'CORNER STORE. Bait. Tackle. Chardonnay.' },
     { kind: 'house', to: 'pt_house1' },
@@ -257,7 +257,7 @@ def('portbrine', () => genTown({
   npcs: [
     npc('pt1', 'winemom', ['Marguerite once out-waited a hurricane.', 'Bring something that cleanses, or something that ends things quickly. She does neither.']),
     npc('pt2', 'swimmer', ['The desert road east is blocked by cracked boulders. You\'d need to blow them up.', 'Synergy has crates of fireworks in the Sea Cave. For "team-building."'], { wander: true }),
-    npc('pt3', 'kid', ['Some Nixies only evolve if you trade them to a friend! The Friend Desk at a Care Club does it. There\'s one right here.', 'My friend\'s Nixie got a lanyard for its birthday. Now it doesn\'t play tag. It just stands where you put it.']),
+    npc('pt3', 'kid', ['Some Nixies only evolve if you trade them to a friend! The Friend Desk at a Care Club does it. There\'s one right here.', 'My friend\'s Nixie got a lanyard for its birthday. Now it doesn\'t play tag. It just stands where you put it.'], { nuzTalk: ['Some Nixies only evolve if you trade them to a friend! Not in a Nuzlocke, though. Nobody is at the Friend Desk for you.', 'My uncle says a man in Saltlick City does "imports." He says it with his fingers, like that.'] }),
   ],
   pickups: [['goodsnack', 2]],
 }));

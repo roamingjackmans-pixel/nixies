@@ -308,8 +308,8 @@ export const SCRIPTS: Record<string, Script> = {
   async daycare(w) {
     const who = 'Nanny';
     if (!G.save.party.length) return void (await w.say('This is the Daycare, sugar. I look after Nixies. You do not appear to have any. Awkward.', who));
-    // Nuzlocke: one Nixie an area means no eggs either
-    if (G.save.rules?.nuz) return void (await w.say('A Nuzlocke, is it? One Nixie an area, sugar, and no stork. I don\'t make the rules. You did.', who));
+    // Nuzlocke: one Nixie an area means no eggs either. She is not in the room in one (NpcDef.notNuz), so nobody gets here.
+    if (G.save.rules?.nuz) return;
     const shelf = G.save.daycare.shelf.length;
     if (!flag('metNanny')) {
       setFlag('metNanny');

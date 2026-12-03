@@ -110,7 +110,7 @@ describe('the world', () => {
         expect(ITEMS[p.item], `${id} item ${p.item}`).toBeTruthy();
       }
       for (const n of m.npcs) expect(LOOKS[n.look], `${id} look ${n.look}`).toBeTruthy();
-      for (const s of m.signs) for (const ch of s.text) expect(hasGlyph(ch), `${id} sign "${ch}"`).toBe(true);
+      for (const s of m.signs) for (const ch of s.text + (s.nuz ?? '')) expect(hasGlyph(ch), `${id} sign "${ch}"`).toBe(true);
       for (const n of m.npcs) for (const line of n.talk ?? []) for (const ch of line) expect(hasGlyph(ch), `${id} ${n.id} "${ch}"`).toBe(true);
     }
   });

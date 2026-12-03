@@ -68,7 +68,8 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
     the Play Pen takes its place, with a small funeral by the pen. Lose the whole party and the run is over at once:
     it goes to the **Memorial** on the title screen (every Nuzlocke and Soullocke that ended, newest first, each with
     its graves to visit) and its save slot is free again. Info gets a sixth tab, the **Nuzlocke** log: every area, the
-    first Nixie met there, and what happened to it.
+    first Nixie met there, and what happened to it. One Nixie an area also means no eggs and no trades: the Nanny
+    and the Friend Desk are not in any Care Club.
 - **Soullocke** on the title screen: a Nuzlocke two friends play together, each on their own save, both signed in.
   One picks **Host**, the other **Join**; each chooses a free save slot (or their Soullocke save, to carry on). The
   host sets three toggles for both, **Level cap**, **Hardcore** and **Double XP** (every battle and Birthday Cake
@@ -88,7 +89,7 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
   Only in a Soullocke, Dozewater and Pebblebrook each have a small patch of tall grass with Route 1's Nixies in it:
   two more areas, so two more pairs to start with. A wild Nixie is only announced when it is an area's one chance; for
   the rest, the Bag's line in the battle says why there is no befriending.
-  The Friend Desk is closed in a Soullocke, and nobody is traded.
+  As in any Nuzlocke, nobody is at the Friend Desk or the Daycare, and nobody is traded.
 - **Install it** on a phone, tablet or computer: **Install app** on the title menu (or in Options) when the browser
   offers it (Chrome, Edge, Android). On iPhone and iPad it explains Share > Add to Home Screen; that copy keeps its own
   save, so sign in first. Installed, it opens with no browser bars, starts with no connection after the first visit,
