@@ -27,6 +27,10 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - Shuffled deck: draw 4, play 1, the rest are discarded; reshuffle when the deck runs out.
 - Playstyles only, no elemental chart. 27 lines of three forms, 25 of two, 22 single (4 legendary) = 153.
 - Every evolution is a different-looking creature (its own art recipe and usually a different body plan).
+- The look of a Nixie (2026-12-03). No hats: nothing worn on a head (a crest, horns, a flame or a mushroom that
+  grows there is fine). No two fully grown Nixies look alike, also inside one playstyle: a style is a flavour, never
+  a uniform. Every form is doing something (a pose with a feeling in it); very few just stand there. Most are sincere
+  creatures you would want on your team: the names and the Nixipedia carry the jokes, not the drawings.
 - Fully grown Nixies are deliberately uneven (stat totals 440 to 570). The ten styles must stay within 30% of each
   other in `npm run balance` (docs/balance/report.md).
 - Families of one playstyle share a theme, not a stat spread (2026-12-02): within a style some are fast and some are
@@ -94,7 +98,11 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   grid the region map is drawn on. `src/scenes/regionmap.ts` draws it. The Nixipedia entry has two pages, About and
   Where; Where flashes the places a Nixie can be met, and says nothing until you have befriended one.
 - `src/art/` — `raster.ts` (pixel rasterizer), `nixieparts.ts` + `nixieart.ts` (Nixies drawn from recipes),
-  `tiles.ts`, `chars.ts`, `sprites.ts` (canvas cache).
+  `tiles.ts`, `chars.ts`, `sprites.ts` (canvas cache). The young forms share the bodies in `nixieart.ts` and say what
+  they are doing with the recipe's `pose` (the tables above each body: `PUP`, `ARMS`, `BIRD`, `QUAD`, `SQUAT`, ...).
+  Every fully grown form has a body of its own, drawn for that one Nixie, in `src/art/finals/` (`kit.ts` holds the
+  shared helpers; the recipe's `plan` is the body's name). Each body must also draw the back view (`k.back`) and the
+  half-size icon (`k.small`: leave the tiny details out).
 - `src/world/` — `gen.ts` (route / cave / town / room builders), `maps.ts` (the whole world), `trainers.ts`,
   `story.ts` (scripts; they talk to the overworld only through the `World` handle).
 - `src/scenes/` — `overworld.ts`, `battle.ts` (the battle screen), `encounter.ts`, `progress.ts` (XP, learning,
@@ -169,6 +177,8 @@ $env:TOUR = '1'; npx playwright test tour.spec          # the bot visits every m
                                                         #   PARTS=12 PART=n for a slice, CLEAR=1 to cut bamboo and boulders)
 $env:PERF = '1'; npx playwright test perf.spec          # prints frame cost, map load time and how long a battle turn takes
 npm run sheets              # contact sheets of all 153 Nixies -> sheets/ (look at them after touching the art)
+$env:PICK = 'Koalmdown,Slothario'; $env:BACK = '1'; npx vitest run --config vitest.sim.config.ts pick
+                            # a close look at a few (front, back, icon) -> sheets/pick.png; PICK=finals is all grown forms
 npx vitest run --config vitest.sim.config.ts walk        # the people's walk cycle -> sheets/walk.png (WALK_LOOKS=all)
 npx vitest run --config vitest.sim.config.ts flashjson   # rewrite public/flash.json from src/flash/mods.ts
 npx vitest run --config vitest.sim.config.ts icons       # rewrite the app icons

@@ -131,6 +131,8 @@ export interface ArtRecipe {
   arms?: string;
   /** 1 baby, 2 adolescent, 3 grown; defaults to the stage */
   age?: number;
+  /** what it is doing: the shared young bodies each know a few (PUP, ARMS, BIRD, QUAD in art/nixieart.ts) */
+  pose?: string;
 }
 
 export interface Species {

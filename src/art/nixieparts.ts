@@ -20,6 +20,10 @@ export class Pen {
   sy: number;
   flip: boolean;
   cx: number;
+  /** how far everything drawn is raised off the ground (a hop, a leap); the shadow is drawn before it is set */
+  lift = 0;
+  /** the layers under the one being drawn on (a part is drawn on a layer of its own) */
+  private under: Raster[] = [];
   constructor(size: number, sx: number, sy: number, flip: boolean) {
     this.out = new Raster(size, size);
     this.l = this.out;
@@ -35,13 +39,33 @@ export class Pen {
     return this.cx + (x - 32) * this.sx * (this.flip ? -1 : 1);
   }
   Y(y: number): number {
-    return this.gy + (y - GY) * this.sy;
+    return this.gy + (y - GY - this.lift) * this.sy;
   }
   ball(x: number, y: number, rx: number, ry: number, r: Ramp, k = 1): void {
     this.l.ball(this.X(x), this.Y(y), Math.max(0.8, rx * this.sx), Math.max(0.8, ry * this.sy), r, k);
   }
+  /** something is drawn here already: on this part, or on anything under it */
+  private has(x: number, y: number): boolean {
+    if (this.l.get(x, y)) return true;
+    for (const r of this.under) if (r.get(x, y)) return true;
+    return false;
+  }
+  /** over: only where something is drawn already (a marking on the coat) */
   oval(x: number, y: number, rx: number, ry: number, c: Col, over = false): void {
-    this.l.oval(this.X(x), this.Y(y), Math.max(0.6, rx * this.sx), Math.max(0.6, ry * this.sy), c, over);
+    const X = this.X(x);
+    const Y = this.Y(y);
+    const RX = Math.max(0.6, rx * this.sx);
+    const RY = Math.max(0.6, ry * this.sy);
+    if (!over) {
+      this.l.oval(X, Y, RX, RY, c);
+      return;
+    }
+    for (let yy = Math.floor(Y - RY); yy <= Math.ceil(Y + RY); yy++)
+      for (let xx = Math.floor(X - RX); xx <= Math.ceil(X + RX); xx++) {
+        const dx = (xx + 0.5 - X) / RX;
+        const dy = (yy + 0.5 - Y) / RY;
+        if (dx * dx + dy * dy <= 1 && this.has(xx, yy)) this.l.set(xx, yy, c);
+      }
   }
   limb(x0: number, y0: number, x1: number, y1: number, r0: number, r1: number, c: Col): void {
     this.l.limb(this.X(x0), this.Y(y0), this.X(x1), this.Y(y1), Math.max(0.6, r0 * this.sx), Math.max(0.6, r1 * this.sx), c);
@@ -59,7 +83,9 @@ export class Pen {
     this.l.set(Math.round(this.X(x)), Math.round(this.Y(y)), c);
   }
   over(x: number, y: number, c: Col): void {
-    this.l.over(Math.round(this.X(x)), Math.round(this.Y(y)), c);
+    const X = Math.round(this.X(x));
+    const Y = Math.round(this.Y(y));
+    if (this.has(X, Y)) this.l.set(X, Y, c);
   }
   bevel(r: Ramp, depth = 1): void {
     this.l.bevel(r, depth);
@@ -69,18 +95,22 @@ export class Pen {
     const prev = this.l;
     const o = r === null ? null : typeof r === 'number' ? r : r.o;
     const lite = r !== null && typeof r !== 'number' ? mix(r.o, r.d, 0.45) : undefined;
+    this.under.push(prev);
     prev.part(o, (layer) => {
       this.l = layer;
       fn();
     }, mode, lite);
+    this.under.pop();
     this.l = prev;
   }
   /** whatever fn draws only lands on pixels the current part already has */
   masked(fn: () => void): void {
     const prev = this.l;
     const tmp = new Raster(prev.w, prev.h);
+    this.under.push(prev);
     this.l = tmp;
     fn();
+    this.under.pop();
     this.l = prev;
     for (let i = 0; i < tmp.px.length; i++) if (tmp.px[i] && prev.px[i]) prev.px[i] = tmp.px[i]!;
   }
@@ -216,7 +246,7 @@ export function paw(k: K, x: number, y: number, rx: number, ry: number, r: Ramp,
 
 // ------------------------------------------------------------------ faces
 
-function eye(k: K, x: number, y: number, kind: string, sz: number, left: boolean): void {
+export function eye(k: K, x: number, y: number, kind: string, sz: number, left: boolean): void {
   const p = k.p;
   if (k.small) {
     p.oval(x, y, 1.5 * sz, 1.9 * sz, BLACK);
@@ -306,7 +336,7 @@ function eyeKind(k: K): string {
   return k.a.eyes ?? (k.age >= 3 ? 'fierce' : 'big');
 }
 
-function mouth(k: K, fx: number, my: number): void {
+export function mouth(k: K, fx: number, my: number): void {
   const p = k.p;
   switch (k.a.mouth ?? 'smile') {
     case 'smile':
@@ -816,9 +846,32 @@ export function top(k: K, hx: number, ty: number): void {
         });
       break;
     case 'crest':
+      // three soft feathers, fanned
       p.part(k.c3, () => {
-        for (let i = -1; i <= 1; i++) p.poly([[hx + i * 3 - 2.2, ty + 3], [hx + i * 3 + 2.2, ty + 3], [hx + i * 5 * g, ty - (7 - Math.abs(i) * 2) * g]], k.c3.m);
+        for (const i of [-1, 1, 0]) {
+          const tx = hx + i * 5.5 * g;
+          const ty2 = ty - (i === 0 ? 8.5 : 5.5) * g;
+          p.limb(hx + i * 1.5, ty + 3, tx, ty2, 1.6, 2.5 * g, k.c3.m);
+        }
         p.bevel(k.c3);
+        if (!k.small) p.masked(() => {
+          for (const i of [-1, 0, 1]) p.line(hx + i * 1.5, ty + 2, hx + i * 5 * g, ty - (i === 0 ? 8 : 5) * g, k.c3.d);
+        });
+      });
+      break;
+    case 'shroom':
+      // a toadstool that has taken root: a stalk and a spotted cap
+      p.part(k.c2, () => {
+        p.limb(hx, ty + 3, hx + 0.5, ty - 3 * g, 1.8, 1.6, k.c2.l);
+      });
+      p.part(k.c3, () => {
+        p.ball(hx + 0.5, ty - 4 * g, 6.5 * g, 4.6 * g, k.c3);
+        p.poly([[hx - 9 * g, ty - 3 * g], [hx + 10 * g, ty - 3 * g], [hx + 10 * g, ty + 4], [hx - 9 * g, ty + 4]], 0);
+        if (!k.small) p.masked(() => {
+          p.oval(hx - 2.5 * g, ty - 6 * g, 1.5, 1.2, WHITEC);
+          p.oval(hx + 3 * g, ty - 5 * g, 1.2, 1, WHITEC);
+          p.dot(hx + 0.5, ty - 8 * g, WHITEC);
+        });
       });
       break;
     case 'plume':
@@ -832,19 +885,6 @@ export function top(k: K, hx: number, ty: number): void {
       p.part(k.c3, () => {
         for (let i = 0; i < 5; i++) p.poly([[hx - 5 + i * 2, ty + 4 + i * 0.6], [hx - 1 + i * 2, ty + 4 + i * 0.6], [hx - 2 + i * 3, ty - (8 - i * 1.3) * g]], k.c3.m);
         p.bevel(k.c3);
-      });
-      break;
-    case 'crown':
-      p.part(hex('#a87008'), () => {
-        const y = ty + 2;
-        p.poly([[hx - 6.5, y], [hx - 6.5, y - 5.5 * g], [hx - 3.2, y - 2.6 * g], [hx, y - 7 * g], [hx + 3.2, y - 2.6 * g], [hx + 6.5, y - 5.5 * g], [hx + 6.5, y]], GOLD);
-        p.masked(() => {
-          p.line(hx - 6, y - 0.5, hx + 6, y - 0.5, hex('#c89010'));
-          p.dot(hx, y - 2, hex('#e03050'));
-          p.dot(hx - 4, y - 2, hex('#40b0e0'));
-          p.dot(hx + 4, y - 2, hex('#40b0e0'));
-          p.dot(hx - 5, y - 4 * g, hex('#fff8b0'));
-        });
       });
       break;
     case 'flower':
@@ -900,28 +940,6 @@ export function top(k: K, hx: number, ty: number): void {
         p.oval(hx, ty - 4 * g, 4.4, 0.8, 0);
       });
       break;
-    case 'hat':
-      p.part(k.c2, () => {
-        p.poly([[hx - 6.5, ty + 3], [hx + 6.5, ty + 3], [hx + 3, ty - 13 * g], [hx + 7, ty - 15 * g]], k.c2.m);
-        p.bevel(k.c2);
-        p.oval(hx, ty + 3, 10, 2.4, k.c2.m);
-        p.masked(() => {
-          p.line(hx - 5.5, ty + 0.5, hx + 5.5, ty + 0.5, k.c3.m);
-          p.dot(hx - 1, ty - 6 * g, GOLD);
-          p.dot(hx + 2, ty - 10 * g, GOLD);
-        });
-      });
-      break;
-    case 'tophat':
-      p.part(hex('#101018'), () => {
-        p.poly([[hx - 5, ty + 2], [hx + 5, ty + 2], [hx + 5, ty - 8 * g], [hx - 5, ty - 8 * g]], hex('#303040'));
-        p.oval(hx, ty + 2.5, 8.5, 1.8, hex('#303040'));
-        p.masked(() => {
-          p.line(hx - 5, ty - 0.5, hx + 5, ty - 0.5, k.c3.m);
-          p.line(hx - 4, ty - 7 * g, hx - 4, ty - 2, hex('#585870'));
-        });
-      });
-      break;
     case 'bow':
       p.part(k.c3, () => {
         p.poly([[hx + 4, ty + 3], [hx - 1.5, ty - 0.5], [hx - 1.5, ty + 6.5]], k.c3.m);
@@ -937,21 +955,6 @@ export function top(k: K, hx: number, ty: number): void {
         p.dot(hx - 0.8, ty + 2, WHITEC);
       });
       break;
-    case 'cap': {
-      const w = 15 + k.age * 2;
-      p.part(k.c2, () => {
-        p.ball(hx, ty + 3, w, 8.5 + k.age, k.c2);
-        p.poly([[hx - w - 1, ty + 5], [hx + w + 1, ty + 5], [hx + w + 1, ty + 16], [hx - w - 1, ty + 16]], 0);
-        p.masked(() => {
-          p.oval(hx - w * 0.45, ty - 0.5, 2.8, 2.2, k.c3.l);
-          p.oval(hx + w * 0.3, ty - 2.8, 2.4, 2, k.c3.l);
-          p.oval(hx + w * 0.64, ty + 2, 2, 1.6, k.c3.l);
-          p.oval(hx - w * 0.05, ty + 1.5, 1.6, 1.3, k.c3.l);
-          p.oval(hx - w * 0.78, ty + 3, 1.5, 1.2, k.c3.l);
-        });
-      });
-      break;
-    }
     case 'star':
       p.part(hex('#b08010'), () => {
         const cy = ty - 3 * g;
@@ -974,27 +977,10 @@ export function top(k: K, hx: number, ty: number): void {
     case 'wick':
       p.part(BLACK, () => p.line(hx, ty + 2, hx, ty - 2, BLACK));
       break;
-    case 'leafhat':
-      p.part(k.c3, () => {
-        p.poly([[hx - 10 * g, ty + 5], [hx, ty - 3.5 * g], [hx + 11 * g, ty + 2], [hx + 2, ty + 5]], k.c3.m);
-        p.bevel(k.c3);
-        p.masked(() => p.line(hx - 7, ty + 4, hx + 8, ty + 1.5, k.c3.d));
-      });
-      break;
     case 'moon':
       p.part(hex('#a08820'), () => {
         p.oval(hx, ty - 5 * g, 5 * g, 5 * g, hex('#f8e890'));
         p.oval(hx + 2.4 * g, ty - 6 * g, 4.2 * g, 4.2 * g, 0);
-      });
-      break;
-    case 'helmet':
-      p.part(k.c2, () => {
-        p.ball(hx, ty + 6, 10.5 * g, 8 * g, k.c2);
-        p.poly([[hx - 12, ty + 8], [hx + 12, ty + 8], [hx + 12, ty + 20], [hx - 12, ty + 20]], 0);
-        p.masked(() => p.line(hx, ty - 2, hx, ty + 8, k.c2.d));
-      });
-      p.part(k.c3, () => {
-        p.poly([[hx - 1.6, ty + 0], [hx + 1.6, ty + 0], [hx + 1, ty - 7 * g], [hx - 1, ty - 7 * g]], k.c3.m);
       });
       break;
     default:
