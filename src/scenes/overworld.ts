@@ -1,6 +1,6 @@
 // Walking around: the map, people, doors, tall grass, tamers who spot you, key items, and the pause menu.
 import { BUILDINGS, INFO, T, TS, groundUnder } from '../art/tiles';
-import { alertSprite, buildingSprite, charSprite, flamingoSprite, giftSprite, nixieIcon, tileset } from '../art/sprites';
+import { CH_TOP, alertSprite, buildingSprite, charSprite, flamingoSprite, giftSprite, nixieIcon, tileset } from '../art/sprites';
 import { ITEMS } from '../data/items';
 import { music, sfx } from '../engine/audio';
 import { Input, now, pop, push, tween, wait, type Layer } from '../engine/core';
@@ -8,8 +8,8 @@ import { H, W, box, ctxOf, ink, lit, makeCanvas, rect, type Ctx } from '../engin
 import { measure } from '../engine/font';
 import { ask, choose, fadeIn, fadeOut, say, toast } from '../engine/ui';
 import { readyEgg, stepDaycare } from '../game/breed';
-import { G, flag, give, have, healParty, partyAlive, setFlag } from '../game/state';
-import { getMap, townOfRoom } from '../world/maps';
+import { G, flag, give, have, healParty, partyAlive, setFlag, wipedOut } from '../game/state';
+import { getMap, hasMap, roadsBehind, townOfRoom } from '../world/maps';
 import { afterBattle, runScript, type World } from '../world/story';
 import { trainer } from '../world/trainers';
 import { flavorAt } from '../world/flavor';
@@ -89,6 +89,8 @@ export class Overworld implements Layer {
     G.save.x = x;
     G.save.y = y;
     G.save.dir = dir;
+    // a save that was already past a closed road when the roads were closed (see ROADBLOCKS) keeps that road open
+    for (const n of roadsBehind(m.zone)) if (!flag(`stamp${n}`) && !flag(`past${n}`)) setFlag(`past${n}`);
     this.buildBase();
     this.spawnNpcs();
     this.banner = { text: m.name, t: 0 };
@@ -129,8 +131,8 @@ export class Overworld implements Layer {
   spawnNpcs(): void {
     this.npcs = [];
     for (const d of this.map.npcs) {
-      if (d.hideIf && flag(d.hideIf)) continue;
-      if (d.showIf && !flag(d.showIf)) continue;
+      if (d.hideIf && anyFlag(d.hideIf)) continue;
+      if (d.showIf && !anyFlag(d.showIf)) continue;
       const look = d.trainer ? trainer(d.trainer).look : d.look;
       this.npcs.push({ def: d, x: d.x, y: d.y, px: d.x * TS, py: d.y * TS, dir: d.dir, frame: 0, stepN: 0, look, mv: null, wait: 500 + Math.random() * 2000, alert: 0 });
     }
@@ -243,16 +245,49 @@ export class Overworld implements Layer {
     // Nuzlocke: losing the whole party ends the run
     if (nuzlocke()) return this.endRun();
     await carriedHome(this.map);
+    await fadeOut(200);
+    const woke = this.wake();
+    await fadeIn(300);
+    await say(woke);
+    this.hooks.save();
+    this.aborted = true;
+  }
+
+  /**
+   * The end of a wipe-out: a few coins gone, everyone fed, and you are where you last rested (the last Care Club you
+   * used, or Mom's house). Returns what to say about it.
+   */
+  private wake(): string {
     const lost = Math.floor(G.save.money * 0.08);
     G.save.money -= lost;
     healParty();
     const h = G.save.home;
-    await fadeOut(200);
-    this.load(h.map, h.x, h.y, 1);
-    await fadeIn(300);
-    await say(`You wake up at ${this.map.name}. Your Nixies have been fed and fussed over.${lost ? ` Somebody also took ${lost} coins from your pocket. For snacks, presumably.` : ''}`);
-    this.hooks.save();
-    this.aborted = true;
+    if (hasMap(h.map)) this.load(h.map, h.x, h.y, 1);
+    else this.load('home1f', 5, 5, 1);
+    return `You wake up at ${this.map.name}. Your Nixies have been fed and fussed over.${lost ? ` Somebody also took ${lost} coins from your pocket. For snacks, presumably.` : ''}`;
+  }
+
+  /**
+   * Start playing the save at (map, x, y). A save can be opened with the whole party knocked out: the page saves
+   * whenever it is hidden or closed, and that can happen after a battle is lost but before you wake up. Then the
+   * wipe-out is finished here instead of leaving you beside the tamer who beat you with nobody able to fight: you
+   * start where you last rested, with everyone fed (in a Nuzlocke the run is over, as it would have been).
+   * Returns what is still to be shown once the screen has faded in.
+   */
+  begin(map: string, x: number, y: number, dir: number): () => Promise<void> {
+    if (!wipedOut()) {
+      this.load(map, x, y, dir);
+      return async () => {};
+    }
+    if (nuzlocke()) {
+      this.load(map, x, y, dir);
+      return () => this.run(() => this.endRun());
+    }
+    const woke = this.wake();
+    return () => this.run(async () => {
+      await say(woke);
+      this.hooks.save();
+    });
   }
   /**
    * Nuzlocke: the whole party fell. Everyone in it is laid to rest, the save becomes a memorial (G.save.over: the
@@ -753,7 +788,7 @@ export class Overworld implements Layer {
           const sy = Math.round(n.py - camY);
           if (n.def.nixie !== undefined) {
             if (n.def.nixie > 0) c.drawImage(nixieIcon(n.def.nixie, false, Math.floor(this.t / 400) % 2), sx - 8, sy - 16);
-          } else c.drawImage(charSprite(n.look, n.dir, n.frame), sx, sy - 5);
+          } else c.drawImage(charSprite(n.look, n.dir, n.frame), sx, sy - 5 - CH_TOP);
           if (n.alert > 0) c.drawImage(alertSprite(), sx + 2, sy - 20);
         },
       });
@@ -771,9 +806,9 @@ export class Overworld implements Layer {
         if (p.surf) c.drawImage(flamingoSprite(), sx - 2, sy + 6 + (frame ? 1 : 0));
         // riding the flamingo you sit still: no striding arms above the water
         const img = charSprite(`player${G.save.look}`, p.dir, p.surf ? 0 : p.frame);
-        if (p.surf) c.drawImage(img, 0, 0, 16, 14, sx, sy - 6 + (frame ? 1 : 0), 16, 14);
+        if (p.surf) c.drawImage(img, 0, 0, 16, 14 + CH_TOP, sx, sy - 6 - CH_TOP + (frame ? 1 : 0), 16, 14 + CH_TOP);
         else {
-          c.drawImage(img, sx, sy - 5);
+          c.drawImage(img, sx, sy - 5 - CH_TOP);
           // wading through tall grass hides your feet
           if (!p.mv && this.tile(p.x, p.y) === T.TALL) c.drawImage(set[T.TALL]![frame]!, 0, 10, 16, 6, sx, sy + 10, 16, 6);
         }
@@ -799,6 +834,9 @@ export class Overworld implements Layer {
 // ------------------------------------------------------------------ being carried home
 
 /** when your whole party is knocked out, the local Nixies carry you back to the Care Club */
+/** a person's hideIf / showIf: one flag, or several joined with "|" (any of them) */
+const anyFlag = (keys: string): boolean => keys.split('|').some((k) => flag(k) > 0);
+
 async function carriedHome(map: MapDef): Promise<void> {
   const table = [...(map.wild ?? []), ...(map.waterWild ?? [])];
   const kinds = table.length ? table.map((w) => w.sp) : [10, 13, 16, 110];
@@ -820,7 +858,7 @@ async function carriedHome(map: MapDef): Promise<void> {
       c.save();
       c.translate(Math.round(x) + 34, Math.round(70 + bob));
       c.rotate(-Math.PI / 2);
-      c.drawImage(img, -8, -10);
+      c.drawImage(img, -8, -10 - CH_TOP);
       c.restore();
       crew.forEach((sp, i) => {
         const hop = Math.abs(Math.sin(t / 130 + i * 1.7)) * 4;

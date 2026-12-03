@@ -234,6 +234,11 @@ export function partyAlive(): boolean {
   return G.save.party.some((n) => n.hp > 0);
 }
 
+/** there is a party, and every Nixie in it is knocked out */
+export function wipedOut(): boolean {
+  return G.save.party.length > 0 && !partyAlive();
+}
+
 /** how far through the Nixipedia the player is */
 export function dexCounts(): { seen: number; caught: number } {
   return { seen: G.save.seen.length, caught: G.save.caught.length };

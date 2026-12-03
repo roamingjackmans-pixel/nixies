@@ -1,6 +1,6 @@
 // Turns the code-drawn art into canvases, once each, when first needed.
 import { species } from '../data/species';
-import { CH_H, CH_W, LOOKS, drawAlert, drawChar } from './chars';
+import { CH_H, CH_TOP, CH_W, LOOKS, drawAlert, drawChar } from './chars';
 import { renderNixie } from './nixieart';
 import { Raster, hex, ramp, toCanvas } from './raster';
 import { TILE_COUNT, buildTiles, drawBuilding, drawGiftBag } from './tiles';
@@ -130,4 +130,4 @@ export function eggSprite(color: string, crack = 0): Canvas {
   });
 }
 
-export { CH_H, CH_W };
+export { CH_H, CH_TOP, CH_W };

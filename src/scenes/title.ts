@@ -1,5 +1,5 @@
 // The title screen, starting a new game, and the account panel (sign in, make an account, reset a password).
-import { CH_H, CH_W } from '../art/chars';
+import { CH_H, CH_TOP, CH_W } from '../art/chars';
 import { charSprite, nixieSprite } from '../art/sprites';
 import { SPECIES } from '../data/species';
 import { music, sfx } from '../engine/audio';
@@ -391,9 +391,9 @@ function lookPreview(c: Ctx, i: number): void {
   const t = performance.now();
   const dir = [0, 2, 1, 3][Math.floor(t / 900) % 4]!;
   const frame = [0, 1, 0, 2][Math.floor(t / 180) % 4]!;
-  box(c, 38, 72, 58, 74, 'plain');
+  box(c, 38, 68, 58, 78, 'plain');
   rect(c, 42, 136, 50, 1, '#d8dce8');
-  c.drawImage(charSprite(`player${i}`, dir, frame), 43, 78, CH_W * 3, CH_H * 3);
+  c.drawImage(charSprite(`player${i}`, dir, frame), 43, 78 - CH_TOP * 3, CH_W * 3, CH_H * 3);
 }
 
 /**

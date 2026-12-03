@@ -66,11 +66,13 @@ async function boot(): Promise<void> {
       },
     });
     const id = hasMap(save.map) ? save.map : 'home1f';
-    ow.load(id, save.x, save.y, save.dir);
+    // (a save left with every Nixie knocked out starts at the Care Club instead: Overworld.begin)
+    const opening = ow.begin(id, save.x, save.y, save.dir);
     push(ow);
     if (import.meta.env.DEV) void import('./debug').then((d) => d.installDebug(ow));
     saveSoon();
     await fadeIn(300);
+    void opening();
     await quit;
     pop(ow);
     // the cloud's slots as they stand now (the one just played was sent on the way out)

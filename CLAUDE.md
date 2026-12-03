@@ -35,6 +35,12 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   even chance of passing, but only moves the mother's family could learn. There are no held items: breeder gear is
   handed to the Nanny (eggs hatch 2x, eggs come 2x, two or three genes from each parent, three or five from the one
   you pick). The Nanny is in every Care Club from the third (Port Brine) on; the first Care Club has no Friend Desk.
+- No road onward before its Master Tamer (2026-12-02). Brenda's katana cuts the bamboo on Route 2 and Fern's flamingo
+  crosses the lake; on the other six roads two people stand in the town's gate until you have that stamp, then one
+  waits beside the road and says why they moved (`ROADBLOCKS` in `world/maps.ts`). A new town with a Master Tamer
+  needs one or the other.
+- A save opened with every Nixie in the party knocked out starts where you last rested, fed, as after any lost
+  battle (2026-12-02; `Overworld.begin`). In a Nuzlocke the run is over.
 
 ## Where things are
 - A wild or tamer's Nixie fields its three newest attacks and two newest utility moves (`fieldFive` in
@@ -73,6 +79,11 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - Nixies now live in four places: the party, the Play Pen, the Daycare pair, and eggs (`everyNixie` in `state.ts`).
   Anything that walks "every Nixie in the save" (like `migrate`) must use it.
 - `BattleState` and `Save` stay plain JSON. Change the save shape -> bump `SAVE_VERSION` and extend `migrate()`.
+- The page saves whenever it is hidden or closed, in the middle of anything: between a lost battle and waking up, for
+  one. Whatever a script leaves half done must make sense when the save is opened again (`Overworld.begin`).
+- A person's `hideIf` / `showIf` is one flag or several joined with `|`. The people closing a road hide on
+  `stamp<n>|past<n>`: `past<n>` is set for a save already beyond that road without the stamp (older saves), so it
+  can walk back to the hall. Never strand a save on the far side of a new roadblock.
 - Text must use characters the pixel font has (`engine/font.ts`); tests check every name, line and sign.
 - A new town, route or cave needs a cell in `REGION` (world/habitat.ts), next to the places it joins:
   `tests/unit/habitat.test.ts` checks the map against the world's edges.

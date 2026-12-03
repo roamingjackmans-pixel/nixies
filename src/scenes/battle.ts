@@ -1,7 +1,7 @@
 // The battle screen. It asks the Session for what happened each turn and plays the events back: lunges, hit
 // flashes, damage numbers, HP bars. Your hand of moves is shown as cards with what each would do right now, and
 // computer opponents show the move they are about to play.
-import { charSprite, flatSprite, nixieIcon, nixieSprite } from '../art/sprites';
+import { CH_H, CH_TOP, charSprite, flatSprite, nixieIcon, nixieSprite } from '../art/sprites';
 import { item as itemDef, ITEM_LIST } from '../data/items';
 import { MOVES, describe, shortLine } from '../data/moves';
 import { STYLES } from '../data/styles';
@@ -966,7 +966,8 @@ class BattleView implements Layer {
     // trainer portrait sliding during the intro
     if (this.trainerX < W && this.setup.foeLook) {
       const img = charSprite(this.setup.foeLook, 0, 0);
-      c.drawImage(img, Math.round(this.trainerX), 6, 48, 60);
+      // three times size, low enough that a top hat clears the top of the screen
+      c.drawImage(img, Math.round(this.trainerX), 16 - CH_TOP * 3, 48, CH_H * 3);
     }
     this.drawSprite(c, this.foe);
     this.drawSprite(c, this.me);

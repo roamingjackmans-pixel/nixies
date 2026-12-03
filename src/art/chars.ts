@@ -1,5 +1,6 @@
-// People on the overworld: 16 x 20 sprites drawn from a small description (skin, hair, clothes, hat), in four
-// directions, with a walk that puts one foot forward and then the other.
+// People on the overworld: sprites drawn from a small description (skin, hair, clothes, hat), in four directions,
+// with a walk that puts one foot forward and then the other. A body is 16 x 20; above it the sprite keeps CH_TOP
+// empty rows for whatever sits on the head (hair, a bun, a cap, a top hat), so nothing is cut off at the top.
 import { Raster, hex, lighten, mix, type Col } from './raster';
 
 export interface Look {
@@ -67,7 +68,10 @@ export const LOOKS: Record<string, Look> = {
 };
 
 export const CH_W = 16;
-export const CH_H = 20;
+/** rows kept free above the body: the tallest thing worn (the top hat) rises five rows over the head, plus its outline */
+export const CH_TOP = 6;
+/** the whole sprite. Whoever draws one puts it CH_TOP higher than where the body should be. */
+export const CH_H = 20 + CH_TOP;
 
 /** dir: 0 down, 1 up, 2 left, 3 right; frame: 0 standing, 1 a step with one foot, 2 a step with the other */
 export function drawChar(look: Look, dir: number, frame: number): Raster {
@@ -83,7 +87,8 @@ export function drawChar(look: Look, dir: number, frame: number): Raster {
   const flip = dir === 3;
   const side = dir >= 2;
   const up = dir === 1;
-  const put = (x: number, y: number, c: Col): void => r.set(flip ? 15 - x : x, y, c);
+  // everything below is written in body rows (0 is the top of a bare head's outline, 19 the soles)
+  const put = (x: number, y: number, c: Col): void => r.set(flip ? 15 - x : x, y + CH_TOP, c);
   const box = (x: number, y: number, w: number, h: number, c: Col): void => {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, c);
   };

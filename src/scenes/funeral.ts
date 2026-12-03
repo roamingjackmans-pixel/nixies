@@ -1,7 +1,7 @@
 // Nuzlocke endings. A small funeral at the Play Pen when a dead Nixie leaves the party (its picture over a fresh
 // grave, its ghost drifting up, you and the Pen Pal by the grave), the end of a run when the whole party falls, and
 // the memorial a finished run's save becomes. All drawn in code; the tune is 'funeral' (src/engine/audio.ts).
-import { charSprite, nixieIcon, nixieSprite } from '../art/sprites';
+import { CH_TOP, charSprite, nixieIcon, nixieSprite } from '../art/sprites';
 import { species } from '../data/species';
 import { music, sfx } from '../engine/audio';
 import { pop, push, type Layer } from '../engine/core';
@@ -76,8 +76,8 @@ function scene(fallen: Fallen[], look: number): Layer & { t: number } {
         c.globalAlpha = 1;
       });
       // you and the Pen Pal, heads bowed, by the graves
-      c.drawImage(charSprite(`player${look}`, 1, 0), 104, 138);
-      c.drawImage(charSprite('ranger', 1, 0), 136, 138);
+      c.drawImage(charSprite(`player${look}`, 1, 0), 104, 138 - CH_TOP);
+      c.drawImage(charSprite('ranger', 1, 0), 136, 138 - CH_TOP);
     },
   };
   return layer;

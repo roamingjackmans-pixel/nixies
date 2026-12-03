@@ -5,7 +5,7 @@ import { ITEMS } from '../../src/data/items';
 import { SPECIES } from '../../src/data/species';
 import { hasGlyph } from '../../src/engine/font';
 import { reach, walkable } from '../../src/world/gen';
-import { allMapIds, getMap, hasMap, shopStock, tapeStock } from '../../src/world/maps';
+import { ROADBLOCKS, allMapIds, getMap, hasMap, roadsBehind, shopStock, tapeStock } from '../../src/world/maps';
 import { allBossIds, trainer } from '../../src/world/trainers';
 import { tileAt, type MapDef } from '../../src/world/types';
 
@@ -126,6 +126,93 @@ describe('the world', () => {
         if (s.evo?.how === 'level') expect(w.hi, `${id} ${s.name}`).toBeLessThanOrEqual((s.evo.lv ?? 99) + 8);
       }
     }
+  });
+});
+
+describe('the road onward is shut until the Master Tamer is beaten', () => {
+  /** the town each Master Tamer is in, and the way on from it */
+  const ONWARD: [number, string, 'n' | 'e' | 'w'][] = [
+    [1, 'pebblebrook', 'e'], [2, 'mulchhollow', 'n'], [3, 'portbrine', 'e'], [4, 'grumblegulch', 'n'],
+    [5, 'fogbottom', 'w'], [6, 'saltlick', 'n'], [7, 'cinderhaven', 'e'], [8, 'chillington', 'n'],
+  ];
+  /** the edge tiles of a gate (the road is two tiles wide) */
+  const gateTiles = (m: MapDef, d: 'n' | 's' | 'e' | 'w'): [number, number][] => {
+    const g = m.gates[d]!;
+    return d === 'n' ? [[g, 0], [g + 1, 0]] : d === 's' ? [[g, m.h - 1], [g + 1, m.h - 1]] : d === 'w' ? [[0, g], [0, g + 1]] : [[m.w - 1, g], [m.w - 1, g + 1]];
+  };
+
+  it('every Master Tamer has a hall in a town with a road onward, and something closes each of the eight', () => {
+    const byPeople = ROADBLOCKS.map((r) => r.stamp);
+    // the other two need what the Tamer hands over: the katana (bamboo) and the flamingo (water)
+    expect([...byPeople, 1, 5].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    for (const [n, town, d] of ONWARD) {
+      const m = getMap(town);
+      expect(hasMap(`${town}_hall`), town).toBe(true);
+      expect(m.edges[d], `${town} ${d}`).toBeTruthy();
+      const r = ROADBLOCKS.find((x) => x.stamp === n);
+      if (r) expect([r.town, r.dir], `road ${n}`).toEqual([town, d]);
+    }
+  });
+
+  it('bamboo crosses the whole of Route 2 and water the whole of Route 6', () => {
+    for (const [id, tile] of [['route2', T.BAMBOO], ['route6', T.WATER]] as [string, number][]) {
+      const m = getMap(id);
+      const from = gateTiles(m, 'w');
+      const to = gateTiles(m, 'e');
+      // Route 6 is entered from Fogbottom, in the east
+      const [a, b] = id === 'route6' ? [to, from] : [from, to];
+      const open = reach(m, a[0]![0], a[0]![1], THROUGH.filter((t) => t !== tile));
+      for (const [x, y] of b) expect(open[y * m.w + x], `${id} can be crossed without it`).toBeFalsy();
+      const all = reach(m, a[0]![0], a[0]![1], THROUGH);
+      expect(b.some(([x, y]) => all[y * m.w + x]), `${id} can be crossed with it`).toBe(true);
+    }
+  });
+
+  it('two people stand in the road until the stamp, and one beside it afterwards', () => {
+    for (const r of ROADBLOCKS) {
+      const m = getMap(r.town);
+      const inRoad = m.npcs.filter((n) => n.id === `road${r.stamp}a` || n.id === `road${r.stamp}b`);
+      const beside = m.npcs.find((n) => n.id === `road${r.stamp}c`)!;
+      expect(inRoad.length, r.town).toBe(2);
+      for (const n of inRoad) {
+        expect(n.hideIf, n.id).toBe(`stamp${r.stamp}|past${r.stamp}`);
+        expect(n.talk?.length, n.id).toBeGreaterThan(0);
+      }
+      expect(beside.showIf).toBe(`stamp${r.stamp}`);
+      expect(LOOKS[r.look], r.look).toBeTruthy();
+      for (const ch of r.name) expect(hasGlyph(ch), `${r.town} "${ch}"`).toBe(true);
+      // with the two of them there, the way out cannot be reached from anywhere in town...
+      const [sx, sy] = doorOf(m, `${r.town}_care`)!;
+      const shut: MapDef = { ...m, tiles: m.tiles.slice() };
+      for (const n of inRoad) shut.tiles[n.y * m.w + n.x] = T.TREE;
+      const closed = reach(shut, sx, sy, THROUGH);
+      for (const [x, y] of gateTiles(m, r.dir)) expect(closed[y * m.w + x], `${r.town} gate while shut`).toBeFalsy();
+      // ...and the rest of town still can be: the hall, the shop, the way you came in
+      for (const b of m.buildings) expect(closed[(b.y + BUILDINGS[b.kind]!.h) * m.w + b.x + BUILDINGS[b.kind]!.door], `${r.town} ${b.kind}`).toBeTruthy();
+      for (const d of ['n', 's', 'e', 'w'] as const) {
+        if (d === r.dir || m.gates[d] === undefined) continue;
+        for (const [x, y] of gateTiles(m, d)) expect(closed[y * m.w + x], `${r.town} ${d} gate`).toBeTruthy();
+      }
+      // once they have gone it is open, and the one who stays is out of the road
+      const open = reach(m, sx, sy, THROUGH);
+      for (const [x, y] of gateTiles(m, r.dir)) expect(open[y * m.w + x], `${r.town} gate once open`).toBeTruthy();
+      expect(walkable(tileAt(m, beside.x, beside.y)), `${r.town} bystander`).toBe(true);
+      const road = tileAt(m, inRoad[0]!.x, inRoad[0]!.y);
+      expect(tileAt(m, beside.x, beside.y), `${r.town} bystander is off the road`).not.toBe(road);
+      // the place it leads to is further on than the stamp
+      expect(getMap(m.edges[r.dir]!).zone, `${r.town} leads on`).toBeGreaterThan(r.stamp);
+    }
+  });
+
+  it('a place counts as past a road only when it lies beyond it', () => {
+    expect(roadsBehind(0)).toEqual([]);
+    expect(roadsBehind(getMap('mulchhollow').zone)).toEqual([]);
+    expect(roadsBehind(getMap('route3').zone)).toEqual([2]);
+    expect(roadsBehind(getMap('portbrine_hall').zone)).toEqual([2]);
+    expect(roadsBehind(getMap('gloomtunnel').zone)).toEqual([2, 3, 4, 6]);
+    expect(roadsBehind(getMap('plateau').zone)).toEqual([2, 3, 4, 6, 7, 8]);
+    // rooms with no zone of their own (Care Clubs, houses) say nothing either way
+    expect(roadsBehind(getMap('plateau_care').zone)).toEqual([]);
   });
 });
 

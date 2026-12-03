@@ -19,7 +19,7 @@ export interface NpcDef {
   /** a tamer who battles you on sight */
   trainer?: string;
   sight?: number;
-  /** only there while this flag is unset / set */
+  /** only there while this flag is unset / set; several flags joined with "|" mean any of them */
   hideIf?: string;
   showIf?: string;
   /** drawn as a Nixie (species id) instead of a person */

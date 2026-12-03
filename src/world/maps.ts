@@ -576,6 +576,94 @@ for (const [cave, outside] of [['seacave1', 'route3'], ['mtregret1', 'cinderhave
   };
 }
 
+// ------------------------------------------------------------------ the road onward is shut until the Master Tamer is beaten
+
+interface Roadblock {
+  /** which Master Tamer's stamp opens it */
+  stamp: number;
+  town: string;
+  /** the side of town the road onward leaves by */
+  dir: 'n' | 'e';
+  look: string;
+  name: string;
+  /** what the two people standing in the road say */
+  a: string[];
+  b: string[];
+  /** what the one who stays beside the road says once it is open */
+  after: string[];
+}
+
+/**
+ * No town's road onward can be taken until its Master Tamer is beaten. Two of the eight need what the Tamer hands
+ * over: Brenda's katana for the bamboo across Route 2, and Fern's flamingo for the lake that is Route 6. On the other
+ * six, two people stand in the gate until you have the stamp; after that one of them waits beside the road and says
+ * why they moved. (The cracked boulders on Route 4 need the Sea Cave's fireworks as well.)
+ *
+ * A save that was already beyond one of these roads when they were closed keeps it open: Overworld.load sets
+ * `past<n>` whenever you are somewhere past road n without stamp n, and the people in the road stay away for it.
+ */
+export const ROADBLOCKS: Roadblock[] = [
+  {
+    stamp: 2, town: 'mulchhollow', dir: 'n', look: 'jogger', name: 'Race Marshal',
+    a: ['Road\'s closed! The Hollow Hustle 100K runs straight up the coast road, and it isn\'t over until Coach Kyle says it\'s over.', 'He won\'t say it\'s over until somebody beats him. That\'s the whole format. Nobody thought it through.'],
+    b: ['No crossing the course. I\'d let you through, but then I\'d have to jog after you and write you up, and I\'m only at nine hundred steps.'],
+    after: ['You beat Coach Kyle! He called the race on the spot. Everybody got a medal. He made me give mine back for walking.'],
+  },
+  {
+    stamp: 3, town: 'portbrine', dir: 'e', look: 'winemom', name: 'Regular',
+    a: ['Excuse you. This is the line for Marguerite\'s Thursday tasting. It runs right across the road, and nobody is cutting through it. We\'ve been here since Tuesday.'],
+    b: ['She doesn\'t pour until she\'s done with her challengers. Go and finish her off, would you, sweetie? I\'m sober and I hate it.'],
+    after: ['Marguerite started pouring the second you beat her. The line\'s gone. So is the Chardonnay. The road is all yours, darling.'],
+  },
+  {
+    stamp: 4, town: 'grumblegulch', dir: 'n', look: 'biker', name: 'Gulch Rider',
+    a: ['Road\'s shut. Dusty says nobody rides north till they\'ve shown they can take a hit.', 'Dusty says about six things a year. That was one of \'em.'],
+    b: ['We ain\'t a gang. We\'re a homeowners\' association with motorcycles. Go get Dusty\'s stamp.'],
+    after: ['Dusty nodded. At YOU. Forty years I\'ve known him, and I got half a nod once. Road\'s open.'],
+  },
+  {
+    stamp: 6, town: 'saltlick', dir: 'n', look: 'manager', name: 'Auditor',
+    a: ['The tunnel is sealed. An unlit public thoroughfare: code 14-B. Internal Audit signs the release, and Internal Audit is Phyllis.'],
+    b: ['I can\'t let you past this tape. It isn\'t even tape. It\'s a strongly worded memo. It works better.'],
+    after: ['Phyllis signed your release. In triplicate. I have never seen her use the good pen before. Mind the dark.'],
+  },
+  {
+    stamp: 7, town: 'cinderhaven', dir: 'e', look: 'wrestler', name: 'Tag Partner',
+    a: ['NOBODY GOES OVER THE PASS! Rex\'s rule! The collared herds went that way, and anybody who can\'t beat Rex comes back on a stretcher.', 'He carries the stretcher. He is very tired.'],
+    b: ['I\'m his tag-team partner. I tagged in for standing here. Go and beat him. He\'d love it. He\'d cry.'],
+    after: ['You beat Rex! He cried! Told you! The pass is open. Bring \'em home, champ.'],
+  },
+  {
+    stamp: 8, town: 'chillington', dir: 'n', look: 'ranger', name: 'League Steward',
+    a: ['Route 9 is League property from here up. Loyalty card, please.', 'It takes all eight stamps. Vesper has the last one, at the library. She will not be rushed.'],
+    b: ['No stamp, no mountain. I don\'t make the rules. A committee does, on Thursdays, and they are a nightmare.'],
+    after: ['Eight stamps. Up you go. If you see the Champion, tell them the committee wants the trophy back for polishing.'],
+  },
+];
+
+/** the closed roads that lie behind a place in this zone: to be there, you have been through them */
+export function roadsBehind(zone: number): number[] {
+  return ROADBLOCKS.filter((r) => zone > r.stamp).map((r) => r.stamp);
+}
+
+for (const r of ROADBLOCKS) {
+  const f = builders[r.town]!;
+  builders[r.town] = () => {
+    const m = f();
+    const g = m.gates[r.dir]!;
+    // the road is two tiles wide where it leaves town: one person on each, facing in
+    const [ax, ay, bx, by, sx, sy] = r.dir === 'n' ? [g, 1, g + 1, 1, g - 1, 2] : [m.w - 2, g, m.w - 2, g + 1, m.w - 3, g - 1];
+    const shut = `stamp${r.stamp}|past${r.stamp}`;
+    const facing = r.dir === 'n' ? 0 : 2;
+    m.npcs.push(
+      { id: `road${r.stamp}a`, x: ax, y: ay, dir: facing, look: r.look, name: r.name, talk: r.a, hideIf: shut },
+      { id: `road${r.stamp}b`, x: bx, y: by, dir: facing, look: r.look, name: r.name, talk: r.b, hideIf: shut },
+      { id: `road${r.stamp}c`, x: sx, y: sy, dir: r.dir === 'n' ? 3 : 0, look: r.look, name: r.name, talk: r.after, showIf: `stamp${r.stamp}` },
+    );
+    return m;
+  };
+}
+
 /** what each town's shop sells, by how many stamps you have */
 export function shopStock(stamps: number): string[] {
   const s = ['snack', 'juicebox', 'antacid'];
