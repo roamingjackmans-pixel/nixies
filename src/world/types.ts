@@ -98,6 +98,11 @@ export interface MapDef {
   /** wild Nixies met while paddling on water */
   waterWild?: WildSlot[];
   caveWild?: boolean;
+  /**
+   * Soullocke only: a patch of tall grass laid over these tiles (indexes into `tiles`) when the map is loaded, and
+   * what lives in it. The place is then an area of its own, so both players get one more pair out of it.
+   */
+  soul?: { grass: number[]; wild: WildSlot[] };
   music: TuneId;
   dark?: boolean;
   indoor?: boolean;

@@ -566,6 +566,8 @@ export interface TownSpec {
   pickups?: [string, number?][];
   /** a pond in a corner */
   pond?: boolean;
+  /** Soullocke only (MapDef.soul): a patch of tall grass, [x, y, w, h], and the wild Nixies in it */
+  soulGrass?: { at: [number, number, number, number]; wild: WildSlot[] };
 }
 
 export function genTown(s: TownSpec): MapDef {
@@ -690,6 +692,13 @@ export function genTown(s: TownSpec): MapDef {
     const p = takeSpot(false);
     if (p) m.pickups.push({ id: `${s.id}_p${i}`, x: p[0], y: p[1], item, n });
   });
+  if (s.soulGrass) {
+    // only ever on open lawn (tests/unit/world.test.ts holds every patch to that)
+    const [gx, gy, gw, gh] = s.soulGrass.at;
+    const grass: number[] = [];
+    for (let y = gy; y < gy + gh; y++) for (let x = gx; x < gx + gw; x++) if (tileAt(m, x, y) === T.GRASS || tileAt(m, x, y) === T.FLOWER) grass.push(y * w + x);
+    m.soul = { grass, wild: s.soulGrass.wild };
+  }
   return m;
 }
 

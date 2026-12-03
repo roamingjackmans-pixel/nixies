@@ -27,6 +27,8 @@ export interface BattleSetup {
   foeLook?: string;
   intro?: string;
   canCatch: boolean;
+  /** a wild Nixie that cannot be befriended: why, said where the Bag is described */
+  noCatch?: string;
   canRun: boolean;
   canItems: boolean;
   dark?: boolean;
@@ -935,7 +937,7 @@ class BattleView implements Layer {
       if (owner && owner !== act(side)) line = `${line} (${owner.name}'s move)`;
     } else {
       const b = this.buttons()[this.cur - n];
-      line = b?.id === 'swap' ? 'Bring in a teammate. The one leaving loses all its boosts; its moves stay in the deck.' : b?.id === 'bag' ? (this.setup.canCatch ? 'Use an item, or offer the wild Nixie a snack.' : 'Use an item.') : this.setup.kind === 'pvp' ? 'Give up the battle.' : this.setup.canRun ? 'Try to get away.' : 'There is no running from a tamer battle.';
+      line = b?.id === 'swap' ? 'Bring in a teammate. The one leaving loses all its boosts; its moves stay in the deck.' : b?.id === 'bag' ? (this.setup.canCatch ? 'Use an item, or offer the wild Nixie a snack.' : `Use an item.${this.setup.noCatch ? ` ${this.setup.noCatch}` : ''}`) : this.setup.kind === 'pvp' ? 'Give up the battle.' : this.setup.canRun ? 'Try to get away.' : 'There is no running from a tamer battle.';
     }
     // two lines fit above the cards: a longer description turns its pages every few seconds, from the first page
     // each time the cursor moves

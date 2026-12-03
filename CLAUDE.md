@@ -53,6 +53,12 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
     (the other's Nixie from there is let go). Either whole party falling ends the run for both.
   - Both field the same four areas. Both stand at a Play Pen (any Care Club); the host swaps, the joined player
     watches. Only the team and the deaths are shared: levels, items, money and the story are each player's own.
+  - Only in a Soullocke, Dozewater and Pebblebrook each have a small patch of tall grass with Route 1's Nixies
+    (2026-12-03): each town is an area of its own. The patch is `MapDef.soul` (`soulGrass` on the town), laid over
+    the map's tiles by `Overworld.load`; the map itself has no tall grass and no `wild`, so nothing else sees it.
+  - A wild Nixie's opening line ("Your one chance in...") is only said for an area's one chance (2026-12-03). The
+    other reasons there is no befriending are said in the Bag's line in the battle (`whyNot` in world/rules.ts),
+    not at every wild Nixie. A plain Nuzlocke still says them all.
 - A run that ends (Nuzlocke or Soullocke) goes to the title screen's Memorial and its save slot is emptied; the Load
   screen can delete a slot (2026-12-02).
 

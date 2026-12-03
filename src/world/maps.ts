@@ -117,6 +117,8 @@ def('lab', () => genRoom({
 house('dz_house1', 'dozewater', 'Neighbor\'s House', 0, [{ id: 'n1', x: 5, y: 3, dir: 2, look: 'retiree', talk: ['You\'re the one who moved back in with your mother, aren\'t you?', 'No judgment. I\'m judging a little.'] }]);
 house('dz_house2', 'dozewater', 'Trent\'s House', 1, [{ id: 'n2', x: 5, y: 2, dir: 0, look: 'winemom', name: 'Trent\'s Mom', talk: ['Trent was class president, you know. Twice.', 'He mentions it every day. Every single day.'] }]);
 
+const ROUTE1_WILD = W(['Peepsqueak', 2, 4, 18], ['Larvalous', 2, 4, 14], ['Nibblit', 2, 5, 14], ['Bookwurm', 3, 5, 12], ['Knuckub', 3, 5, 8], ['Hisskid', 3, 5, 10], ['Sheepish', 3, 5, 8], ['Rascoon', 3, 5, 8], ['Chickpea', 2, 4, 8]);
+
 def('dozewater', () => {
   const m = genTown({
     id: 'dozewater', name: 'Dozewater', biome: 'meadow', exits: { n: true },
@@ -127,6 +129,8 @@ def('dozewater', () => {
       { kind: 'house3', to: 'dz_house2', sign: 'THE HARGROVES. "Home of Trent, Class President."' },
     ],
     sign: 'DOZEWATER: "A Great Place To End Up."', pond: true,
+    // a Soullocke gets a little of Route 1 in both of the first two towns: two more pairs to start with
+    soulGrass: { at: [12, 3, 4, 3], wild: ROUTE1_WILD },
     npcs: [
       npc('dz1', 'retiree', ['Dozewater! Population: declining.', 'The grass up north is full of Nixies. Do not walk in it without one of your own. They gang up.']),
       npc('dz2', 'girl', ['Are you a grown-up? You have grown-up eyes. Like you\'ve seen a spreadsheet.'], { wander: true }),
@@ -144,7 +148,7 @@ def('route1', () => genRoute({
   id: 'route1', name: 'Route 1', orient: 'v', len: 46, biome: 'meadow', grass: 0.85, water: 1, ledges: 2, zone: 1,
   trainers: tr('r1', 4, 1, [3, 6]), pickups: [['juicebox', 2], ['snack', 3], ['goodsnack', 1]],
   sign: 'ROUTE 1. Tall grass ahead. Your whole life ahead. No pressure.',
-  wild: W(['Peepsqueak', 2, 4, 18], ['Larvalous', 2, 4, 14], ['Nibblit', 2, 5, 14], ['Bookwurm', 3, 5, 12], ['Knuckub', 3, 5, 8], ['Hisskid', 3, 5, 10], ['Sheepish', 3, 5, 8], ['Rascoon', 3, 5, 8], ['Chickpea', 2, 4, 8]),
+  wild: ROUTE1_WILD,
   npcs: [npc('r1a', 'hiker', ['Wear a wild Nixie down before you offer it a Snack. A full Nixie has standards.', 'Poison or a few stat drops make them hungrier, too.'])],
 }));
 care('pebblebrook', 'Pebblebrook', { friendDesk: false, nanny: false });
@@ -162,6 +166,7 @@ def('pebblebrook', () => genTown({
     { kind: 'house2', to: 'pb_house2' },
   ],
   sign: 'PEBBLEBROOK. A Deed-Restricted Community. Lawns: 2.5 inches.',
+  soulGrass: { at: [18, 22, 4, 3], wild: ROUTE1_WILD },
   npcs: [
     npc('pb1', 'retiree', ['The Master Tamer won\'t see anyone with fewer than four Nixies. "Incomplete paperwork," she calls it.']),
     npc('pb2', 'winemom', ['Brenda\'s Nixies are walls. Little hits bounce right off, and the big ones too, mostly.', 'My sister beat her with Nixies that hit with their MINDS. Sp. Atk, she called it. Went right around all that Defense.']),

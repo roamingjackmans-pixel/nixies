@@ -177,6 +177,29 @@ test('a Soullocke: host and join, shared deaths, a shared swap, finding each oth
   expect(sa.rules).toEqual({ cap: false, hard: false, nuz: true, xp2: true });
   expect(sb.rules).toEqual({ cap: false, hard: false, nuz: true, xp2: true });
 
+  // ---- only in a Soullocke: a small patch of tall grass in the first two towns, with the Nixies of Route 1 in it
+  for (const [town, x, y] of [['dozewater', 14, 6], ['pebblebrook', 17, 22]] as const) {
+    await bot(a, `b.ow.run(() => b.ow.go("${town}", [${x}, ${y}, 1]))`);
+    await idle(a);
+    const patch = await bot<{ tall: number; plain: number; wild: number }>(a, `(() => {
+      const m = b.ow.map;
+      const tall = m.soul.grass.filter((i) => b.ow.tile(i % m.w, Math.floor(i / m.w)) === 1).length;
+      return { tall, plain: [...m.tiles].filter((t) => t === 1).length, wild: m.soul.wild.length };
+    })()`);
+    expect(patch).toEqual({ tall: 12, plain: 0, wild: 9 });
+    await shot(a, `soul-6b-grass-${town}`);
+  }
+  // (and the list of areas has the two towns: Menu > Info, and left from the first tab is the last, Nuzlocke)
+  if (process.env.SHOTS) {
+    await key(a, 'm', 400);
+    await bot(a, 'b.menu("Info")');
+    await a.waitForTimeout(500);
+    await key(a, 'ArrowLeft', 400);
+    await shot(a, 'soul-6c-areas');
+    for (let i = 0; i < 6 && (await top(a)).kind !== 'world'; i++) await key(a, 'x', 300);
+    await idle(a);
+  }
+
   // ---- pairing: the starters are soul partners; anything else waits in the pen for the other player's
   await bot(a, `(() => { b.give('Shrimpact', 30, 'starter'); b.G.save.flags.starter = 1; })()`);
   await bot(b, `(() => { b.give('Jellybeam', 30, 'starter'); b.G.save.flags.starter = 1; })()`);

@@ -34,6 +34,32 @@ function entry(m: MapDef): [number, number] {
 
 describe('the world', () => {
   const ids = allMapIds();
+  it('a Soullocke has a small patch of tall grass, with the Nixies of Route 1, in Dozewater and Pebblebrook', () => {
+    const with_ = ids.filter((id) => getMap(id).soul);
+    expect(with_).toEqual(['dozewater', 'pebblebrook']);
+    for (const id of with_) {
+      const m = getMap(id);
+      const open = reach(m, ...entry(m), THROUGH);
+      expect(m.soul!.wild).toEqual(getMap('route1').wild);
+      // small, all of it open lawn you can walk to, and nothing standing in it
+      expect(m.soul!.grass.length, id).toBe(12);
+      for (const i of m.soul!.grass) {
+        const [x, y] = [i % m.w, Math.floor(i / m.w)];
+        expect([T.GRASS, T.FLOWER], `${id} ${x},${y}`).toContain(m.tiles[i]);
+        expect(open[i], `${id} ${x},${y} can be reached`).toBe(1);
+        for (const p of [...m.npcs, ...m.pickups, ...m.signs, ...m.warps]) expect(p.x === x && p.y === y, `${id} ${x},${y} is free`).toBe(false);
+        for (const t of m.triggers) expect(x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h, `${id} ${x},${y} is no trigger`).toBe(false);
+        // (clear of every building and the tile in front of its door)
+        for (const b of m.buildings) {
+          const k = BUILDINGS[b.kind]!;
+          expect(x >= b.x - 1 && x <= b.x + k.w && y >= b.y - 1 && y <= b.y + k.h + 1, `${id} ${x},${y} is clear of buildings`).toBe(false);
+        }
+      }
+      // the town itself has none: the patch is laid over it only in a Soullocke (Overworld.load)
+      expect(m.wild).toBeUndefined();
+      expect([...m.tiles]).not.toContain(T.TALL);
+    }
+  });
   it('has every map it refers to', () => {
     expect(ids.length).toBeGreaterThan(60);
     for (const id of ids) {

@@ -877,8 +877,8 @@ async function statsTab(): Promise<TabGo> {
  * met there: befriended (and whether it has since died), fainted, or got away.
  */
 async function nuzTab(): Promise<TabGo> {
-  const areas = wildAreas();
   const s = G.save;
+  const areas = wildAreas(!!s.soul);
   for (;;) {
     const r = await pickScreen({
       count: 1,
@@ -892,7 +892,8 @@ async function nuzTab(): Promise<TabGo> {
         tiny(c, 'FIRST NIXIE MET', 98, 20, '#a08060');
         tiny(c, 'WHAT HAPPENED', 230, 20, '#a08060', 'right');
         areas.forEach((a, k) => {
-          const y = 28 + k * 8;
+          // (a Soullocke has two more areas, the towns with tall grass: a little closer together, to fit)
+          const y = 28 + k * (areas.length > 15 ? 7 : 8);
           const name = areaName(a);
           const got = s.areas[a];
           tiny(c, name.toUpperCase(), 10, y, '#283040');

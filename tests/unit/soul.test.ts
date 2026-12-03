@@ -7,7 +7,8 @@ import { Rng } from '../../src/game/rng';
 import { STARTER, cleanSoul, cleanState, linked, newSoul, reconcile, shut, stateOf, take, unsettled, type Effect } from '../../src/game/soul';
 import { G, PARTY_MAX, SAVE_VERSION, addNixie, migrate, newSave, type Fallen, type Save } from '../../src/game/state';
 import type { Nixie } from '../../src/game/types';
-import { chanceText, fallenOf, markDead, recordArea, soulAreaName, wildChance } from '../../src/world/rules';
+import { getMap } from '../../src/world/maps';
+import { fallenOf, markDead, recordArea, soulAreaName, whyNot, wildAreas, wildChance, wildTable } from '../../src/world/rules';
 
 const rng = new Rng(11);
 let host: Save;
@@ -180,13 +181,36 @@ describe('an area lost for both', () => {
     G.save = guest;
     expect(wildChance('route2', 19)).toBe('shut');
     expect(wildChance('route1', 19)).toBe('first');
-    const line = chanceText('shut', 'route2', 19);
-    expect(line).toContain('Ann has no Nixie from here');
-    for (const ch of line) expect(hasGlyph(ch), `"${ch}"`).toBe(true);
+    // (said under the Bag in the battle, not at every wild Nixie)
+    for (const line of [whyNot('shut', 'route2'), whyNot('dupe', 'route2'), whyNot('done', 'route2')]) {
+      expect(line).toContain('No befriending');
+      for (const ch of line) expect(hasGlyph(ch), `"${ch}"`).toBe(true);
+    }
+    expect(whyNot('shut', 'route2')).toContain('Ann has no Nixie from here');
+    expect(whyNot('done', 'route2')).toContain('Route 2');
     // the partner's dead Good Boy shuts yours too, though a legendary is otherwise free
     guest.soul!.theirs.legend150 = 'dead';
     expect(wildChance('route1', 150, true, 'legend150')).toBe('shut');
     expect(wildChance('route1', 151, true, 'legend151')).toBe('free');
+  });
+});
+
+describe('tall grass in the first two towns', () => {
+  it('is there in a Soullocke only, and each town is an area of its own', () => {
+    for (const id of ['dozewater', 'pebblebrook']) {
+      G.save = host;
+      expect(wildTable(getMap(id), false)).toEqual(getMap('route1').wild);
+      expect(wildTable(getMap(id), true)).toBeUndefined();
+      expect(wildChance(id, 19)).toBe('first');
+      expect(soulAreaName(id)).toBe(getMap(id).name);
+      G.save = newSave('Solo');
+      expect(wildTable(getMap(id), false)).toBeUndefined();
+    }
+    // the Tamer Card's list of areas has them in a Soullocke, in the order you travel
+    expect(wildAreas(true).slice(0, 3)).toEqual(['dozewater', 'route1', 'pebblebrook']);
+    expect(wildAreas()).not.toContain('dozewater');
+    expect(wildAreas()).not.toContain('pebblebrook');
+    expect(wildAreas(true).length).toBe(wildAreas().length + 2);
   });
 });
 

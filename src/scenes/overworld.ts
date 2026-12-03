@@ -84,6 +84,8 @@ export class Overworld implements Layer {
     const m = getMap(id);
     this.map = m;
     this.tiles = m.tiles.slice();
+    // a Soullocke has a patch of tall grass in the first two towns
+    if (G.save.soul && m.soul) for (const i of m.soul.grass) this.tiles[i] = T.TALL;
     this.pl.x = x;
     this.pl.y = y;
     this.pl.px = x * TS;

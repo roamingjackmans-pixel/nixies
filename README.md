@@ -85,6 +85,9 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
     falls, the run is over for both, and goes to both Memorials.
   - **One team.** Both field the Nixies from the same four areas. To change it, both stand at a Play Pen (any Care
     Club's): the host picks who is swapped, and the joined player watches the same swap happen to their own.
+  Only in a Soullocke, Dozewater and Pebblebrook each have a small patch of tall grass with Route 1's Nixies in it:
+  two more areas, so two more pairs to start with. A wild Nixie is only announced when it is an area's one chance; for
+  the rest, the Bag's line in the battle says why there is no befriending.
   The Friend Desk is closed in a Soullocke, and nobody is traded.
 - **Install it** on a phone, tablet or computer: **Install app** on the title menu (or in Options) when the browser
   offers it (Chrome, Edge, Android). On iPhone and iPad it explains Share > Add to Home Screen; that copy keeps its own

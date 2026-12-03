@@ -11,7 +11,7 @@ import { legendArea, linked } from '../game/soul';
 import { G, PARTY_MAX, addNixie, see, setFlag, stat } from '../game/state';
 import type { Nixie } from '../game/types';
 import { soul } from '../net/soul';
-import { areaOf, chanceText, markDead, recordArea, soulAreaName, soulPeer, wildChance } from '../world/rules';
+import { areaOf, chanceText, markDead, recordArea, soulAreaName, soulPeer, whyNot, wildChance, wildTable } from '../world/rules';
 import { slotMoves, trainer, type TrainerDef } from '../world/trainers';
 import type { MapDef } from '../world/types';
 import { battleScene } from './battle';
@@ -60,7 +60,10 @@ export async function fightWild(wild: Nixie, map: MapDef, opts: { legend?: boole
   const session = soloSession('wild', G.rng.int(1e9), { name: G.save.name, team: myTeam() }, { name: 'Wild', team: [toBattler(wild)], handSize: opts.legend ? 4 : 2, ai: opts.legend ? 'ace' : 'wild' });
   const end = await battle({
     session, kind: 'wild', backdrop: opts.water ? 'lake' : map.backdrop, tune: opts.legend ? 'league' : 'battle', foeTitle: '', canCatch: chance === 'free' || chance === 'first', canRun: !opts.legend, canItems: true, dark: isDark(map),
-    intro: chance === 'free' ? undefined : chanceText(chance, map.id, wild.sp),
+    // a Soullocke only says so for an area's one chance: the rest would be said at nearly every wild Nixie, and
+    // the Bag says why there is no befriending
+    intro: chance === 'first' || (!bound && (chance === 'dupe' || chance === 'done')) ? chanceText(chance, map.id, wild.sp) : undefined,
+    noCatch: chance === 'free' || chance === 'first' ? undefined : whyNot(chance, map.id),
   });
   writeBack(session.state.sides[0].team);
   stat('battles');
@@ -153,7 +156,7 @@ export async function fightTrainer(id: string, map: MapDef): Promise<boolean> {
 
 /** pick what jumps out of the grass */
 export function rollWild(map: MapDef, water: boolean): Nixie | null {
-  const table = water ? map.waterWild : map.wild;
+  const table = wildTable(map, water);
   if (!table?.length) return null;
   const slot = G.rng.weighted(table, (s) => s.w);
   const lv = G.rng.range(slot.lo, slot.hi);

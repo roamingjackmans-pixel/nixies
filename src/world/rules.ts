@@ -16,6 +16,7 @@ import { STARTER, shut } from '../game/soul';
 import { G, flag, type AreaOutcome, type Fallen } from '../game/state';
 import type { Nixie } from '../game/types';
 import { allMapIds, getMap, hasMap } from './maps';
+import type { MapDef, WildSlot } from './types';
 import { trainer } from './trainers';
 
 /** what each rule is, for the New game screen and the Tamer Card */
@@ -61,18 +62,19 @@ export function areaName(area: string): string {
   return getMap(area).name;
 }
 
-let areaList: string[] | null = null;
-/** every area with wild Nixies, in the order you travel */
-export function wildAreas(): string[] {
-  if (areaList) return areaList;
+const areaList: (string[] | undefined)[] = [];
+/** every area with wild Nixies, in the order you travel; `soul`: with the towns that have tall grass in a Soullocke */
+export function wildAreas(soul = false): string[] {
+  const k = soul ? 1 : 0;
+  if (areaList[k]) return areaList[k];
   const out: string[] = [];
   for (const id of allMapIds()) {
     const m = getMap(id);
-    if (!m.wild?.length && !m.waterWild?.length) continue;
+    if (!m.wild?.length && !m.waterWild?.length && !(soul && m.soul)) continue;
     const a = areaOf(id);
     if (!out.includes(a)) out.push(a);
   }
-  return (areaList = out);
+  return (areaList[k] = out);
 }
 
 export const nuzlocke = (): boolean => !!G.save.rules?.nuz;
@@ -86,6 +88,11 @@ export function soulAreaName(area: string): string {
   if (area === STARTER) return 'the lab';
   if (hasMap(area)) return getMap(area).name;
   return area.startsWith('legend') ? 'the wilds' : 'a gift';
+}
+
+/** what lives in this map's tall grass or water (a town's tall grass is only there in a Soullocke: MapDef.soul) */
+export function wildTable(map: MapDef, water: boolean): WildSlot[] | undefined {
+  return water ? map.waterWild : map.wild ?? (G.save.soul ? map.soul?.wild : undefined);
 }
 
 export type WildChance = 'free' | 'first' | 'dupe' | 'done' | 'shut';
@@ -109,14 +116,20 @@ export function recordArea(mapId: string, sp: number, how: AreaOutcome, uid?: st
   G.save.areas[areaOf(mapId)] = { sp, how, ...(uid ? { uid } : {}) };
 }
 
-/** what to say as the wild Nixie appears */
-export function chanceText(chance: 'first' | 'dupe' | 'done' | 'shut', mapId: string, sp: number): string {
+/** what to say as the wild Nixie appears (a Soullocke only says the first: fightWild) */
+export function chanceText(chance: 'first' | 'dupe' | 'done', mapId: string, sp: number): string {
   const name = species(sp).name;
   const area = areaName(areaOf(mapId));
-  if (chance === 'shut') return `A wild ${name}. ${soulPeer()} has no Nixie from here, so neither do you. No befriending.`;
   if (chance === 'first') return `A wild ${name}! Your one chance in ${area}.`;
   if (chance === 'dupe') return `A wild ${name}. You have one already, so it does not count. Keep looking.`;
   return `A wild ${name}. You have met your Nixie for ${area}. No befriending here.`;
+}
+
+/** why this wild Nixie cannot be befriended, for the line under the Bag in a battle */
+export function whyNot(chance: 'dupe' | 'done' | 'shut', mapId: string): string {
+  if (chance === 'shut') return `No befriending: ${soulPeer()} has no Nixie from here, so neither do you.`;
+  if (chance === 'dupe') return 'No befriending: you have this kind already, so it does not count. Keep looking.';
+  return `No befriending: you have met your Nixie for ${areaName(areaOf(mapId))}.`;
 }
 
 // ------------------------------------------------------------------ Nuzlocke deaths
