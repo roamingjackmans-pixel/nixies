@@ -11,7 +11,7 @@ import { ask, choose, fadeIn, fadeOut, para, say } from '../engine/ui';
 import type { BattleState } from '../game/battle';
 import { addBond, addEffort, allStats, evolve, evolvesInto, gainXp, nameOf, teach, xpGain, type EvoContext } from '../game/calc';
 import { count } from '../game/records';
-import { capSetter, levelCap } from '../world/rules';
+import { capSetter, levelCap, xpTimes } from '../world/rules';
 import { G, registerCaught, stat } from '../game/state';
 import { STAT_SHORT, STATS, type Nixie } from '../game/types';
 
@@ -172,6 +172,8 @@ export async function awardBattle(state: BattleState, me: number, trainer: boole
       else addEffort(n, fs.yield.map(([s, p]) => [s, Math.max(1, Math.floor(p / 2))] as [number, number]));
     }
     addBond(n, b.seen ? 3 : 1);
+    // the Double XP rule (src/world/rules.ts)
+    total *= xpTimes();
     const ups = gainXp(n, total, cap ?? undefined);
     count('levelUps', ups.length);
     await say(`${nameOf(n)} gained ${total} experience${ups.length ? '!' : '.'}`, { auto: ups.length ? 500 : 420 });

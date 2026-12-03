@@ -117,6 +117,8 @@ export interface CloudSlots {
   slots: (CloudSave | null)[];
   /** the slot last played */
   current: number;
+  /** runs that ended (Memorial on the title screen); checked by cleanMemorial when read */
+  memorials?: unknown[];
 }
 export type CloudProfile = CloudSave | CloudSlots;
 

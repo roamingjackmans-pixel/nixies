@@ -83,7 +83,7 @@ class Link {
 }
 
 /** a "please wait" box; B cancels. Resolves with the promise's value, or null when cancelled */
-function waiting<T>(label: string, p: Promise<T>, canCancel = true): Promise<T | null> {
+export function waiting<T>(label: string, p: Promise<T>, canCancel = true): Promise<T | null> {
   return new Promise((res) => {
     let t = 0;
     let done = false;
@@ -182,6 +182,12 @@ function describeNixie(n: Nixie): string {
 }
 
 async function trade(link: Link): Promise<void> {
+  // Soullocke: every Nixie is soul-bound to one in the partner's save, so none can change hands
+  if (G.save.soul) {
+    link.send({ t: 'ok', yes: false });
+    link.send({ t: 'mode', mode: 'idle' });
+    return void (await say('Your Nixies are soul-bound: in a Soullocke nobody is traded. Battles are fine.', { who: WHO }));
+  }
   const mine = await pickOffer();
   if (!mine) {
     link.send({ t: 'ok', yes: false });
@@ -377,6 +383,8 @@ async function friendsMenu(socket: Socket, hostingCode: string | null): Promise<
 const signedInAs = (): string | null => cloud.user?.name ?? null;
 
 export async function linkDesk(): Promise<void> {
+  // Soullocke: the two games already share a room on the server, and a second one would get in its way
+  if (G.save.soul) return void (await say('A Soullocke! Your soul is spoken for, hon. The Friend Desk is closed to you until that is over, one way or the other.', { who: WHO }));
   await say('Welcome to the Friend Desk! Trade Nixies or battle with a friend who is at any Care Club right now.', { who: WHO });
   if (!cloud.user) {
     if (!(await ask('You need to be signed in for that. Sign in or make an account now?', { who: WHO }))) return;

@@ -1,6 +1,7 @@
 // Saving. There are five save slots. Each lives on this device first (localStorage); when you are signed in, all five
 // go to the cloud as one bundle a few seconds after anything changes, so you can carry on from another device.
-import { G, loadSave, migrate, stamps, type Save } from '../game/state';
+// The Memorial (runs that ended) is kept beside the slots, here and in the same bundle.
+import { G, cleanMemorial, loadSave, migrate, stamps, type Memorial, type Save } from '../game/state';
 import { Api, ApiError, getToken, setToken, type CloudProfile, type CloudSave, type User } from './api';
 
 export const SLOTS = 5;
@@ -65,6 +66,56 @@ export function writeLocal(): void {
   } catch {
     /* storage full or blocked: the cloud copy still goes out */
   }
+}
+
+// ------------------------------------------------------------------ the Memorial
+
+const MEMORIAL_KEY = 'nixies.memorials.v1';
+export const MEMORIALS_MAX = 40;
+let memorials: Memorial[] | null = null;
+
+/** the newest first, each run once, no more than the list holds */
+function tidy(list: (Memorial | null)[]): Memorial[] {
+  const seen = new Set<string>();
+  const out: Memorial[] = [];
+  for (const m of list) {
+    if (!m || seen.has(m.id)) continue;
+    seen.add(m.id);
+    out.push(m);
+  }
+  return out.sort((a, b) => b.ended - a.ended).slice(0, MEMORIALS_MAX);
+}
+
+/** every run that ended, newest first */
+export function readMemorials(): Memorial[] {
+  if (memorials) return memorials;
+  let raw: unknown = null;
+  try {
+    raw = JSON.parse(localStorage.getItem(MEMORIAL_KEY) ?? '[]');
+  } catch {
+    /* unreadable: start again */
+  }
+  return (memorials = tidy(Array.isArray(raw) ? raw.map(cleanMemorial) : []));
+}
+
+/** add runs to the Memorial (ones already there are not added twice); true when the list changed */
+export function addMemorials(more: unknown): boolean {
+  if (!Array.isArray(more) || !more.length) return false;
+  const before = readMemorials();
+  const next = tidy([...before, ...more.map(cleanMemorial)]);
+  if (next.length === before.length && next.every((m, i) => m.id === before[i]!.id)) return false;
+  memorials = next;
+  try {
+    localStorage.setItem(MEMORIAL_KEY, JSON.stringify(next));
+  } catch {
+    /* storage full or blocked: it is still in the cloud bundle while the page is open */
+  }
+  return true;
+}
+
+/** for tests: forget what was read */
+export function forgetMemorials(): void {
+  memorials = null;
 }
 
 /** gzip and base64 (null where the browser cannot: then the save goes as plain text) */
@@ -137,8 +188,11 @@ async function bundle(): Promise<CloudProfile> {
   const now = pack(G.save);
   const slots = (await others).slice();
   slots[slot] = await now;
-  return { v: 2, slots, current: slot };
+  return { v: 2, slots, current: slot, memorials: readMemorials() };
 }
+
+/** the memorials another device put in the cloud are kept here too */
+const memorialsIn = (p: CloudProfile | null | undefined): boolean => addMemorials(p && 'memorials' in p ? p.memorials : null);
 
 let timer = 0;
 let sending = false;
@@ -164,6 +218,7 @@ async function push(keepalive = false): Promise<void> {
       // another device saved in between: keep the newest copy of every other slot, and send again unless that
       // device has a newer copy of this very slot (this one is being played right now, so it wins if it is newer)
       const theirs = slotsOf(a.body.profile as CloudProfile | undefined);
+      memorialsIn(a.body.profile as CloudProfile | undefined);
       cloud.rev = a.body.rev;
       cloudSlots = theirs;
       const mine = await others;
@@ -211,6 +266,8 @@ export async function useAccount(me: { user: User; rev: number; profile: CloudPr
   cloud.rev = me.rev;
   cloud.status = 'ok';
   cloudSlots = slotsOf(me.profile);
+  // this device's memorials and the account's become one list (sent with the next save)
+  memorialsIn(me.profile);
   return Promise.all(cloudSlots.map(unpack));
 }
 
@@ -267,6 +324,89 @@ export async function leaveGame(): Promise<void> {
     await Promise.race([sent, new Promise((r) => setTimeout(r, 5000))]);
   }
   live = false;
+}
+
+/**
+ * Not while playing: send every slot's newest copy (this device's or the cloud's) and the Memorial, with slot `drop`
+ * emptied. If another device saved in between, its slots are kept and it is sent again.
+ */
+async function sendAll(drop: number): Promise<void> {
+  if (!cloud.user || G.flash) return;
+  // a save already on its way would put the slot back: let it land first
+  while (sending) await new Promise((r) => setTimeout(r, 100));
+  sending = true;
+  cloud.status = 'saving';
+  try {
+    for (let tries = 0; tries < 3; tries++) {
+      const local = readAllLocal();
+      const slots = await Promise.all(local.map(async (m, j) => (j === drop ? null : newer(m ? await pack(m) : null, cloudSlots[j]))));
+      const sent: CloudProfile = { v: 2, slots, current: lastSlot(), memorials: readMemorials() };
+      try {
+        const r = await Api.save(sent, cloud.rev);
+        cloud.rev = r.rev;
+        cloudSlots = slotsOf(sent);
+        cloud.status = 'ok';
+        return;
+      } catch (e) {
+        const a = e as ApiError;
+        if (a.status === 409 && typeof a.body.rev === 'number') {
+          cloud.rev = a.body.rev;
+          cloudSlots = slotsOf(a.body.profile as CloudProfile | undefined);
+          memorialsIn(a.body.profile as CloudProfile | undefined);
+          if (drop >= 0) cloudSlots[drop] = null;
+          continue;
+        }
+        if (a.status === 401) {
+          setToken(null);
+          cloud.user = null;
+          cloud.status = 'off';
+        } else {
+          cloud.status = 'error';
+          cloud.lastError = a.message;
+        }
+        return;
+      }
+    }
+  } finally {
+    sending = false;
+    // a game started meanwhile asked to be saved: now it can be
+    if (again) {
+      again = false;
+      void push();
+    }
+  }
+}
+
+/** a few seconds for the cloud at most: the game does not wait on a bad connection */
+const briefly = (p: Promise<void>): Promise<void> => Promise.race([p, new Promise<void>((r) => setTimeout(r, 5000))]);
+
+/** title screen: empty slot `i` (0 to 4), on this device and in the cloud. It cannot be undone. */
+export async function deleteSlot(i: number): Promise<void> {
+  if (live || i < 0 || i >= SLOTS) return;
+  try {
+    localStorage.removeItem(slotKey(i));
+  } catch {
+    /* storage blocked */
+  }
+  cloudSlots[i] = null;
+  await briefly(sendAll(i));
+}
+
+/** title screen: put a run that ended in the Memorial and empty the slot it was in */
+export async function retireSlot(i: number, m: Memorial): Promise<void> {
+  addMemorials([m]);
+  await deleteSlot(i);
+}
+
+/**
+ * The run being played is over (a Nuzlocke or Soullocke whose whole party fell): it goes to the Memorial, its slot is
+ * emptied here and in the cloud, and nothing more is saved until a save is chosen on the title screen again.
+ */
+export async function retireRun(m: Memorial): Promise<void> {
+  if (G.flash || !live) return;
+  window.clearTimeout(timer);
+  live = false;
+  await retireSlot(slot, m);
 }
 
 /** start playing a save, kept in slot `i` (0 to 4) */

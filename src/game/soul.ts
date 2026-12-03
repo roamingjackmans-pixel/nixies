@@ -1,0 +1,240 @@
+// Soullocke: a Nuzlocke two friends play together, each on their own save, with the two runs tied to each other.
+// These are its rules as pure code (the link between the two games is src/net/soul.ts, the screens src/scenes/soul.ts).
+//
+// Every Nixie belongs to the area it came from (Nixie.area: an area as in a Nuzlocke, or 'starter', a gift, one of
+// the Four Good Boys). The two players' Nixies from the same area are soul partners:
+// - A Nixie can only be in the party while its soul partner is alive in the other save. Until the partner has
+//   befriended one in that area, it waits in the Play Pen.
+// - When a Nixie dies, its soul partner dies (on the other side as soon as they are out of a battle).
+// - When one player's one chance in an area is lost (it fainted or got away), the area is lost for both: the other
+//   player's Nixie from there is let go, or they get no chance there if they have not been yet.
+// - Both field the same team, area for area. The host's party says which areas; the joined player's party follows.
+// - If either whole party falls, the run is over for both.
+//
+// Each side tells the other what it has (stateOf); the other side applies it to its own save (take, then reconcile).
+// Nothing here is an event that can be missed: the same state can be sent and applied any number of times.
+import { maxHp, nameOf } from './calc';
+import { PARTY_MAX, type Fallen, type Save } from './state';
+import type { Nixie } from './types';
+
+/** what became of one side's Nixie for an area: alive, dead, or no Nixie (it fainted, got away, or was let go) */
+export type Mark = 'has' | 'dead' | 'lost';
+export type Marks = Record<string, Mark>;
+
+/** the area of the Nixie Dr. Fennimore gives you: both players always get one, so it never waits for its partner */
+export const STARTER = 'starter';
+/** the areas of the other two starters, given once you are Champion (in the order they are handed over) */
+export const giftArea = (n: number): string => `gift${n}`;
+/** the area of one of the Four Good Boys */
+export const legendArea = (sp: number): string => `legend${sp}`;
+
+/** the part of a save that makes it one half of a Soullocke (Save.soul) */
+export interface Soul {
+  /** the run both saves belong to */
+  id: string;
+  /** this save's side: the host opens the room and decides the Play Pen swaps */
+  host: boolean;
+  /** the partner's account and tamer name (null until the two have linked for the first time) */
+  partner: { id: string; name: string } | null;
+  /** the partner's Nixies by area, as last heard */
+  theirs: Marks;
+  /** the names of the partner's Nixies that died, by area (for the gravestones of yours) */
+  names: Record<string, string>;
+  /** areas whose Nixie you let go because the partner's chance there was lost */
+  gone: Record<string, number>;
+  /** the host's party by area, as last heard (the joined player's party follows it) */
+  party: string[];
+  /** 1: your party fell and the partner has not heard yet. 2: both know, and the run is over */
+  over?: number;
+}
+
+/** what one side tells the other */
+export interface SoulState {
+  marks: Marks;
+  names: Record<string, string>;
+  /** the areas of the Nixies in the party, in order */
+  party: string[];
+  over: number;
+}
+
+export function newSoul(host: boolean, id: string): Soul {
+  return { id, host, partner: null, theirs: {}, names: {}, gone: {}, party: [] };
+}
+
+const MARKS: readonly string[] = ['has', 'dead', 'lost'];
+const cleanKey = (k: unknown): string => (typeof k === 'string' && /^[a-z0-9_]{1,24}$/i.test(k) ? k : '');
+const cleanName = (v: unknown): string => String(v ?? '').replace(/[^\x20-\x7e]/g, '').trim().slice(0, 12);
+
+/** a soul block read from a save file or sent by the other game: only what this game could have written */
+export function cleanSoul(raw: unknown): Soul | undefined {
+  const r = raw as Partial<Soul> | null;
+  if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id) return undefined;
+  const p = r.partner as { id?: unknown; name?: unknown } | null | undefined;
+  const st = cleanState({ marks: r.theirs, names: r.names, party: r.party, over: 0 });
+  const gone: Record<string, number> = {};
+  for (const k of Object.keys(r.gone ?? {}).slice(0, 80)) if (cleanKey(k)) gone[k] = 1;
+  const out: Soul = {
+    id: r.id.slice(0, 24), host: !!r.host,
+    partner: p && typeof p.id === 'string' && p.id ? { id: p.id.slice(0, 64), name: cleanName(p.name) || 'Partner' } : null,
+    theirs: st.marks, names: st.names, gone, party: st.party,
+  };
+  if (r.over === 1 || r.over === 2) out.over = r.over;
+  return out;
+}
+
+/** what the other game sent, with anything this game could not have written dropped */
+export function cleanState(raw: unknown): SoulState {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<SoulState>;
+  const marks: Marks = {};
+  for (const [k, v] of Object.entries(r.marks ?? {}).slice(0, 80)) if (cleanKey(k) && MARKS.includes(v as string)) marks[k] = v as Mark;
+  const names: Record<string, string> = {};
+  for (const [k, v] of Object.entries(r.names ?? {}).slice(0, 80)) if (cleanKey(k) && cleanName(v)) names[k] = cleanName(v);
+  const party = (Array.isArray(r.party) ? r.party : []).map(cleanKey).filter(Boolean).slice(0, PARTY_MAX);
+  const over = r.over === 1 || r.over === 2 ? r.over : 0;
+  return { marks, names, party, over };
+}
+
+/** what this save has, to tell the partner: every area's Nixie (alive or dead), every chance lost, and the party */
+export function stateOf(s: Save): SoulState {
+  const marks: Marks = {};
+  const names: Record<string, string> = {};
+  for (const n of [...s.party, ...s.pen]) {
+    if (!n.area) continue;
+    marks[n.area] = n.dead ? 'dead' : 'has';
+    if (n.dead) names[n.area] = cleanName(nameOf(n));
+  }
+  for (const f of s.fallen) {
+    if (!f.area) continue;
+    marks[f.area] = 'dead';
+    names[f.area] = cleanName(f.name);
+  }
+  for (const [a, o] of Object.entries(s.areas)) if (o.how !== 'befriended' && !marks[a]) marks[a] = 'lost';
+  for (const a of Object.keys(s.soul?.gone ?? {})) if (!marks[a]) marks[a] = 'lost';
+  return { marks, names, party: s.party.map((n) => n.area ?? '').filter(Boolean), over: s.soul?.over ?? 0 };
+}
+
+/**
+ * Remember what the partner just said. A Nixie that was dead or gone stays so whatever is heard later (an older copy
+ * of their save, say). Returns true when anything is new.
+ */
+export function take(s: Save, raw: unknown): boolean {
+  const soul = s.soul;
+  if (!soul) return false;
+  const st = cleanState(raw);
+  const before = JSON.stringify([soul.theirs, soul.names, soul.party]);
+  for (const [k, v] of Object.entries(st.marks)) if (soul.theirs[k] !== 'dead' && soul.theirs[k] !== 'lost') soul.theirs[k] = v;
+  for (const [k, v] of Object.entries(st.names)) soul.names[k] = v;
+  if (!soul.host) soul.party = st.party;
+  return before !== JSON.stringify([soul.theirs, soul.names, soul.party]);
+}
+
+/** the partner's Nixie from this area is gone (dead, or never theirs): yours is too, or you get no chance there */
+export function shut(soul: Soul, area: string): boolean {
+  return soul.theirs[area] === 'dead' || soul.theirs[area] === 'lost';
+}
+
+/** this area's Nixie has a living soul partner, so it may be in the party */
+export function linked(soul: Soul, area: string | undefined): boolean {
+  if (!area) return false;
+  if (area === STARTER) return !shut(soul, area);
+  return soul.theirs[area] === 'has';
+}
+
+/** what reconcile did, for the game to tell the player */
+export type Effect =
+  /** its soul partner died, so it did (`fallen` when it was in the pen: it was laid to rest then and there) */
+  | { t: 'died'; n: Nixie; fallen?: Fallen }
+  /** the partner's chance in its area was lost, so it was let go */
+  | { t: 'gone'; n: Nixie }
+  /** it left the pen for an empty seat in the party */
+  | { t: 'joined'; n: Nixie }
+  /** it took `out`'s seat in the party (`fallen` when `out` was dead and was laid to rest) */
+  | { t: 'swapped'; n: Nixie; out: Nixie; fallen?: Fallen };
+
+/**
+ * Bring this save in line with what the partner last said (Save.soul.theirs, .party): shared deaths, Nixies let go,
+ * and the team. `rest` makes the gravestone of a Nixie that is laid to rest. Changes the save; returns what happened.
+ */
+export function reconcile(s: Save, rest: (n: Nixie) => Fallen): Effect[] {
+  const soul = s.soul;
+  if (!soul) return [];
+  const out: Effect[] = [];
+  const peer = soul.partner?.name ?? 'your partner';
+  const bury = (n: Nixie): Fallen => {
+    const f = rest(n);
+    s.fallen.push(f);
+    return f;
+  };
+  // shared deaths
+  for (const n of [...s.party, ...s.pen]) {
+    if (!n.area || n.dead || soul.theirs[n.area] !== 'dead') continue;
+    // (who it went with comes first: a gravestone's line is short)
+    n.dead = `died with ${peer}'s ${soul.names[n.area] ?? 'Nixie'}, its soul partner`;
+    n.hp = 0;
+    const i = s.pen.indexOf(n);
+    if (i < 0) out.push({ t: 'died', n });
+    else {
+      // nobody in the pen is waiting for a seat it can never have: it is laid to rest now
+      s.pen.splice(i, 1);
+      out.push({ t: 'died', n, fallen: bury(n) });
+    }
+  }
+  // an area lost on their side is lost on this one
+  for (const n of [...s.party, ...s.pen]) {
+    if (!n.area || n.dead || soul.theirs[n.area] !== 'lost') continue;
+    const list = s.pen.includes(n) ? s.pen : s.party;
+    list.splice(list.indexOf(n), 1);
+    soul.gone[n.area] = 1;
+    out.push({ t: 'gone', n });
+  }
+  if (soul.host) {
+    // the host's party fills its empty seats from the pen, with Nixies whose soul partners are alive
+    while (s.party.length < PARTY_MAX) {
+      const i = s.pen.findIndex((n) => !n.dead && linked(soul, n.area));
+      if (i < 0) break;
+      const n = s.pen.splice(i, 1)[0]!;
+      s.party.push(n);
+      out.push({ t: 'joined', n });
+    }
+    return out;
+  }
+  // the joined player's party follows the host's, area for area (nothing to follow until the host has a Nixie)
+  const want = soul.party;
+  if (!want.length) return out;
+  const ins = want.filter((a) => !s.party.some((n) => n.area === a)).map((a) => s.pen.find((n) => n.area === a)).filter((n): n is Nixie => !!n);
+  const outs = s.party.filter((n) => !!n.area && !want.includes(n.area));
+  for (const leaving of outs) {
+    const seat = s.party.indexOf(leaving);
+    const coming = ins.shift();
+    // a Nixie only leaves the party when another takes its place
+    if (!coming) break;
+    s.pen.splice(s.pen.indexOf(coming), 1);
+    s.party[seat] = coming;
+    let fallen: Fallen | undefined;
+    if (leaving.dead) fallen = bury(leaving);
+    else {
+      leaving.hp = maxHp(leaving);
+      s.pen.push(leaving);
+    }
+    out.push({ t: 'swapped', n: coming, out: leaving, ...(fallen ? { fallen } : {}) });
+  }
+  for (const coming of ins) {
+    if (s.party.length >= PARTY_MAX) break;
+    s.pen.splice(s.pen.indexOf(coming), 1);
+    s.party.push(coming);
+    out.push({ t: 'joined', n: coming });
+  }
+  return out;
+}
+
+/** would reconcile change anything? (a cheap look before running it, and its messages, on the overworld) */
+export function unsettled(s: Save): boolean {
+  const soul = s.soul;
+  if (!soul) return false;
+  for (const n of [...s.party, ...s.pen]) if (n.area && !n.dead && shut(soul, n.area)) return true;
+  if (soul.host) return s.party.length < PARTY_MAX && s.pen.some((n) => !n.dead && linked(soul, n.area));
+  const want = soul.party;
+  if (!want.length) return false;
+  // (a Nixie the host does not field stays where it is until one of the host's can take its seat)
+  return want.some((a) => !s.party.some((n) => n.area === a) && s.pen.some((n) => n.area === a));
+}

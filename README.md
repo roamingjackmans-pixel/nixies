@@ -51,6 +51,7 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
 - **Five save slots.** New game asks which slot to start in (the first empty one is picked for you), **Load** on the
   title screen lists all five (who, where, stamps, Nixies, time played), and **Continue** picks up the one played
   last. Signed in, all five travel to the cloud together. **Quit** in the pause menu saves and goes back to the title.
+  On the Load screen, **Menu** on a slot deletes it for good (it asks first, No by default), here and in the cloud.
 - **Info** in the pause menu has five tabs: **Playstyles**, a **Glossary** of every word the game uses (HP,
   Constitution, Momentum, Poison and the rest, with the real numbers), your **Tamer Card**, **Options**, and **Stats**:
   fun numbers for the whole save slot (biggest hit, longest combo, times fainted, favourite move and more).
@@ -65,8 +66,26 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
     floors it has; one you already have does not count, so keep looking; legendaries are exempt). A Nixie that
     faints is dead: nothing heals it, its moves stay in your deck, and it leaves your party only when a Nixie from
     the Play Pen takes its place, with a small funeral by the pen. Lose the whole party and the run is over at once:
-    the slot becomes a memorial to the fallen that the title can show but not play. Info gets a sixth tab, the
-    **Nuzlocke** log: every area, the first Nixie met there, and what happened to it.
+    it goes to the **Memorial** on the title screen (every Nuzlocke and Soullocke that ended, newest first, each with
+    its graves to visit) and its save slot is free again. Info gets a sixth tab, the **Nuzlocke** log: every area, the
+    first Nixie met there, and what happened to it.
+- **Soullocke** on the title screen: a Nuzlocke two friends play together, each on their own save, both signed in.
+  One picks **Host**, the other **Join**; each chooses a free save slot (or their Soullocke save, to carry on). The
+  host sets three toggles for both, **Level cap**, **Hardcore** and **Double XP** (every battle and Birthday Cake
+  gives twice the experience), then gets a room code and a list of friends to invite; the joining player types the
+  code, is shown the toggles and says yes or no. From then on the two are friends on their accounts, and picking the
+  save again finds the other with no code. The Nuzlocke rules all hold, and three more:
+  - **Only together.** The game runs while both are in it. When one leaves or drops out, the other's game stops under
+    a "Waiting for..." box (a battle already under way is played out first) and carries on by itself when they are
+    back; Menu in the box saves and quits.
+  - **Soul partners.** The two Nixies from the same area are bound (the starters to each other, whichever each
+    picked). A new friend waits in the Play Pen until the partner has befriended one there too. When a Nixie dies, its
+    partner dies as soon as the other player is out of battle. When one player's one chance in an area is lost, the
+    area is lost for both: the other's Nixie from there is let go, or they get no chance there. If either whole party
+    falls, the run is over for both, and goes to both Memorials.
+  - **One team.** Both field the Nixies from the same four areas. To change it, both stand at a Play Pen (any Care
+    Club's): the host picks who is swapped, and the joined player watches the same swap happen to their own.
+  The Friend Desk is closed in a Soullocke, and nobody is traded.
 - **Install it** on a phone, tablet or computer: **Install app** on the title menu (or in Options) when the browser
   offers it (Chrome, Edge, Android). On iPhone and iPad it explains Share > Add to Home Screen; that copy keeps its own
   save, so sign in first. Installed, it opens with no browser bars, starts with no connection after the first visit,

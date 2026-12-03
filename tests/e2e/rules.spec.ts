@@ -177,7 +177,7 @@ test('Nuzlocke and Level cap: one Nixie per area, a death, the cap, and a funera
   expect(errors).toEqual([]);
 });
 
-test('Hardcore Nuzlocke: losing the whole party ends the run, and the save becomes a memorial', async ({ page }) => {
+test('Hardcore Nuzlocke: losing the whole party ends the run, which goes to the Memorial and frees its slot', async ({ page }) => {
   test.setTimeout(180_000);
   const errors = await newGameWith(page, { hard: true, nuz: true }, 'Brave');
   expect(await bot(page, 'b.G.save.rules')).toEqual({ cap: false, hard: true, nuz: true });
@@ -195,19 +195,30 @@ test('Hardcore Nuzlocke: losing the whole party ends the run, and the save becom
   await bot(page, `new Promise((res) => { const t = setInterval(() => { if ((b.top().text || '').includes('whole party has fallen')) { b.auto(false); clearInterval(t); res(true); } }, 10); })`);
   await page.waitForTimeout(1200);
   await shot(page, 'run-over');
-  await readOn(page, (t) => (t.labels ?? []).includes('Continue'));
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('nixies.save.v1') ?? 'null')) as Save & { name: string };
-  expect(saved.name).toBe('Brave');
-  expect(saved.over).toBe(1);
-  expect(saved.party).toEqual([]);
-  expect(saved.fallen.map((f) => f.name).sort()).toEqual(['Chipmunch', 'Knuckub']);
-  // Continue shows the memorial instead of playing it
-  expect(await bot<boolean>(page, 'b.menu("Continue")')).toBe(true);
+  // back on the title screen: no save to continue, and a Memorial to visit
+  const titleTop = (): Promise<Top> => page.evaluate('window.__nxTitle.top()') as Promise<Top>;
+  for (let i = 0; i < 120 && !((await titleTop()).labels ?? []).includes('Memorial'); i++) {
+    if ((await titleTop()).kind === 'text') await page.keyboard.press('z');
+    await page.waitForTimeout(250);
+  }
+  const labels = (await titleTop()).labels ?? [];
+  expect(labels).toContain('Memorial');
+  expect(labels).not.toContain('Continue');
+  expect(await page.evaluate(() => localStorage.getItem('nixies.save.v1'))).toBeNull();
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('nixies.memorials.v1') ?? '[]')) as { name: string; kind: string; hard: boolean; fallen: { name: string }[] }[];
+  expect(kept).toHaveLength(1);
+  expect(kept[0]).toMatchObject({ name: 'Brave', kind: 'nuz', hard: true });
+  expect(kept[0]!.fallen.map((f) => f.name).sort()).toEqual(['Chipmunch', 'Knuckub']);
+  // the Memorial lists the run; A visits its graves, B comes back
+  expect(await page.evaluate('window.__nxTitle.pick("Memorial")')).toBe(true);
   await page.waitForTimeout(800);
-  expect((await top(page)).kind).toBe('other');
+  expect((await titleTop()).kind).toBe('other');
+  await shot(page, 'memorial-list');
+  await key(page, 'z', 1000);
   await shot(page, 'memorial');
   await key(page, 'x', 600);
-  await expect.poll(async () => (await top(page)).labels ?? []).toContain('Continue');
+  await key(page, 'x', 600);
+  await expect.poll(async () => (await titleTop()).labels ?? []).toContain('Memorial');
   expect(await page.evaluate(() => (window as unknown as { __old: unknown; __nx: unknown }).__nx === (window as unknown as { __old: unknown }).__old)).toBe(true);
   expect(errors).toEqual([]);
 });

@@ -8,13 +8,15 @@ import { H, W, box, ctxOf, ink, lit, makeCanvas, rect, type Ctx } from '../engin
 import { measure } from '../engine/font';
 import { ask, choose, fadeIn, fadeOut, say, toast } from '../engine/ui';
 import { readyEgg, stepDaycare } from '../game/breed';
-import { G, flag, give, have, healParty, partyAlive, setFlag, wipedOut } from '../game/state';
+import { reconcile } from '../game/soul';
+import { G, flag, give, have, healParty, memorialOf, partyAlive, setFlag, wipedOut, type Memorial } from '../game/state';
 import { getMap, hasMap, roadsBehind, townOfRoom } from '../world/maps';
 import { afterBattle, runScript, type World } from '../world/story';
 import { trainer } from '../world/trainers';
 import { flavorAt } from '../world/flavor';
-import { layToRest, nuzlocke } from '../world/rules';
+import { fallenOf, layToRest, nuzlocke, soulPeer } from '../world/rules';
 import { runOver } from './funeral';
+import { soulEnding, soulPen } from './soul';
 import { tileAt, type MapDef, type NpcDef } from '../world/types';
 import { fightTrainer, fightWild, rollWild } from './encounter';
 import { daycare, eggScreen, hatchEgg } from './daycare';
@@ -51,6 +53,10 @@ export interface Hooks {
   save(): void;
   /** save, then leave to the title screen (resolves once the screen has faded out) */
   quit(): Promise<void>;
+  /** a Nuzlocke or Soullocke run is over: it goes to the Memorial, its slot is emptied, and it is the title screen */
+  retire(m: Memorial): Promise<void>;
+  /** asked every frame nothing else is going on; true if it started something (Soullocke: src/scenes/soul.ts) */
+  idle?(): boolean;
 }
 
 /** Pause menu > Quit (font glyphs checked in tests/unit/pwa.test.ts) */
@@ -193,7 +199,7 @@ export class Overworld implements Layer {
       stepBack: () => ow.walkPlayer(OPP[ow.pl.dir]!, true),
       refresh: () => ow.spawnNpcs(),
       heal: () => careHeal(npc?.name ?? 'Dale').then(() => music(ow.map.music)),
-      pen: () => playPen(),
+      pen: () => (G.save.soul ? soulPen(ow) : playPen()),
       link: () => ow.hooks.link(),
       shop: () => shop(),
       tapes: () => tapeShop(),
@@ -290,18 +296,32 @@ export class Overworld implements Layer {
     });
   }
   /**
-   * Nuzlocke: the whole party fell. Everyone in it is laid to rest, the save becomes a memorial (G.save.over: the
-   * title shows it, but it cannot be played), and it is back to the title.
+   * Nuzlocke: the whole party fell. Everyone in it is laid to rest, the run goes to the title screen's Memorial and
+   * its save slot is emptied (G.save.over marks a run that ended, should the page close before that is done).
+   * Soullocke: the partner is told first, and it ends for both; `theirs` when it was the partner's party that fell.
    */
-  async endRun(): Promise<void> {
+  async endRun(theirs = false): Promise<void> {
     this.aborted = true;
+    const soul = G.save.soul;
+    if (soul) await soulEnding();
+    const peer = soulPeer();
+    if (soul && theirs) {
+      // those whose soul partners fell go with them, and the rest have nobody left to play with
+      reconcile(G.save, fallenOf);
+      for (const n of G.save.party) {
+        if (n.dead) continue;
+        n.dead = `went when ${peer}'s party fell`;
+        n.hp = 0;
+      }
+    }
     const fallen = G.save.party.map((n) => layToRest(n));
     G.save.party = [];
     G.save.over = 1;
     G.save.x = this.pl.x;
     G.save.y = this.pl.y;
-    await runOver(fallen, G.save.look);
-    await this.hooks.quit();
+    this.hooks.save();
+    await runOver(fallen, G.save.look, soul ? { peer, theirs } : undefined);
+    await this.hooks.retire(memorialOf(G.save, this.map.name, Date.now()));
   }
 
   /** set when a wipe-out moved the player: whatever script was running should stop */
@@ -701,6 +721,7 @@ export class Overworld implements Layer {
       } else if (p.jump) p.jump = Math.sin(Math.min(1, p.mv!.t / p.mv!.dur) * Math.PI) * 7 + 0.01;
     }
     if (p.mv || this.busy || !top) return;
+    if (this.hooks.idle?.()) return;
     if (Input.hit('a')) {
       Input.eat();
       void this.run(() => this.interact());

@@ -218,8 +218,8 @@ test('Fullscreen on the title goes in and out of full screen, and the choice com
   live = IDS[3];
   const full = (): Promise<boolean> => page.evaluate(() => !!document.fullscreenElement).catch(() => false);
   const pick = async (label: string): Promise<void> => {
-    // the title menu (no save here): New game, Sign in, Fullscreen; walk down to the row, then A
-    const rows = ['New game', 'Sign in', 'Fullscreen'];
+    // the title menu (no save here): New game, Soullocke, Sign in, Fullscreen; walk down to the row, then A
+    const rows = ['New game', 'Soullocke', 'Sign in', 'Fullscreen'];
     for (let i = 0; i < rows.indexOf(label); i++) {
       await page.keyboard.press('ArrowDown');
       await page.waitForTimeout(150);

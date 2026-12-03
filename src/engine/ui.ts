@@ -159,6 +159,8 @@ export interface MenuOpts {
   extra?: boolean;
   /** when this settles while the menu is still open, the menu closes and returns INTERRUPTED (to redraw it) */
   interrupt?: Promise<unknown>;
+  /** lay the choices out in this many columns, read down each in turn (`w` is then one column's width; no scrolling) */
+  cols?: number;
 }
 
 /** what choose() returns when its `interrupt` came first */
@@ -172,9 +174,11 @@ class Menu implements Layer {
   y: number;
   w: number;
   rows: number;
+  cols: number;
   t = 0;
   constructor(public items: MenuItem[], public o: MenuOpts) {
-    this.rows = Math.min(o.rows ?? 8, items.length);
+    this.cols = Math.max(1, o.cols ?? 1);
+    this.rows = this.cols > 1 ? Math.ceil(items.length / this.cols) : Math.min(o.rows ?? 8, items.length);
     let w = o.w ?? 0;
     if (!w) {
       for (const it of items) w = Math.max(w, measure(it.label) + (it.right ? measure(it.right) + 10 : 0));
@@ -183,14 +187,15 @@ class Menu implements Layer {
     }
     this.w = w;
     const h = this.rows * 13 + 12 + (o.title ? 12 : 0);
-    this.x = o.x ?? W - w - 2;
-    if (o.right && o.x !== undefined) this.x = o.x - w;
+    this.x = o.x ?? W - w * this.cols - 2;
+    if (o.right && o.x !== undefined) this.x = o.x - w * this.cols;
     this.y = o.y ?? 2;
     if (this.y + h > H) this.y = H - h;
     this.i = Math.max(0, Math.min(items.length - 1, o.start ?? 0));
     this.fix();
   }
   fix(): void {
+    if (this.cols > 1) return;
     if (this.i < this.top) this.top = this.i;
     if (this.i >= this.top + this.rows) this.top = this.i - this.rows + 1;
   }
@@ -206,11 +211,16 @@ class Menu implements Layer {
     if (!top) return;
     if (Input.rep('up')) this.move(-1);
     else if (Input.rep('down')) this.move(1);
+    else if (this.cols > 1 && (Input.rep('left') || Input.rep('right'))) {
+      // across to the same row of the next column (the last column may be shorter)
+      const to = this.i + (Input.rep('left') ? -this.rows : this.rows);
+      if (to >= 0 && to < this.rows * this.cols) this.move(Math.min(this.items.length - 1, to) - this.i);
+    }
     const y0 = this.y + 7 + (this.o.title ? 12 : 0);
     const tap = Input.tap();
     if (tap) {
-      if (tap.x >= this.x && tap.x < this.x + this.w && tap.y >= y0 && tap.y < y0 + this.rows * 13) {
-        const row = this.top + Math.floor((tap.y - y0) / 13);
+      if (tap.x >= this.x && tap.x < this.x + this.w * this.cols && tap.y >= y0 && tap.y < y0 + this.rows * 13) {
+        const row = this.cols > 1 ? Math.floor((tap.x - this.x) / this.w) * this.rows + Math.floor((tap.y - y0) / 13) : this.top + Math.floor((tap.y - y0) / 13);
         if (row < this.items.length) {
           if (row === this.i) return this.pick();
           this.i = row;
@@ -254,21 +264,25 @@ class Menu implements Layer {
   draw(c: Ctx): void {
     this.o.under?.(c, this.i);
     const h = this.rows * 13 + 12 + (this.o.title ? 12 : 0);
-    box(c, this.x, this.y, this.w, h, this.o.style ?? 'plain');
+    box(c, this.x, this.y, this.w * this.cols, h, this.o.style ?? 'plain');
     let y = this.y + 7;
     if (this.o.title) {
       ink(c, this.o.title, this.x + 8, y, { color: '#3868b0' });
       y += 12;
     }
-    for (let r = 0; r < this.rows; r++) {
-      const it = this.items[this.top + r];
-      if (!it) break;
-      const sel = this.top + r === this.i;
-      if (sel) text(c, '▶', this.x + 7, y + 1, { color: '#e04848' });
-      ink(c, it.label, this.x + 16, y, it.disabled ? { color: '#a0a0a8', shadow: '#d8d8e0' } : it.color ? { color: it.color } : {});
-      if (it.right) ink(c, it.right, this.x + this.w - 8, y, { align: 'right', ...(it.disabled ? { color: '#a0a0a8', shadow: '#d8d8e0' } : {}) });
-      y += 13;
+    for (let col = 0; col < this.cols; col++) {
+      const x = this.x + col * this.w;
+      for (let r = 0; r < this.rows; r++) {
+        const k = this.cols > 1 ? col * this.rows + r : this.top + r;
+        const it = this.items[k];
+        if (!it) break;
+        const yy = y + r * 13;
+        if (k === this.i) text(c, '▶', x + 7, yy + 1, { color: '#e04848' });
+        ink(c, it.label, x + 16, yy, it.disabled ? { color: '#a0a0a8', shadow: '#d8d8e0' } : it.color ? { color: it.color } : {});
+        if (it.right) ink(c, it.right, x + this.w - 8, yy, { align: 'right', ...(it.disabled ? { color: '#a0a0a8', shadow: '#d8d8e0' } : {}) });
+      }
     }
+    if (this.cols > 1) return;
     if (this.top > 0) text(c, '▲', this.x + this.w - 12, this.y + 2, { color: '#3868b0' });
     if (this.top + this.rows < this.items.length) text(c, '▼', this.x + this.w - 12, this.y + h - 8, { color: '#3868b0' });
   }
@@ -441,10 +455,14 @@ export interface PickOpts {
   taps?: [number, number, number, number][];
   opaque?: boolean;
   onMove?(i: number): void;
+  /** when this settles while the screen is still up, it closes and returns PICK_INTERRUPTED (the caller looks again) */
+  interrupt?: Promise<unknown>;
 }
 
 /** what pickScreen returns for a tap on its `taps` zone 0 (zone k is TAPPED - k) */
 export const TAPPED = -100;
+/** what pickScreen returns when its `interrupt` came first */
+export const PICK_INTERRUPTED = -1000;
 
 /** a full-screen picker drawn by the caller: resolves to the chosen index, or a negative code */
 export function pickScreen(o: PickOpts): Promise<number> {
@@ -452,10 +470,17 @@ export function pickScreen(o: PickOpts): Promise<number> {
     let i = Math.max(0, Math.min(o.count - 1, o.start ?? 0));
     let t = 0;
     const cols = o.cols ?? 1;
+    let over = false;
     const done = (v: number): void => {
+      if (over) return;
+      over = true;
       pop(l);
       res(v);
     };
+    void o.interrupt?.then(
+      () => done(PICK_INTERRUPTED),
+      () => done(PICK_INTERRUPTED),
+    );
     const move = (d: number): void => {
       if (!o.count) return;
       i = (i + d + o.count * 8) % o.count;

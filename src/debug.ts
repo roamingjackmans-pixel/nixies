@@ -2,14 +2,16 @@
 // and a small "player bot" (walkTo, talkTo, auto) that the end-to-end tests drive the game with.
 import { INFO, T } from './art/tiles';
 import { sid, species } from './data/species';
-import { clock, layers } from './engine/core';
+import { clock, gate, layers } from './engine/core';
 import { press, release } from './engine/input';
 import { fadeIn } from './engine/ui';
 import { chooseAction } from './game/ai';
 import { stepDaycare } from './game/breed';
 import type { Action, BattleState } from './game/battle';
 import { G, addNixie, give, healParty, mint, setFlag } from './game/state';
+import { soul } from './net/soul';
 import { fightTrainer, fightWild } from './scenes/encounter';
+import { soulTouch } from './scenes/soul';
 import type { Overworld } from './scenes/overworld';
 import { allMapIds, getMap } from './world/maps';
 
@@ -107,7 +109,31 @@ export function installDebug(ow: Overworld): void {
     tap,
     idle,
     waitIdle,
-    give: (who: string | number, lv = 10) => addNixie(mint(typeof who === 'number' ? who : sid(who), lv)),
+    /** hand over a Nixie; `area` is where it came from (a Soullocke pairs the two players' Nixies by it) */
+    give: (who: string | number, lv = 10, area?: string) => {
+      const n = mint(typeof who === 'number' ? who : sid(who), lv);
+      if (area) n.area = area;
+      const where = addNixie(n);
+      soulTouch();
+      return where;
+    },
+    /** Nuzlocke: the party's i-th Nixie dies here and now, as if a battle had just ended */
+    fell(i: number, how = 'fell in a test'): void {
+      const n = G.save.party[i];
+      if (!n) return;
+      n.hp = 0;
+      n.dead = how;
+      soulTouch();
+    },
+    /** Soullocke: the connection to the server drops, as on a bad line (it comes back by itself) */
+    drop: () => void soul.link?.socket?.io.engine.close(),
+    /** Soullocke: the save was changed by hand, so the partner is told */
+    touch: () => soulTouch(),
+    /** Soullocke: where the link to the partner's game stands, and whether the "waiting" box is up */
+    soul: () => {
+      const l = soul.link;
+      return l ? { up: l.up, online: l.online, inRoom: l.inRoom, code: l.code, peer: l.peer?.name ?? '', myPen: l.myPen, theirPen: l.theirPen, waiting: !!gate.layer } : null;
+    },
     item: (id: string, n = 1) => give(id, n),
     flag: (k: string, v = 1) => setFlag(k, v),
     heal: () => healParty(),

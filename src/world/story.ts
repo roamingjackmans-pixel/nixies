@@ -4,6 +4,7 @@ import { species, sid } from '../data/species';
 import { STYLES } from '../data/styles';
 import { sfx } from '../engine/audio';
 import { ITEMS } from '../data/items';
+import { STARTER, giftArea } from '../game/soul';
 import { G, PARTY_MAX, addNixie, flag, give, have, mint, setFlag, stamps } from '../game/state';
 import { nameOf } from '../game/calc';
 import type { Result } from '../game/battle';
@@ -226,9 +227,12 @@ export const SCRIPTS: Record<string, Script> = {
     if (flag('champion') && !flag('gotStarters')) {
       await w.say('The Champion! I always said you\'d amount to something. I said it quietly, to nobody. Here: the other two still need a home.', who);
       const mine = flag('starter');
+      let nth = 0;
       for (const s of [1, 4, 7]) {
         if (s === mine) continue;
         const n = mint(s, 5);
+        // Soullocke: the first of the two is the partner's first, whichever kinds they are
+        if (G.save.soul) n.area = giftArea(++nth);
         const where = addNixie(n);
         sfx('item');
         await w.say(`You got ${species(s).name}!${where === 'pen' ? ' It went to the Play Pen.' : ''}`);
@@ -265,6 +269,8 @@ export const SCRIPTS: Record<string, Script> = {
     await w.say(STARTER_PITCH[sp] ?? '', who);
     if (!(await w.ask(`Take ${species(sp).name} home?`))) return;
     const n = mint(sp, 5, { iv: 20 });
+    // Soullocke: the two starters are soul partners, whichever each of you picked
+    if (G.save.soul) n.area = STARTER;
     addNixie(n);
     setFlag('starter', sp);
     setRivalStarter(sp);

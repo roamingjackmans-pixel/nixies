@@ -17,6 +17,12 @@ export const layers: Layer[] = [];
 /** always updated and drawn on top of every layer; they never get input (fades, toasts) */
 export const overlays: Layer[] = [];
 
+/**
+ * When set, this layer is drawn over everything and owns input: every other layer goes on updating, but none is on
+ * top and none hears a button (Soullocke's "waiting for your partner" box, which can come up in the middle of anything).
+ */
+export const gate: { layer: Layer | null } = { layer: null };
+
 export function push<T extends Layer>(l: T): T {
   layers.push(l);
   return l;
@@ -100,7 +106,8 @@ function logic(dt: number): void {
   let first = layers.length - 1;
   while (first > 0 && layers[first]!.passUpdate) first--;
   const snapshot = layers.slice(first);
-  const top = layers[layers.length - 1];
+  const held = gate.layer;
+  const top = held ? undefined : layers[layers.length - 1];
   for (const l of snapshot) {
     muteInput(l !== top);
     l.update?.(dt, l === top);
@@ -108,6 +115,8 @@ function logic(dt: number): void {
   muteInput(true);
   for (const o of overlays.slice()) o.update?.(dt, false);
   muteInput(false);
+  // (the overlays may have just put the gate up or taken it down: it gets its first frame next time round)
+  if (held && gate.layer === held) held.update?.(dt, true);
 }
 
 function render(): void {
@@ -115,6 +124,7 @@ function render(): void {
   while (from > 0 && !layers[from]!.opaque) from--;
   for (let i = Math.max(0, from); i < layers.length; i++) layers[i]!.draw(ctx);
   for (const o of overlays) o.draw(ctx);
+  gate.layer?.draw(ctx);
   frame++;
 }
 

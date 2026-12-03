@@ -7,7 +7,7 @@ import { STYLES } from '../data/styles';
 import { music, sfx } from '../engine/audio';
 import { pop, push, wait, type Layer } from '../engine/core';
 import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
-import { ask, choose, closeSay, fadeIn, hint, para, pickNumber, pickScreen, say } from '../engine/ui';
+import { PICK_INTERRUPTED, ask, choose, closeSay, fadeIn, hint, para, pickNumber, pickScreen, say } from '../engine/ui';
 import { addBond, evolvesInto, ivRating, maxHp, nameOf } from '../game/calc';
 import { count } from '../game/records';
 import { G, PARTY_MAX, PEN_MAX, give, have, healParty, stamps, take } from '../game/state';
@@ -64,7 +64,7 @@ export async function careHeal(who = 'Dale'): Promise<void> {
 
 // ------------------------------------------------------------------ the Play Pen
 
-function penRow(c: Ctx, n: Nixie | undefined, x: number, y: number, w: number, sel: boolean, mark: boolean): void {
+function penRow(c: Ctx, n: Nixie | undefined, x: number, y: number, w: number, sel: boolean, mark: boolean, tag = ''): void {
   panel(c, x, y, w, 15, sel ? '#f8f8f8' : mark ? '#f8e8a0' : '#d0dcec', sel ? '#e04848' : '#283848');
   if (!n) {
     tiny(c, '-', x + w / 2, y + 5, '#8898a8', 'center');
@@ -75,14 +75,58 @@ function penRow(c: Ctx, n: Nixie | undefined, x: number, y: number, w: number, s
   const end = ink(c, nameOf(n), x + 8, y + 3, n.dead ? { color: '#9098a8' } : {});
   if (!n.dead) drawSex(c, n.sex, end + 3, y + 3);
   // Nuzlocke: the dead are marked until another Nixie takes their place
-  tiny(c, n.dead ? 'DEAD' : `LV${n.lv}`, x + w - 4, y + 5, n.dead ? '#c03030' : '#606878', 'right');
+  tiny(c, n.dead ? 'DEAD' : tag || `LV${n.lv}`, x + w - 4, y + 5, n.dead ? '#c03030' : tag ? '#3868b0' : '#606878', 'right');
+}
+
+/** Soullocke: what the host's Play Pen is told and asks (src/scenes/soul.ts) */
+export interface PenSoul {
+  /** why this Nixie in the pen cannot join the party (its soul partner is not there yet), or '' */
+  blocked(n: Nixie): string;
+  /** the cursor moved: the Nixie under it and the one picked up, for the partner who is watching */
+  cursor(under: Nixie | undefined, held: Nixie | undefined, col: number): void;
+  /** the party changed */
+  swapped(): void;
+  /** settles when the pen has to close (the partner left theirs) */
+  closed: Promise<unknown>;
+}
+
+/** the Play Pen as it looks: the party on the left, the pen on the right, the highlighted Nixie's card underneath */
+export function drawPen(c: Ctx, o: { col: number; i: number; held: { col: number; i: number } | null; t: number; hint: string; tag?: (n: Nixie) => string; title?: string }): void {
+  const s = G.save;
+  const { col, i, held, t } = o;
+  rect(c, 0, 0, W, H, '#78b868');
+  for (let y = 0; y < H; y += 16) for (let x = (y / 16) % 2 ? 8 : 0; x < W; x += 16) rect(c, x, y, 2, 2, '#68a858');
+  rect(c, 0, 0, W, 14, '#284830');
+  lit(c, o.title ?? 'THE PLAY PEN', 6, 3);
+  tiny(c, `${s.pen.length}/${PEN_MAX} IN THE PEN`, W - 6, 5, '#c8e8c8', 'right');
+  tiny(c, 'YOUR PARTY', 8, 21, col === 0 ? '#ffffff' : '#c8e8c8');
+  tiny(c, 'IN THE PEN', 112, 21, col === 1 ? '#ffffff' : '#c8e8c8');
+  for (let k = 0; k < PARTY_MAX; k++) penRow(c, s.party[k], 4, 30 + k * 17, 100, col === 0 && k === i, held?.col === 0 && held.i === k);
+  const top = Math.max(0, Math.min(s.pen.length - 7, (col === 1 ? i : 0) - 3));
+  for (let k = 0; k < 7; k++) {
+    const n = s.pen[top + k];
+    if (!n && k > 0) break;
+    penRow(c, n, 108, 30 + k * 17, 128, col === 1 && top + k === i, held?.col === 1 && held.i === top + k, n ? o.tag?.(n) : '');
+  }
+  const n = (col === 0 ? s.party : s.pen)[i];
+  box(c, 4, 100, 100, 48, 'warm');
+  if (n) {
+    c.drawImage(nixieIcon(n.sp, n.glitter, Math.floor(t / 300) % 2), 6, 104);
+    const mh = maxHp(n);
+    tiny(c, STYLES[species(n.sp).style].name.toUpperCase(), 40, 108, STYLES[species(n.sp).style].color[1]);
+    bar(c, 40, 118, 56, 4, n.hp / mh, hpColor(n.hp / mh));
+    tiny(c, (TEMPERAMENTS[n.temp]?.name ?? '').toUpperCase(), 40, 126, '#606878');
+    tiny(c, n.moves.slice(0, 2).map((m) => MOVES[m]!.name.toUpperCase()).join(', ').slice(0, 24), 8, 138, '#606878');
+  }
+  hint(c, o.hint);
 }
 
 /**
  * The Play Pen: swap Nixies between your party and the pen. The party never shrinks: a Nixie only leaves it when
- * another takes its place (or joins, if you have fewer than four).
+ * another takes its place (or joins, if you have fewer than four). In a Soullocke the host's Play Pen gets `soul`:
+ * only Nixies whose soul partners are alive can come in, nobody is let go, and the partner watches every move.
  */
-export async function playPen(): Promise<void> {
+export async function playPen(soul?: PenSoul): Promise<void> {
   const s = G.save;
   let col = s.pen.length ? 1 : 0;
   let cur = 0;
@@ -91,46 +135,29 @@ export async function playPen(): Promise<void> {
     const list = col === 0 ? s.party : s.pen;
     const count = col === 0 ? Math.max(s.party.length, 1) : Math.max(1, s.pen.length);
     cur = Math.min(cur, count - 1);
-    const sorted = s.pen;
+    const heldNixie = (): Nixie | undefined => (held ? (held.col === 0 ? s.party : s.pen)[held.i] : undefined);
+    soul?.cursor(list[cur], heldNixie(), col);
     const r = await pickScreen({
       count,
       start: cur,
       lr: true,
       extra: true,
-      onMove: (i) => (cur = i),
+      ...(soul ? { interrupt: soul.closed } : {}),
+      onMove: (i) => {
+        cur = i;
+        soul?.cursor(list[i], heldNixie(), col);
+      },
       rect: (i) => {
         if (col === 0) return [4, 30 + i * 17, 100, 15];
         const top = Math.max(0, Math.min(s.pen.length - 7, cur - 3));
         return [108, 30 + (i - top) * 17, 128, 15];
       },
       draw(c, i, t) {
-        rect(c, 0, 0, W, H, '#78b868');
-        for (let y = 0; y < H; y += 16) for (let x = (y / 16) % 2 ? 8 : 0; x < W; x += 16) rect(c, x, y, 2, 2, '#68a858');
-        rect(c, 0, 0, W, 14, '#284830');
-        lit(c, 'THE PLAY PEN', 6, 3);
-        tiny(c, `${s.pen.length}/${PEN_MAX} IN THE PEN`, W - 6, 5, '#c8e8c8', 'right');
-        tiny(c, 'YOUR PARTY', 8, 21, col === 0 ? '#ffffff' : '#c8e8c8');
-        tiny(c, 'IN THE PEN', 112, 21, col === 1 ? '#ffffff' : '#c8e8c8');
-        for (let k = 0; k < PARTY_MAX; k++) penRow(c, s.party[k], 4, 30 + k * 17, 100, col === 0 && k === i, held?.col === 0 && held.i === k);
-        const top = Math.max(0, Math.min(sorted.length - 7, (col === 1 ? i : 0) - 3));
-        for (let k = 0; k < 7; k++) {
-          const n = sorted[top + k];
-          if (!n && k > 0) break;
-          penRow(c, n, 108, 30 + k * 17, 128, col === 1 && top + k === i, held?.col === 1 && held.i === top + k);
-        }
-        const n = (col === 0 ? s.party : s.pen)[i];
-        box(c, 4, 100, 100, 48, 'warm');
-        if (n) {
-          c.drawImage(nixieIcon(n.sp, n.glitter, Math.floor(t / 300) % 2), 6, 104);
-          const mh = maxHp(n);
-          tiny(c, STYLES[species(n.sp).style].name.toUpperCase(), 40, 108, STYLES[species(n.sp).style].color[1]);
-          bar(c, 40, 118, 56, 4, n.hp / mh, hpColor(n.hp / mh));
-          tiny(c, (TEMPERAMENTS[n.temp]?.name ?? '').toUpperCase(), 40, 126, '#606878');
-          tiny(c, n.moves.slice(0, 2).map((m) => MOVES[m]!.name.toUpperCase()).join(', ').slice(0, 24), 8, 138, '#606878');
-        }
-        hint(c, held ? 'A: SWAP WITH THIS ONE   B: PUT DOWN' : '◀▶ SIDE   A: PICK UP   MENU: SUMMARY   B: LEAVE');
+        drawPen(c, { col, i, held, t, hint: held ? 'A: SWAP WITH THIS ONE   B: PUT DOWN' : '◀▶ SIDE   A: PICK UP   MENU: SUMMARY   B: LEAVE', ...(soul ? { tag: (n: Nixie) => (soul.blocked(n) ? 'WAITING' : '') } : {}) });
       },
     });
+    // Soullocke: the partner left their Play Pen, so this one closes
+    if (r === PICK_INTERRUPTED) return;
     if (r === -10 || r === -11) {
       col = 1 - col;
       cur = 0;
@@ -154,8 +181,22 @@ export async function playPen(): Promise<void> {
         sfx('nope');
         continue;
       }
-      // a quick path: with room in the party, a pen Nixie can simply join
-      if (col === 1 && s.party.length < PARTY_MAX) {
+      // Soullocke: a Nixie comes in only when its soul partner can, and nobody is let go
+      if (soul && col === 1) {
+        const why = soul.blocked(list[r]!);
+        if (why) {
+          sfx('nope');
+          await say(why);
+          continue;
+        }
+        if (s.party.length < PARTY_MAX) {
+          s.party.push(s.pen.splice(r, 1)[0]!);
+          sfx('item');
+          G.onChange();
+          soul.swapped();
+          continue;
+        }
+      } else if (col === 1 && s.party.length < PARTY_MAX) {
         const act = await choose(['Add to your party', 'Swap with a party member', 'Let it go', 'Cancel'], { x: W - 4, right: true, y: 40 });
         if (act === 0) {
           s.party.push(s.pen.splice(r, 1)[0]!);
@@ -198,6 +239,12 @@ export async function playPen(): Promise<void> {
       sfx('nope');
       continue;
     }
+    const why = soul?.blocked(b);
+    if (why) {
+      sfx('nope');
+      await say(why);
+      continue;
+    }
     if (a?.dead) {
       // Nuzlocke: a dead Nixie does not go to the pen. It is laid to rest, and the other takes its place.
       if (!(await ask(`Lay ${nameOf(a)} to rest, and bring ${nameOf(b)} into your party?`, {}, false))) {
@@ -209,6 +256,7 @@ export async function playPen(): Promise<void> {
       const f = layToRest(a);
       held = null;
       G.onChange();
+      soul?.swapped();
       await funeral(f, s.look);
       music('care');
       // fade back in over the Play Pen, which the next turn of this loop puts up straight away
@@ -225,6 +273,7 @@ export async function playPen(): Promise<void> {
     held = null;
     sfx('item');
     G.onChange();
+    soul?.swapped();
   }
 
   async function release(i: number): Promise<void> {

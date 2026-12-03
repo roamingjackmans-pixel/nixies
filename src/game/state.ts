@@ -3,21 +3,24 @@ import { ITEMS } from '../data/items';
 import { species } from '../data/species';
 import { heal, makeNixie, maxHp, sexFor, type MakeOpts } from './calc';
 import { Rng, hash } from './rng';
+import { STARTER, cleanSoul, type Soul } from './soul';
 import type { Daycare, Egg, Nixie } from './types';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const PARTY_MAX = 4;
 export const PEN_MAX = 240;
 
 /**
  * Challenge rules, chosen at New game and never changed afterwards. cap: Nixies stop gaining experience at the top
  * level of the next Master Tamer's team (src/game/rules.ts). hard: Hardcore, stronger tamers who play better
- * (src/world/trainers.ts). nuz: Nuzlocke, one Nixie per area and death on fainting (src/game/rules.ts).
+ * (src/world/trainers.ts). nuz: Nuzlocke, one Nixie per area and death on fainting (src/game/rules.ts). xp2: Double
+ * XP, every source of experience gives twice as much (offered when a Soullocke is started, for both players).
  */
 export interface Rules {
   cap: boolean;
   hard: boolean;
   nuz: boolean;
+  xp2?: boolean;
 }
 export const NO_RULES: Rules = { cap: false, hard: false, nuz: false };
 
@@ -35,6 +38,61 @@ export interface Fallen {
   died: string;
   /** the Nixie it was (Nixie.uid), so the Nuzlocke log can tell whose area it was */
   uid?: string;
+  /** Soullocke: the area it came from (Nixie.area), so its soul partner is known to be dead too */
+  area?: string;
+}
+
+/**
+ * A run that ended: a Nuzlocke or Soullocke whose whole party fell. Its save slot is emptied, and this is what is
+ * kept of it, for the Memorial on the title screen (src/net/cloud.ts keeps the list).
+ */
+export interface Memorial {
+  /** the save it was (its tamer id and when it was started) */
+  id: string;
+  name: string;
+  look: number;
+  kind: 'nuz' | 'soul';
+  /** Soullocke: who the run was shared with */
+  partner?: string;
+  cap: boolean;
+  hard: boolean;
+  fallen: Fallen[];
+  stamps: number;
+  caught: number;
+  playMs: number;
+  started: number;
+  ended: number;
+  /** the name of the place where it ended */
+  where: string;
+}
+
+/** what is kept of a run that ended (`where`: the name of the place, `ended`: when) */
+export function memorialOf(s: Save, where: string, ended: number): Memorial {
+  return {
+    id: `${s.id}-${s.started}`, name: s.name, look: s.look, kind: s.soul ? 'soul' : 'nuz',
+    ...(s.soul?.partner ? { partner: s.soul.partner.name } : {}),
+    cap: !!s.rules?.cap, hard: !!s.rules?.hard,
+    fallen: s.fallen.slice(), stamps: Object.keys(s.flags).filter((k) => /^stamp\d$/.test(k)).length, caught: s.caught.length,
+    playMs: s.playMs, started: s.started, ended, where,
+  };
+}
+
+/** a memorial read from storage or the cloud: null unless it is one */
+export function cleanMemorial(raw: unknown): Memorial | null {
+  const r = raw as Partial<Memorial> | null;
+  if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id || typeof r.name !== 'string' || !Array.isArray(r.fallen)) return null;
+  const num = (v: unknown): number => Math.max(0, Math.floor(Number(v) || 0));
+  const str = (v: unknown, n: number): string => String(v ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, n);
+  const fallen: Fallen[] = [];
+  for (const f of r.fallen.slice(0, 300)) {
+    if (!f || typeof f !== 'object' || !Number.isInteger(f.sp) || f.sp < 1) continue;
+    fallen.push({ name: str(f.name, 12), sp: f.sp, lv: Math.max(1, Math.min(100, num(f.lv))), met: str(f.met, 24), died: str(f.died, 90) });
+  }
+  return {
+    id: r.id.slice(0, 40), name: str(r.name, 12) || 'Tamer', look: r.look === 1 ? 1 : 0, kind: r.kind === 'soul' ? 'soul' : 'nuz',
+    ...(r.partner ? { partner: str(r.partner, 12) } : {}), cap: !!r.cap, hard: !!r.hard, fallen,
+    stamps: Math.min(8, num(r.stamps)), caught: num(r.caught), playMs: num(r.playMs), started: num(r.started), ended: num(r.ended), where: str(r.where, 24),
+  };
 }
 
 export interface Options {
@@ -81,12 +139,15 @@ export interface Save {
   areas: Record<string, { sp: number; how: AreaOutcome; uid?: string }>;
   /** Nuzlocke: the Nixies laid to rest */
   fallen: Fallen[];
-  /** Nuzlocke: the whole party fell, the run is over, and the save is a memorial */
+  /** Nuzlocke: the whole party fell and the run is over. Its slot is emptied and it goes to the Memorial (the title
+   * screen does that for a save that was closed in the middle of its ending) */
   over?: number;
   /** the Daycare: the pair staying there, their eggs on the shelf, and the gear the Nanny holds (version 3) */
   daycare: Daycare;
   /** eggs you are carrying; they hatch as you walk (version 3) */
   eggs: Egg[];
+  /** Soullocke: this save is one half of a run two friends play together (version 4; src/game/soul.ts) */
+  soul?: Soul;
 }
 
 /** an empty Daycare (the rules are in src/game/breed.ts) */
@@ -123,6 +184,7 @@ export function migrate(raw: unknown): Save | null {
   s.look ??= 0;
   // version 2: challenge rules (off for every save from before them) and the Nuzlocke log
   s.rules = { ...NO_RULES, ...(s.rules ?? {}) };
+  if (!s.rules.xp2) delete s.rules.xp2;
   s.areas ??= {};
   s.fallen ??= [];
   // version 3: the Daycare, the eggs you carry, and every Nixie female or male (but for the Four Good Boys)
@@ -135,6 +197,12 @@ export function migrate(raw: unknown): Save | null {
     fav: d.fav === 'm' ? 'm' : 'f',
   };
   s.eggs = Array.isArray(s.eggs) ? s.eggs.filter((e) => e && e.n) : [];
+  // version 4: Soullocke (a save is one half of a run, or it has no soul block at all)
+  const soul = cleanSoul(s.soul);
+  if (soul) {
+    s.soul = soul;
+    s.rules.nuz = true;
+  } else delete s.soul;
   s.v = SAVE_VERSION;
   for (const n of everyNixie(s)) {
     n.ev ??= [0, 0, 0, 0, 0, 0];
@@ -217,7 +285,8 @@ export function mint(sp: number, lv: number, o: MakeOpts = {}): Nixie {
 /** add a Nixie: to the party if there is room, otherwise to the Play Pen. Returns where it went. */
 export function addNixie(n: Nixie): 'party' | 'pen' {
   registerCaught(n.sp);
-  if (G.save.party.length < PARTY_MAX) {
+  // Soullocke: only the starter joins at once; the rest wait in the pen for their soul partners (src/game/soul.ts)
+  if ((!G.save.soul || n.area === STARTER) && G.save.party.length < PARTY_MAX) {
     G.save.party.push(n);
     return 'party';
   }

@@ -1,13 +1,14 @@
-// Nuzlocke endings. A small funeral at the Play Pen when a dead Nixie leaves the party (its picture over a fresh
-// grave, its ghost drifting up, you and the Pen Pal by the grave), the end of a run when the whole party falls, and
-// the memorial a finished run's save becomes. All drawn in code; the tune is 'funeral' (src/engine/audio.ts).
+// Nuzlocke and Soullocke endings. A small funeral at the Play Pen when a dead Nixie leaves the party (its picture
+// over a fresh grave, its ghost drifting up, you and the Pen Pal by the grave), the end of a run when the whole party
+// falls, and the Memorial on the title screen, where every run that ended is kept (its save slot is emptied).
+// All drawn in code; the tune is 'funeral' (src/engine/audio.ts).
 import { CH_TOP, charSprite, nixieIcon, nixieSprite } from '../art/sprites';
 import { species } from '../data/species';
 import { music, sfx } from '../engine/audio';
 import { pop, push, type Layer } from '../engine/core';
 import { H, W, box, ink, lit, rect, tiny, type Ctx } from '../engine/gfx';
 import { fadeIn, fadeOut, hint, pickScreen, say } from '../engine/ui';
-import type { Fallen, Save } from '../game/state';
+import type { Fallen, Memorial } from '../game/state';
 import { TINY, wrap } from '../engine/font';
 
 /** the cemetery at dusk: sky, moon, hills, a fence, old headstones; `graves` new ones with names */
@@ -99,16 +100,27 @@ export async function funeral(f: Fallen, look: number): Promise<void> {
   pop(l);
 }
 
-/** Nuzlocke: the whole party has fallen. The end of the run, at the graves of all of them */
-export async function runOver(fallen: Fallen[], look: number): Promise<void> {
+/** what the end of a run says (font glyphs checked in tests/unit/memorial.test.ts) */
+export const OVER_TEXT = {
+  nuz: 'Your whole party has fallen. The run is over.',
+  soulMine: (peer: string): string => `Your whole party has fallen. Your souls were bound: the run is over for you and for ${peer}.`,
+  soulTheirs: (peer: string): string => `${peer}'s whole party has fallen. Your souls were bound: the run is over for you both.`,
+  after: 'This run is in the Memorial on the title screen now. Its save slot is free again.',
+};
+
+/**
+ * Nuzlocke: the whole party has fallen. The end of the run, at the graves of all of them. In a Soullocke `soul` says
+ * who the partner is and whether it was their party that fell (then yours went with it).
+ */
+export async function runOver(fallen: Fallen[], look: number, soul?: { peer: string; theirs: boolean }): Promise<void> {
   await fadeOut(400);
   const l = scene(fallen.slice(0, 4), look);
   push(l);
   music('funeral');
   await fadeIn(800);
-  await say('Your whole party has fallen. The run is over.', { style: 'dark' });
+  await say(!soul ? OVER_TEXT.nuz : soul.theirs ? OVER_TEXT.soulTheirs(soul.peer) : OVER_TEXT.soulMine(soul.peer), { style: 'dark' });
   for (const f of fallen.slice(0, 4)) await say(`${f.name}, level ${f.lv}. It ${f.died}.`, { style: 'dark' });
-  await say('This save is a memorial now. You can visit it from the title screen, but not play it.', { style: 'dark' });
+  await say(OVER_TEXT.after, { style: 'dark' });
   await fadeOut(800);
   pop(l);
 }
@@ -119,8 +131,54 @@ function oneLine(str: string, width: number): string {
   return lines.length > 1 ? `${lines[0]}...` : str;
 }
 
-/** a finished Nuzlocke run, opened from the title: everyone who fell, in order */
-export async function memorial(s: Save): Promise<void> {
+/** how long a run was played, as the save slots say it */
+const played = (ms: number): string => {
+  const mins = Math.floor(ms / 60000);
+  return `${Math.floor(mins / 60)}H ${String(mins % 60).padStart(2, '0')}M`;
+};
+
+/** what kind of run it was, in small capitals */
+export const memorialKind = (m: Memorial): string => [m.kind === 'soul' ? (m.partner ? `SOULLOCKE WITH ${m.partner.toUpperCase()}` : 'SOULLOCKE') : 'NUZLOCKE', m.hard ? 'HARD' : '', m.cap ? 'CAP' : ''].filter(Boolean).join(' ');
+
+/**
+ * Title screen > Memorial: every Nuzlocke and Soullocke run that ended, newest first. A opens one (everyone who fell,
+ * in order), B goes back.
+ */
+export async function memorialList(list: Memorial[]): Promise<void> {
+  let cur = 0;
+  const rows = 5;
+  for (;;) {
+    const r = await pickScreen({
+      count: list.length,
+      start: cur,
+      onMove: (i) => (cur = i),
+      rect: (i) => [8, 19 + (i - Math.max(0, Math.min(list.length - rows, cur - 2))) * 26, 224, 24],
+      draw(c, i, t) {
+        cemetery(c, t, []);
+        rect(c, 0, 0, W, 14, '#141420');
+        lit(c, 'MEMORIAL', 6, 3);
+        tiny(c, `${list.length} RUN${list.length === 1 ? '' : 'S'} ENDED`, W - 6, 5, '#a098c0', 'right');
+        const top = Math.max(0, Math.min(list.length - rows, i - 2));
+        list.slice(top, top + rows).forEach((m, k) => {
+          const y = 19 + k * 26;
+          const sel = top + k === i;
+          box(c, 8, y, 224, 24, 'dark');
+          if (sel) rect(c, 10, y + 2, 2, 20, '#f8d040');
+          ink(c, m.name, 18, y + 3, { color: sel ? '#f8d040' : '#e8e0f8' });
+          tiny(c, memorialKind(m), 224, y + 5, '#c8a0a0', 'right');
+          tiny(c, oneLine(`${m.fallen.length} FALLEN   ${m.stamps} STAMP${m.stamps === 1 ? '' : 'S'}   ${played(m.playMs)}${m.where ? `   ENDED IN ${m.where.toUpperCase()}` : ''}`, 212), 18, y + 15, '#a098c0');
+        });
+        hint(c, 'A: VISIT   B: BACK');
+      },
+    });
+    if (r < 0) return;
+    cur = r;
+    await memorial(list[r]!);
+  }
+}
+
+/** a run that ended, opened from the Memorial: everyone who fell, in order */
+export async function memorial(s: Memorial): Promise<void> {
   const fallen = s.fallen;
   let at = 0;
   const rows = 7;
@@ -143,7 +201,7 @@ export async function memorial(s: Save): Promise<void> {
           tiny(c, oneLine(`IT ${f.died.toUpperCase()}`, 184), 44, y + 10, '#a098c0');
         });
         if (!fallen.length) ink(c, 'Nobody. Somehow.', 120, 70, { align: 'center', color: '#e8e0f8' });
-        hint(c, `${fallen.length} FALLEN   B: BACK`);
+        hint(c, oneLine(`${fallen.length} FALLEN   ${memorialKind(s)}   B: BACK`, 244));
       },
     });
     if (r < 0) return;

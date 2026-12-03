@@ -6,9 +6,13 @@
 // - Nuzlocke: only the first wild Nixie you meet in each area can be befriended (a kind you already have does not
 //   count: keep looking), a cave is one area however many floors it has, and a Nixie that faints is dead. Nothing
 //   heals it; its moves stay in the deck until another Nixie takes its place at a Play Pen, where it is laid to rest.
-//   If the whole party falls, the run is over and the save becomes a memorial.
+//   If the whole party falls, the run is over: it goes to the Memorial on the title screen and its slot is emptied.
+// - Double XP (offered when a Soullocke is started, for both players): every source of experience gives twice as much.
+// - Soullocke (its own mode, Save.soul): a Nuzlocke two friends play together, their runs tied area by area
+//   (src/game/soul.ts). The Nuzlocke rules above all hold, and nuzlocke() is true for it.
 import { species } from '../data/species';
 import { nameOf } from '../game/calc';
+import { STARTER, shut } from '../game/soul';
 import { G, flag, type AreaOutcome, type Fallen } from '../game/state';
 import type { Nixie } from '../game/types';
 import { allMapIds, getMap, hasMap } from './maps';
@@ -18,8 +22,14 @@ import { trainer } from './trainers';
 export const RULE_TEXT = {
   cap: { name: 'Level cap', short: 'LEVEL CAP', text: 'Your Nixies stop gaining experience at the level of the strongest Nixie the next Master Tamer has. No cap once you are Champion.' },
   hard: { name: 'Hardcore', short: 'HARDCORE', text: 'Tamers have stronger teams and play much better. It takes a well-built team to beat each Master Tamer and the League.' },
+  xp2: { name: 'Double XP', short: 'DOUBLE XP', text: 'Everything that gives experience gives twice as much, for both of you: every battle, and every Birthday Cake. Half the grinding. The same number of funerals.' },
   nuz: { name: 'Nuzlocke', short: 'NUZLOCKE', text: 'Only the first Nixie you meet in each area can be befriended. A Nixie that faints is dead. Lose your whole party and the run is over.' },
 };
+
+// ------------------------------------------------------------------ double experience
+
+/** how many times over experience is given: 2 with the Double XP rule, otherwise 1 */
+export const xpTimes = (): number => (G.save.rules?.xp2 ? 2 : 1);
 
 // ------------------------------------------------------------------ level cap
 
@@ -66,12 +76,28 @@ export function wildAreas(): string[] {
 }
 
 export const nuzlocke = (): boolean => !!G.save.rules?.nuz;
+/** Soullocke: this save is one half of a run two friends play together */
+export const soullocke = (): boolean => !!G.save.soul;
+/** Soullocke: the partner's tamer name, for messages */
+export const soulPeer = (): string => G.save.soul?.partner?.name ?? 'your partner';
+
+/** Soullocke: what a Nixie's area (Nixie.area) is called */
+export function soulAreaName(area: string): string {
+  if (area === STARTER) return 'the lab';
+  if (hasMap(area)) return getMap(area).name;
+  return area.startsWith('legend') ? 'the wilds' : 'a gift';
+}
+
+export type WildChance = 'free' | 'first' | 'dupe' | 'done' | 'shut';
 
 /**
  * Nuzlocke, as a wild Nixie appears: 'free' no Nuzlocke (or a legendary), 'first' this area's one chance, 'dupe' a
- * kind you already have (it does not count: keep looking), 'done' this area's chance is used.
+ * kind you already have (it does not count: keep looking), 'done' this area's chance is used. Soullocke adds 'shut':
+ * the partner's Nixie from this area is dead or was never theirs, so there is no chance here for you either.
+ * `area` is the Nixie's area when it is not the map's (one of the Four Good Boys).
  */
-export function wildChance(mapId: string, sp: number, legend = false): 'free' | 'first' | 'dupe' | 'done' {
+export function wildChance(mapId: string, sp: number, legend = false, area = areaOf(mapId)): WildChance {
+  if (G.save.soul && shut(G.save.soul, area)) return 'shut';
   if (!nuzlocke() || legend) return 'free';
   if (G.save.areas[areaOf(mapId)]) return 'done';
   if (G.save.caught.includes(sp)) return 'dupe';
@@ -84,9 +110,10 @@ export function recordArea(mapId: string, sp: number, how: AreaOutcome, uid?: st
 }
 
 /** what to say as the wild Nixie appears */
-export function chanceText(chance: 'first' | 'dupe' | 'done', mapId: string, sp: number): string {
+export function chanceText(chance: 'first' | 'dupe' | 'done' | 'shut', mapId: string, sp: number): string {
   const name = species(sp).name;
   const area = areaName(areaOf(mapId));
+  if (chance === 'shut') return `A wild ${name}. ${soulPeer()} has no Nixie from here, so neither do you. No befriending.`;
   if (chance === 'first') return `A wild ${name}! Your one chance in ${area}.`;
   if (chance === 'dupe') return `A wild ${name}. You have one already, so it does not count. Keep looking.`;
   return `A wild ${name}. You have met your Nixie for ${area}. No befriending here.`;
@@ -111,9 +138,14 @@ function placeName(where: string): string {
   return hasMap(where) ? getMap(where).name : where;
 }
 
+/** the gravestone of a dead Nixie */
+export function fallenOf(n: Nixie): Fallen {
+  return { name: nameOf(n), sp: n.sp, lv: n.lv, met: placeName(n.metMap), died: n.dead ?? 'fell', uid: n.uid, ...(n.area ? { area: n.area } : {}) };
+}
+
 /** Nuzlocke: a dead Nixie leaves for good; returns its entry in the save's list of the fallen */
 export function layToRest(n: Nixie): Fallen {
-  const f: Fallen = { name: nameOf(n), sp: n.sp, lv: n.lv, met: placeName(n.metMap), died: n.dead ?? 'fell', uid: n.uid };
+  const f = fallenOf(n);
   G.save.fallen.push(f);
   return f;
 }

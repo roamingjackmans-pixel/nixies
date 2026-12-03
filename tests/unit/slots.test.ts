@@ -68,7 +68,8 @@ describe('the cloud bundle', () => {
 describe('the slot screens', () => {
   it('use only letters the fonts have', async () => {
     const { SLOT_TEXT } = await import('../../src/scenes/title');
-    for (const s of Object.values(SLOT_TEXT)) for (const ch of s) expect(hasGlyph(ch), `"${ch}" in "${s}"`).toBe(true);
+    const lines = Object.values(SLOT_TEXT).map((v) => (typeof v === 'string' ? v : (v as (a: never, b: never) => string)(3 as never, 'Joe, 2 stamps' as never)));
+    for (const s of lines) for (const ch of s) expect(hasGlyph(ch), `"${ch}" in "${s}"`).toBe(true);
     // the hints and each slot's stats line are in the tiny font
     for (const s of [SLOT_TEXT.loadHint, SLOT_TEXT.newHint, '1 STAMP   0 NIXIES   0H 00M', '8 STAMPS   153 NIXIES   12H 34M'])
       for (const ch of s) expect(ch === ' ' || hasGlyph(ch, TINY), `"${ch}" in "${s}"`).toBe(true);

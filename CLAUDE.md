@@ -41,6 +41,20 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   needs one or the other.
 - A save opened with every Nixie in the party knocked out starts where you last rested, fed, as after any lost
   battle (2026-12-02; `Overworld.begin`). In a Nuzlocke the run is over.
+- Soullocke (2026-12-02): a Nuzlocke two friends play together, each on their own save (title screen > Soullocke >
+  Host or Join > a free slot or their Soullocke save). The owner's answers, all binding:
+  - The host sets Level cap, Hardcore and Double XP for both; the joined player is shown them and says yes or no.
+    There is no Nuzlocke toggle: it always is one. Both must be signed in.
+  - You only play while the partner is playing: otherwise the game stops under a "Waiting for" box and carries on by
+    itself (a battle under way is finished first). After the first link the two are account friends and find each
+    other from their saves alone; the 4-digit room code is the fallback.
+  - Nixies are paired by the area they came from. A new one waits in the Play Pen until the partner has one from
+    there. A death kills the partner's (as soon as they are out of battle). A lost chance loses the area for both
+    (the other's Nixie from there is let go). Either whole party falling ends the run for both.
+  - Both field the same four areas. Both stand at a Play Pen (any Care Club); the host swaps, the joined player
+    watches. Only the team and the deaths are shared: levels, items, money and the story are each player's own.
+- A run that ends (Nuzlocke or Soullocke) goes to the title screen's Memorial and its save slot is emptied; the Load
+  screen can delete a slot (2026-12-02).
 
 ## Where things are
 - A wild or tamer's Nixie fields its three newest attacks and two newest utility moves (`fieldFive` in
@@ -53,6 +67,13 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - `src/game/breed.ts` — the Daycare's rules: pure and seeded like the battle rules (who can breed, what a baby gets,
   eggs over steps). `src/data/breeding.ts` — the egg groups and sex ratios. `src/scenes/daycare.ts` — the Nanny's
   desk, the eggs you carry (pause menu > Eggs) and the hatching scene. `Save.daycare` and `Save.eggs` hold it all.
+- Soullocke is three files named soul.ts: `src/game/soul.ts` (the rules, pure: each side tells the other what it
+  has with `stateOf`, and applies what it hears with `take` and `reconcile`; there are no events to miss),
+  `src/net/soul.ts` (`SoulLink`: the room on the relay, the hello that agrees which run this is, reconnecting) and
+  `src/scenes/soul.ts` (the title's screens, the waiting box on the engine's `gate` layer, `settle` and the Play
+  Pen for two). `Save.soul` marks the save, `Nixie.area` is what pairs two Nixies. No server change was needed.
+- `src/net/cloud.ts` also keeps the Memorial (`nixies.memorials.v1` and `memorials` in the cloud bundle) and
+  empties slots (`deleteSlot`, `retireRun`). `src/scenes/funeral.ts` draws funerals, the run's end and the Memorial.
 - `src/world/habitat.ts` — where each kind of Nixie lives (read from the maps' own wild tables) and `REGION`, the
   grid the region map is drawn on. `src/scenes/regionmap.ts` draws it. The Nixipedia entry has two pages, About and
   Where; Where flashes the places a Nixie can be met, and says nothing until you have befriended one.
@@ -92,6 +113,14 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - Every map must stay walkable: `tests/unit/world.test.ts` builds all of them and checks exits, doors, people,
   gift bags, and that every family of Nixies can be found.
 - FlashGames mode must never read or write the save or the account (`G.flash`), and `flash.json` ids stay stable.
+- Soullocke: whatever puts a Nixie into a save must give it its `area` (`areaOf(map)`, `STARTER`, `giftArea`,
+  `legendArea`), and whatever changes a party, a death or an area's outcome must call `soulTouch()` so the partner
+  hears. A partner's dead or lost mark never goes back (`take`). The joined player's party is only ever changed by
+  `reconcile`, never by a menu. Nixies must not leave a Soullocke save any other way (no trades, no letting go).
+- The engine's `gate` layer (core.ts) is drawn over everything and takes all input while the layers under it get
+  none: only the Soullocke waiting box uses it. It is never raised over a battle (`SoulLink.battle`).
+- A save whose run ended has `over` set and is swept into the Memorial by the title screen; nothing may write a
+  slot after `retireRun` (it turns `live` off).
 - No external images, fonts or audio files. Everything is drawn or synthesized in code.
 
 ## Commands
@@ -99,7 +128,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 npm run dev                 # Shoallhell server :3031 (from ..\Shoallhell, if present) + Vite :5190; open /games/nixies/
 npm run dev:client          # Vite only (launch config "nixies-dev"): plays offline, accounts unavailable
 npm run typecheck; npm test # unit tests: battle rules, data, every map
-npm run test:e2e            # Playwright: the bot plays the opening, a catch, a Care Club visit, a tamer battle
+npm run test:e2e            # Playwright: the bot plays the opening, a catch, a Care Club visit, a tamer battle;
+                            #   friends.spec and soullocke.spec (two browsers) need the account server on :3031
 npm run build               # dist/
 npm run balance             # playstyle round-robin at level 50 -> docs/balance/report.md
 npx vitest run --config vitest.sim.config.ts bands      # the same at levels 6 to 50 -> docs/balance/bands.md

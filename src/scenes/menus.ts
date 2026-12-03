@@ -19,7 +19,7 @@ import { STAT_NAMES, STATS, type Nixie } from '../game/types';
 import { INSTALL_TEXT, installOffer, promptInstall } from '../net/install';
 import { UPDATE_TEXT, switchNow, updateWaiting } from '../net/update';
 import { REGION, growsFrom, habitats, placeOf, type Habitat } from '../world/habitat';
-import { areaName, levelCap, nuzlocke, wildAreas } from '../world/rules';
+import { areaName, levelCap, nuzlocke, wildAreas, soulPeer, xpTimes } from '../world/rules';
 import { checkEvolutions, evolutionScene, learnMove, resonanceText } from './progress';
 import { drawRegion } from './regionmap';
 import { SEX_COLOR, SEX_WORD, drawSex } from './sexmark';
@@ -299,7 +299,8 @@ export async function useItem(id: string): Promise<boolean> {
     sfx('buff');
     await say(`${nameOf(n)}'s ${STAT_NAMES[STATS[it.ev]!]} effort went up!`);
   } else if (it.levelUp) {
-    const ups = gainXp(n, xpFor(n.lv + 1) - n.xp);
+    // one level (two with the Double XP rule), and never past the level cap
+    const ups = gainXp(n, xpFor(Math.min(n.lv + xpTimes(), levelCap() ?? 100)) - n.xp);
     sfx('levelUp');
     await say(`${nameOf(n)} grew to level ${n.lv}!`);
     for (const u of ups) for (const m of u.moves) await learnMove(n, m);
@@ -732,9 +733,10 @@ async function cardTab(): Promise<TabGo> {
         tiny(c, 'TAMER LOYALTY CARD', 224, 28, '#a08060', 'right');
         // the challenge rules this game was started with (they never change)
         const cap = levelCap();
-        const rules = [s.rules?.cap ? (cap ? `LEVEL CAP ${cap}` : 'LEVEL CAP') : '', s.rules?.hard ? 'HARDCORE' : '', s.rules?.nuz ? 'NUZLOCKE' : ''].filter(Boolean).join('  ');
+        const rules = [s.rules?.cap ? (cap ? `LEVEL CAP ${cap}` : 'LEVEL CAP') : '', s.rules?.hard ? 'HARDCORE' : '', s.rules?.xp2 ? 'DOUBLE XP' : '', s.soul ? 'SOULLOCKE' : s.rules?.nuz ? 'NUZLOCKE' : ''].filter(Boolean).join('  ');
         if (rules) tiny(c, rules, 224, 39, '#c03030', 'right');
-        tiny(c, `MEMBER NO. ${s.id}`, 16, 39, '#606878');
+        // a Soullocke's card says whose soul yours is tied to (the member number makes way for it)
+        tiny(c, s.soul ? `SOUL-BOUND TO ${soulPeer().toUpperCase()}` : `MEMBER NO. ${s.id}`, 16, 39, '#606878');
         ink(c, `Coins: ${s.money}`, 16, 50);
         ink(c, `Played: ${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`, 16, 62);
         const d = dexCounts();
@@ -893,14 +895,19 @@ async function nuzTab(): Promise<TabGo> {
           const got = s.areas[a];
           tiny(c, name.toUpperCase(), 10, y, '#283040');
           if (!got) {
+            // Soullocke: the partner's chance here was lost, so there is none for you
+            const closed = !!s.soul && (s.soul.theirs[a] === 'dead' || s.soul.theirs[a] === 'lost');
             tiny(c, '-', 98, y, '#b0a080');
-            tiny(c, 'NOT YET', 230, y, '#b0a080', 'right');
+            tiny(c, closed ? 'LOST FOR BOTH' : 'NOT YET', 230, y, closed ? '#c03030' : '#b0a080', 'right');
             return;
           }
           tiny(c, species(got.sp).name.toUpperCase(), 98, y, '#283040');
           // by the Nixie itself, which may have grown into something else since
           const died = got.how === 'befriended' && !!got.uid && (s.fallen.some((f) => f.uid === got.uid) || [...s.party, ...s.pen].some((n) => n.dead && n.uid === got.uid));
-          const [what, col] = died ? ['BEFRIENDED, DIED', '#806040'] : got.how === 'befriended' ? ['BEFRIENDED', '#2c8a40'] : got.how === 'fainted' ? ['FAINTED', '#c03030'] : ['GOT AWAY', '#7080a0'];
+          // Soullocke: let go because the partner's chance here was lost, or still waiting for the partner's
+          const gone = got.how === 'befriended' && !died && !!s.soul?.gone[a];
+          const waits = got.how === 'befriended' && !died && !gone && !!s.soul && s.soul.theirs[a] !== 'has';
+          const [what, col] = died ? ['BEFRIENDED, DIED', '#806040'] : gone ? ['LET GO', '#7080a0'] : waits ? ['BEFRIENDED, WAITING', '#3868b0'] : got.how === 'befriended' ? ['BEFRIENDED', '#2c8a40'] : got.how === 'fainted' ? ['FAINTED', '#c03030'] : ['GOT AWAY', '#7080a0'];
           tiny(c, what, 230, y, col, 'right');
         });
         const alive = [...s.party, ...s.pen].filter((n) => !n.dead).length;

@@ -9,10 +9,11 @@ import { initInput } from './engine/input';
 import { initPad, setPadAlways } from './engine/pad';
 import { fadeIn, fadeOut, uiOpts } from './engine/ui';
 import { G, type Save } from './game/state';
-import { adopt, knownCloudSaves, leaveGame, resume, saveIsLive, saveOnExit, saveSoon } from './net/cloud';
+import { adopt, knownCloudSaves, leaveGame, resume, retireRun, saveIsLive, saveOnExit, saveSoon } from './net/cloud';
 import { linkDesk } from './net/link';
 import { startUpdates } from './net/update';
 import { Overworld } from './scenes/overworld';
+import { soulIdle, startSoul, stopSoul } from './scenes/soul';
 import { titleScreen } from './scenes/title';
 import { setRivalStarter } from './world/trainers';
 import { hasMap } from './world/maps';
@@ -55,25 +56,37 @@ async function boot(): Promise<void> {
     if (save.flags.starter) setRivalStarter(save.flags.starter);
     let left!: () => void;
     const quit = new Promise<void>((res) => (left = res));
-    const ow = new Overworld({
+    // pause menu > Quit: save, fade out, and back to the title
+    const toTitle = async (): Promise<void> => {
+      await leaveGame();
+      await fadeOut(400);
+      left();
+    };
+    const ow: Overworld = new Overworld({
       link: () => linkDesk(),
       save: () => saveSoon(true),
-      // pause menu > Quit: save, fade out, and back to the title
-      quit: async () => {
-        await leaveGame();
+      quit: toTitle,
+      // a Nuzlocke or Soullocke run ended: into the Memorial, and its slot is free again
+      retire: async (m) => {
+        await retireRun(m);
         await fadeOut(400);
         left();
       },
+      // Soullocke: what the partner's game said is applied whenever nothing else is going on
+      idle: () => soulIdle(ow),
     });
     const id = hasMap(save.map) ? save.map : 'home1f';
     // (a save left with every Nixie knocked out starts at the Care Club instead: Overworld.begin)
     const opening = ow.begin(id, save.x, save.y, save.dir);
     push(ow);
+    // Soullocke: from here on the game only runs while the partner's does
+    startSoul(ow, toTitle);
     if (import.meta.env.DEV) void import('./debug').then((d) => d.installDebug(ow));
     saveSoon();
     await fadeIn(300);
     void opening();
     await quit;
+    stopSoul();
     pop(ow);
     // the cloud's slots as they stand now (the one just played was sent on the way out)
     cloudSaves = await knownCloudSaves();

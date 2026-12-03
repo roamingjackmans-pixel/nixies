@@ -197,6 +197,8 @@ export interface Nixie {
   /** Nuzlocke: it fainted, so it is dead (how, for its gravestone). Nothing heals it; it stays in the party (and its
    * moves in the deck) until another takes its place at a Play Pen, and then it is laid to rest */
   dead?: string;
+  /** Soullocke: the area it came from (src/game/soul.ts); the partner's Nixie from the same area is its soul partner */
+  area?: string;
 }
 
 export interface ItemDef {
