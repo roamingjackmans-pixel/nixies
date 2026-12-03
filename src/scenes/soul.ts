@@ -199,6 +199,9 @@ async function hostScreen(link: SoulLink, save: Save): Promise<boolean> {
   // the list is asked for now and looked at when it comes: the screen does not wait for it
   let listed = false;
   const first = partner ? null : load().then(() => void (listed = true));
+  // ...and read again when the server says a friend came or went, or after a while: one reading at a time
+  let again: Promise<void> | null = null;
+  const refresh = (): Promise<void> => (again ??= Promise.race([later(6000), link.friendsNews()]).then(load).then(() => void (again = null)));
   let cur = 0;
   for (;;) {
     if (link.up) return true;
@@ -209,7 +212,7 @@ async function hostScreen(link: SoulLink, save: Save): Promise<boolean> {
       start: cur,
       onMove: (i) => (cur = i),
       // anything new about the link redraws; a new run's friends list is read again now and then
-      interrupt: partner ? link.next() : Promise.race([link.next(), listed ? later(6000).then(load) : first]),
+      interrupt: partner ? link.next() : Promise.race([link.next(), listed ? refresh() : first]),
       rect: (i) => [10, 88 + i * 11, 220, 11],
       draw(c, i, t) {
         page(c, partner ? clip(`SOULLOCKE: WAITING FOR ${partner.name.toUpperCase()}`, 228) : SOUL_TEXT.inviteTitle);
@@ -267,6 +270,8 @@ async function joinScreen(link: SoulLink, save: Save): Promise<boolean> {
   };
   let listed = false;
   const first = partner ? null : load().then(() => void (listed = true));
+  let again: Promise<void> | null = null;
+  const refresh = (): Promise<void> => (again ??= Promise.race([later(5000), link.friendsNews()]).then(load).then(() => void (again = null)));
   let cur = 0;
   const typeCode = async (): Promise<void> => {
     const code = await promptText('Join a Soullocke', 'Type the 4-digit code your friend sees.', '', 6);
@@ -302,7 +307,7 @@ async function joinScreen(link: SoulLink, save: Save): Promise<boolean> {
       start: cur,
       extra: !!partner,
       onMove: (i) => (cur = i),
-      interrupt: partner ? link.next() : Promise.race([link.next(), listed ? later(5000).then(load) : first]),
+      interrupt: partner ? link.next() : Promise.race([link.next(), listed ? refresh() : first]),
       rect: (i) => [10, 30 + i * 13, 220, 13],
       draw(c, i, t) {
         page(c, partner ? clip(`SOULLOCKE: LOOKING FOR ${partner.name.toUpperCase()}`, 228) : SOUL_TEXT.joinTitle);

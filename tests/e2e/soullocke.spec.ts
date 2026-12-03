@@ -39,6 +39,11 @@ const title = <T,>(page: Page, fn: string): Promise<T> => page.evaluate(`(async 
 const top = (page: Page): Promise<Top> => bot<Top>(page, 'b.top()').catch(() => ({ kind: 'none' }));
 const save = (page: Page): Promise<Save> => bot<Save>(page, 'b.G.save');
 const link = (page: Page): Promise<Link> => bot<Link>(page, 'b.soul()');
+/** look again often: the default waits a second between looks once the first few have missed */
+const soon = <T,>(fn: () => Promise<T> | T, timeout = 20_000) => expect.poll(fn, { timeout, intervals: [40, 80, 120] });
+/** a moment for a screen to settle that only a picture needs */
+const pose = (page: Page, ms: number): Promise<void> => (process.env.SHOTS ? page.waitForTimeout(ms) : Promise.resolve());
+const both = <T,>(pages: Page[], fn: (p: Page) => Promise<T>): Promise<T[]> => Promise.all(pages.map(fn));
 const key = async (page: Page, k: string, ms = 250): Promise<void> => {
   await page.keyboard.press(k);
   await page.waitForTimeout(ms);
@@ -64,7 +69,7 @@ const readOn = async (page: Page, until: () => Promise<boolean>, tries = 160): P
   for (let i = 0; i < tries; i++) {
     if (await until()) return;
     if ((await top(page)).kind === 'text') await page.keyboard.press('z');
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(110);
   }
   throw new Error(`still waiting; on top: ${JSON.stringify(await top(page))}; seen: ${(await seen(page)).slice(-300)}`);
 };
@@ -73,12 +78,18 @@ const titleOn = async (page: Page, until: () => Promise<boolean>, tries = 160): 
   for (let i = 0; i < tries; i++) {
     if (await until()) return;
     if ((await title<string>(page, 't.top().kind')) === 'text') await page.keyboard.press('z');
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(110);
   }
   throw new Error(`still waiting on the title; on top: ${JSON.stringify(await title(page, 't.top()'))}`);
 };
 const labels = (page: Page): Promise<string[]> => title<string[]>(page, 't.top().labels || []');
 const playing = (page: Page): Promise<boolean> => page.evaluate(() => !!(window as unknown as { __nx?: { soul(): { up: boolean } | null } }).__nx?.soul()?.up);
+/**
+ * In the game with nothing going on. Each game gets its own bot a moment after it starts, and until then
+ * window.__nx is still the one from the game before, which is never idle again: so after Continue this is what
+ * says the new game is the one being asked (waitIdle on the old bot only runs out its twenty seconds).
+ */
+const idle = (page: Page, timeout = 30_000): Promise<void> => soon(() => bot<boolean>(page, 'b.idle()').catch(() => false), timeout).toBe(true);
 
 /** open the game signed in, and go as far as Soullocke > Host or Join > a slot > a name and a look */
 async function soulStart(ctx: BrowserContext, token: string, name: string, side: 'Host' | 'Join', errors: string[]): Promise<Page> {
@@ -87,20 +98,20 @@ async function soulStart(ctx: BrowserContext, token: string, name: string, side:
   await page.addInitScript((t) => localStorage.setItem('shoallhell.token', t), token);
   await page.goto('./');
   await page.waitForSelector('#screen');
-  await expect.poll(() => labels(page), { timeout: 40_000 }).toContain('Soullocke');
+  await soon(() => labels(page).catch(() => []), 40_000).toContain('Soullocke');
   expect(await title<boolean>(page, 't.pick("Soullocke")')).toBe(true);
   // what a Soullocke is, read through to the question
   await titleOn(page, async () => (await labels(page)).includes(`${side} a Soullocke`));
   if (side === 'Host') await shot(page, 'soul-1-host-or-join');
   expect(await title<boolean>(page, `t.pick("${side} a")`)).toBe(true);
   // the slots: the cursor is on the first free one
-  await expect.poll(() => title<string>(page, 't.top().kind')).toBe('other');
+  await soon(() => title<string>(page, 't.top().kind')).toBe('other');
   await page.waitForTimeout(400);
   if (side === 'Host') await shot(page, 'soul-2-slots');
-  await key(page, 'z', 400);
+  await key(page, 'z', 300);
   await page.locator('.nx-panel input').fill(name);
   await page.keyboard.press('Enter');
-  await expect.poll(() => labels(page)).toContain('The red cap');
+  await soon(() => labels(page)).toContain('The red cap');
   expect(await title<boolean>(page, 't.pick("The red cap")')).toBe(true);
   return page;
 }
@@ -114,28 +125,37 @@ test('a Soullocke: host and join, shared deaths, a shared swap, finding each oth
   const cb = await browser.newContext();
 
   // ---- Ann hosts: Level cap and Hardcore off, Double XP on (the cursor starts on Start, under the three)
-  const a = await soulStart(ca, ta!, 'Ann', 'Host', errors);
-  await expect.poll(() => title<string>(a, 't.top().kind')).toBe('other');
-  await a.waitForTimeout(400);
-  await key(a, 'ArrowUp');
-  await key(a, 'ArrowRight');
-  await shot(a, 'soul-3-challenges');
-  await key(a, 'ArrowDown');
-  await key(a, 'z', 400);
-  await titleOn(a, async () => (await labels(a)).includes('Yes'));
-  expect(await title<boolean>(a, 't.pick("Yes")')).toBe(true);
-  await a.waitForFunction(() => !!(window as unknown as { __nxRoom?: string }).__nxRoom, undefined, { timeout: 30_000 });
+  // (Bob is finding his way to the join screen meanwhile)
+  const hosting = async (): Promise<Page> => {
+    const a = await soulStart(ca, ta!, 'Ann', 'Host', errors);
+    await soon(() => title<string>(a, 't.top().kind')).toBe('other');
+    await a.waitForTimeout(400);
+    await key(a, 'ArrowUp');
+    await key(a, 'ArrowRight');
+    await shot(a, 'soul-3-challenges');
+    await key(a, 'ArrowDown');
+    await key(a, 'z', 300);
+    await titleOn(a, async () => (await labels(a)).includes('Yes'));
+    expect(await title<boolean>(a, 't.pick("Yes")')).toBe(true);
+    await a.waitForFunction(() => !!(window as unknown as { __nxRoom?: string }).__nxRoom, undefined, { timeout: 30_000, polling: 50 });
+    return a;
+  };
+  const joining = async (): Promise<Page> => {
+    const b = await soulStart(cb, tb!, 'Bob', 'Join', errors);
+    await soon(() => title<string>(b, 't.top().kind'), 30_000).toBe('other');
+    await b.waitForTimeout(400);
+    return b;
+  };
+  const [a, b] = await Promise.all([hosting(), joining()]);
   const code = await a.evaluate(() => (window as unknown as { __nxRoom: string }).__nxRoom);
   expect(code).toMatch(/^\d{4,6}$/);
-  await a.waitForTimeout(500);
+  await pose(a, 500);
   await shot(a, 'soul-4-invite');
 
   // ---- Bob joins with the code, is shown Ann's challenges, and says yes
-  const b = await soulStart(cb, tb!, 'Bob', 'Join', errors);
-  await expect.poll(() => title<string>(b, 't.top().kind'), { timeout: 30_000 }).toBe('other');
-  await b.waitForTimeout(800);
+  await pose(b, 400);
   await shot(b, 'soul-5-join');
-  await key(b, 'z', 400);
+  await key(b, 'z', 300);
   await b.locator('.nx-panel input').fill(code);
   await b.keyboard.press('Enter');
   await titleOn(b, async () => (await labels(b)).includes('Yes'));
@@ -143,11 +163,11 @@ test('a Soullocke: host and join, shared deaths, a shared swap, finding each oth
   await shot(b, 'soul-6-offer');
   expect(await title<boolean>(b, 't.pick("Yes")')).toBe(true);
   // both read the opening and are in the game, linked
-  for (const p of [a, b]) await titleOn(p, () => playing(p), 300);
-  for (const p of [a, b]) {
-    await bot(p, 'b.waitIdle()');
+  await both([a, b], async (p) => {
+    await titleOn(p, () => playing(p), 400);
+    await idle(p);
     await record(p);
-  }
+  });
   let sa = await save(a);
   let sb = await save(b);
   expect(sa.soul).toMatchObject({ host: true, partner: { name: 'Bob' } });
@@ -161,63 +181,70 @@ test('a Soullocke: host and join, shared deaths, a shared swap, finding each oth
   await bot(a, `(() => { b.give('Shrimpact', 30, 'starter'); b.G.save.flags.starter = 1; })()`);
   await bot(b, `(() => { b.give('Jellybeam', 30, 'starter'); b.G.save.flags.starter = 1; })()`);
   expect(await bot<string>(a, `b.give('Knuckub', 30, 'route1')`)).toBe('pen');
-  await a.waitForTimeout(1500);
+  // (Bob's game has heard of it, and it is still in the pen)
+  await soon(async () => (await save(b)).soul!.theirs.route1).toBe('has');
   sa = await save(a);
   expect(sa.party.map((n) => n.area)).toEqual(['starter']);
   expect(sa.pen.map((n) => n.area)).toEqual(['route1']);
   for (const p of [a, b]) await bot(p, 'b.auto(true)');
   expect(await bot<string>(b, `b.give('Dillow', 30, 'route1')`)).toBe('pen');
-  await expect.poll(async () => (await save(a)).party.map((n) => n.area), { timeout: 20_000 }).toEqual(['starter', 'route1']);
-  await expect.poll(async () => (await save(b)).party.map((n) => n.area), { timeout: 20_000 }).toEqual(['starter', 'route1']);
+  await both([a, b], (p) => soon(async () => (await save(p)).party.map((n) => n.area)).toEqual(['starter', 'route1']));
   expect(await seen(a)).toContain('joins your party');
   // two more pairs fill the parties, and a fifth pair waits in both pens
   await bot(b, `(() => { b.give('Hisskid', 30, 'route2'); b.give('Larvalous', 30, 'route3'); b.give('Nibblit', 30, 'route4'); })()`);
   await bot(a, `(() => { b.give('Axolittle', 30, 'route2'); b.give('Peepsqueak', 30, 'route3'); b.give('Chipmunch', 30, 'route4'); })()`);
   const four = ['starter', 'route1', 'route2', 'route3'];
-  await expect.poll(async () => (await save(a)).party.map((n) => n.area).sort(), { timeout: 30_000 }).toEqual([...four].sort());
-  await expect.poll(async () => (await save(b)).party.map((n) => n.area).sort(), { timeout: 30_000 }).toEqual([...four].sort());
+  await both([a, b], (p) => soon(async () => (await save(p)).party.map((n) => n.area).sort(), 30_000).toEqual([...four].sort()));
   for (const p of [a, b]) expect((await save(p)).pen.map((n) => n.area)).toEqual(['route4']);
 
   // ---- an area lost for both: Bob's one chance in the sea cave fainted, so Ann's Nixie from there is let go
   await bot(a, `b.give('Dozerman', 30, 'seacave1')`);
   await bot(b, `(() => { b.G.save.areas.seacave1 = { sp: 5, how: 'fainted' }; b.touch(); })()`);
-  await expect.poll(async () => (await save(a)).pen.map((n) => n.area), { timeout: 20_000 }).toEqual(['route4']);
+  await soon(async () => (await save(a)).pen.map((n) => n.area)).toEqual(['route4']);
   expect((await save(a)).soul!.gone).toEqual({ seacave1: 1 });
   expect(await seen(a)).toContain('lost for you both');
 
   // ---- a shared death: Ann's Nixie from Route 1 dies, and Bob's goes with it
-  await bot(a, 'b.waitIdle()');
+  await idle(a);
   const dead = (await save(a)).party.findIndex((n) => n.area === 'route1');
   await bot(a, `b.fell(${dead}, 'fell to a test')`);
-  await expect.poll(async () => (await save(b)).party.find((n) => n.area === 'route1')?.dead ?? '', { timeout: 20_000 }).toBe("died with Ann's Knuckub, its soul partner");
-  await expect.poll(() => seen(b), { timeout: 20_000 }).toContain('drops where it stands');
+  await soon(async () => (await save(b)).party.find((n) => n.area === 'route1')?.dead ?? '').toBe("died with Ann's Knuckub, its soul partner");
+  await soon(() => seen(b)).toContain('drops where it stands');
   expect((await save(b)).party.find((n) => n.area === 'route1')!.hp).toBe(0);
 
   // ---- the Play Pen, together: Ann swaps the dead one for the pair from Route 4, and Bob's party does the same
-  for (const p of [a, b]) {
-    await bot(p, 'b.waitIdle(30000)');
+  await both([a, b], async (p) => {
+    await idle(p);
     await bot(p, 'b.auto(false)');
     await bot(p, 'b.warp("pebblebrook_care")');
-    await bot(p, 'b.waitIdle()');
-  }
-  void bot(a, 'b.talkTo("pen")').catch(() => undefined);
-  await readOn(a, async () => !!(await link(a))?.myPen && (await top(a)).kind === 'other');
-  await shot(a, 'soul-7-pen-waiting');
-  void bot(b, 'b.talkTo("pen")').catch(() => undefined);
-  await readOn(b, async () => !!(await link(b))?.myPen && !!(await link(b))?.theirPen && (await top(b)).kind === 'other');
-  await expect.poll(async () => !!(await link(a))?.theirPen, { timeout: 15_000 }).toBe(true);
-  await a.waitForTimeout(800);
+    await idle(p);
+  });
+  const toPen = async (p: Page): Promise<void> => {
+    void bot(p, 'b.talkTo("pen")').catch(() => undefined);
+    await readOn(p, async () => !!(await link(p))?.myPen && (await top(p)).kind === 'other');
+  };
+  if (process.env.SHOTS) {
+    // (for the picture of Ann at the Play Pen with Bob still on his way)
+    await toPen(a);
+    await shot(a, 'soul-7-pen-waiting');
+    await toPen(b);
+  } else await both([a, b], toPen);
+  await both([a, b], (p) => soon(async () => !!(await link(p))?.theirPen).toBe(true));
+  await a.waitForTimeout(500);
   // Ann picks up the one in the pen, then the dead one in the party
-  await key(a, 'z', 500);
+  await key(a, 'z', 400);
   const at = (await save(a)).party.findIndex((n) => !!n.dead);
-  for (let i = 0; i < at; i++) await key(a, 'ArrowDown', 300);
+  for (let i = 0; i < at; i++) await key(a, 'ArrowDown', 250);
   await shot(a, 'soul-8-pen-host');
   await shot(b, 'soul-9-pen-watching');
-  await key(a, 'z', 500);
+  await key(a, 'z', 400);
   expect(await bot<boolean>(a, 'b.menu("Yes")')).toBe(true);
-  for (const p of [a, b]) await readOn(p, async () => (await seen(p)).includes('Rest well'));
-  for (const p of [a, b]) await readOn(p, async () => (await top(p)).kind === 'other');
-  await a.waitForTimeout(1500);
+  await both([a, b], async (p) => {
+    await readOn(p, async () => (await seen(p)).includes('Rest well'));
+    await readOn(p, async () => (await top(p)).kind === 'other');
+  });
+  const swapped = ['route2', 'route3', 'route4', 'starter'];
+  await both([a, b], (p) => soon(async () => { const v = await save(p); return v.pen.length ? [] : v.party.map((n) => n.area).sort(); }).toEqual(swapped));
   sa = await save(a);
   sb = await save(b);
   expect(sa.party.map((n) => n.area).sort()).toEqual(['route2', 'route3', 'route4', 'starter']);
@@ -229,70 +256,70 @@ test('a Soullocke: host and join, shared deaths, a shared swap, finding each oth
     expect(s.fallen.map((f) => f.area)).toEqual(['route1']);
   }
   // Ann leaves the Play Pen, which closes Bob's
-  await key(a, 'x', 600);
-  expect(await bot<boolean>(a, 'b.waitIdle()')).toBe(true);
-  await readOn(b, async () => (await top(b)).kind === 'world');
+  for (let i = 0; i < 30 && (await top(a)).kind !== 'world'; i++) await key(a, (await top(a)).kind === 'text' ? 'z' : 'x', 250);
+  await both([a, b], (p) => readOn(p, async () => (await top(p)).kind === 'world'));
+  await idle(a);
 
   // ---- a bad line: either connection dropping stops both games, and they find each other again by themselves
   for (const p of [b, a]) {
     await bot(p, 'b.drop()');
-    await expect.poll(async () => (await link(p))?.up, { timeout: 5_000, intervals: [50] }).toBe(false);
-    for (const q of [a, b]) await expect.poll(async () => { const l = await link(q); return !!l?.up && !l.waiting; }, { timeout: 30_000 }).toBe(true);
+    await expect.poll(async () => (await link(p))?.up, { timeout: 5_000, intervals: [30] }).toBe(false);
+    await both([a, b], (q) => soon(async () => { const l = await link(q); return !!l?.up && !l.waiting; }, 30_000).toBe(true));
   }
   // and what happens next still reaches the other side
   await bot(a, `b.give('Hangryhound', 30, 'route5')`);
-  await expect.poll(async () => (await save(b)).soul!.theirs.route5, { timeout: 15_000 }).toBe('has');
+  await soon(async () => (await save(b)).soul!.theirs.route5).toBe('has');
   await bot(b, `b.give('Corgiggle', 30, 'route5')`);
-  await expect.poll(async () => (await save(a)).soul!.theirs.route5, { timeout: 15_000 }).toBe('has');
+  await soon(async () => (await save(a)).soul!.theirs.route5).toBe('has');
   // (the parties were full, so the new pair is in both pens; the host's party would take it if a seat were free)
   for (const p of [a, b]) {
-    await bot(p, 'b.waitIdle()');
+    await idle(p);
     expect((await save(p)).pen.map((n) => n.area)).toEqual(['route5']);
   }
 
   // ---- only together: Ann quits, Bob's game stops under the waiting box; Ann carries on from her save and they
   // find each other with no code (they became friends when they linked)
-  await key(a, 'm', 400);
+  await key(a, 'm', 300);
   expect(await bot<boolean>(a, 'b.menu("Quit")')).toBe(true);
   expect(await bot<boolean>(a, 'b.menu("Yes")')).toBe(true);
-  await expect.poll(async () => !!(await link(b))?.waiting, { timeout: 20_000 }).toBe(true);
-  await b.waitForTimeout(600);
+  await soon(async () => !!(await link(b))?.waiting).toBe(true);
+  await pose(b, 600);
   await shot(b, 'soul-10-waiting');
-  await expect.poll(() => labels(a), { timeout: 20_000 }).toContain('Continue');
+  await soon(() => labels(a)).toContain('Continue');
   expect(await labels(a)).toContain('Soullocke');
   expect(await title<boolean>(a, 't.pick("Continue")')).toBe(true);
-  await expect.poll(() => playing(a), { timeout: 40_000 }).toBe(true);
-  await expect.poll(async () => { const l = await link(b); return !!l?.up && !l.waiting; }, { timeout: 20_000 }).toBe(true);
-  await bot(a, 'b.waitIdle()');
+  await soon(() => playing(a), 40_000).toBe(true);
+  await soon(async () => { const l = await link(b); return !!l?.up && !l.waiting; }).toBe(true);
+  await idle(a);
   expect((await save(a)).party.map((n) => n.area)).toEqual(sa.party.map((n) => n.area));
   // the other way: Ann quits again, and this time Bob saves and quits from the waiting box (Menu, twice). Later
   // each picks Continue, and Bob's game looks for Ann's room by itself
-  await key(a, 'm', 400);
+  await key(a, 'm', 300);
   expect(await bot<boolean>(a, 'b.menu("Quit")')).toBe(true);
   expect(await bot<boolean>(a, 'b.menu("Yes")')).toBe(true);
-  await expect.poll(async () => !!(await link(b))?.waiting, { timeout: 20_000 }).toBe(true);
-  await key(b, 'm', 500);
-  await key(b, 'm', 500);
-  for (const p of [a, b]) await expect.poll(() => labels(p), { timeout: 20_000 }).toContain('Continue');
+  await soon(async () => !!(await link(b))?.waiting).toBe(true);
+  await key(b, 'm', 400);
+  await key(b, 'm', 400);
+  await both([a, b], (p) => soon(() => labels(p)).toContain('Continue'));
   expect(await title<boolean>(b, 't.pick("Continue")')).toBe(true);
-  await b.waitForTimeout(2500);
+  await pose(b, 2500);
   await shot(b, 'soul-10b-looking');
   expect(await title<boolean>(a, 't.pick("Continue")')).toBe(true);
-  for (const p of [a, b]) await expect.poll(() => playing(p), { timeout: 40_000 }).toBe(true);
-  for (const p of [a, b]) {
-    await bot(p, 'b.waitIdle()');
+  await both([a, b], async (p) => {
+    await soon(() => playing(p), 40_000).toBe(true);
+    await idle(p);
     await record(p);
     expect((await link(p))!.waiting).toBe(false);
-  }
+  });
   expect((await save(b)).party.map((n) => n.area)).toEqual(sb.party.map((n) => n.area));
 
   // ---- one ending: Bob's whole party falls, and the run is over for both. Both slots are emptied, and the run is
   // in each player's Memorial
   await bot(b, `(() => { for (let i = 0; i < 4; i++) b.fell(i, 'fell to a test'); void b.ow.run(() => b.ow.blackout()); })()`);
-  await expect.poll(async () => `${await seen(a)} ${await seen(b)}`, { timeout: 30_000 }).toContain('whole party has fallen');
-  await b.waitForTimeout(1200);
+  await soon(async () => `${await seen(a)} ${await seen(b)}`, 30_000).toContain('whole party has fallen');
+  await pose(b, 1200);
   await shot(b, 'soul-11-run-over');
-  for (const p of [a, b]) await readOn(p, async () => (await labels(p)).includes('Memorial'), 300);
+  await both([a, b], (p) => readOn(p, async () => (await labels(p)).includes('Memorial'), 400));
   for (const [p, who, peer] of [[a, 'Ann', 'Bob'], [b, 'Bob', 'Ann']] as const) {
     expect(await labels(p)).not.toContain('Continue');
     const stored = await p.evaluate(() => ({ slot: localStorage.getItem('nixies.save.v1'), list: JSON.parse(localStorage.getItem('nixies.memorials.v1') ?? '[]') as Memorial[] }));
@@ -304,52 +331,53 @@ test('a Soullocke: host and join, shared deaths, a shared swap, finding each oth
   }
   expect(`${await seen(a)}`).toContain("Bob's whole party has fallen");
   expect(await title<boolean>(a, 't.pick("Memorial")')).toBe(true);
-  await a.waitForTimeout(800);
+  await a.waitForTimeout(500);
   await shot(a, 'soul-12-memorial-list');
-  await key(a, 'z', 1200);
+  await key(a, 'z', 700);
   await shot(a, 'soul-13-memorial');
 
   // ---- another run, with no code this time: they are friends now, so Ann invites Bob from her invite screen
-  await key(a, 'x', 600);
-  await key(a, 'x', 600);
+  // (out of the Memorial first: B until the title's own menu is back)
+  for (let i = 0; i < 20 && !(await labels(a)).includes('Soullocke'); i++) await key(a, 'x', 300);
   const again = async (p: Page, name: string, side: 'Host' | 'Join'): Promise<void> => {
-    await expect.poll(() => labels(p), { timeout: 15_000 }).toContain('Soullocke');
+    await soon(() => labels(p), 15_000).toContain('Soullocke');
     expect(await title<boolean>(p, 't.pick("Soullocke")')).toBe(true);
     await titleOn(p, async () => (await labels(p)).includes(`${side} a Soullocke`));
     expect(await title<boolean>(p, `t.pick("${side} a")`)).toBe(true);
-    await expect.poll(() => title<string>(p, 't.top().kind')).toBe('other');
+    await soon(() => title<string>(p, 't.top().kind')).toBe('other');
     await p.waitForTimeout(400);
-    await key(p, 'z', 400);
+    await key(p, 'z', 300);
     await p.locator('.nx-panel input').fill(name);
     await p.keyboard.press('Enter');
-    await expect.poll(() => labels(p)).toContain('The red cap');
+    await soon(() => labels(p)).toContain('The red cap');
     expect(await title<boolean>(p, 't.pick("The red cap")')).toBe(true);
-    await expect.poll(() => title<string>(p, 't.top().kind'), { timeout: 30_000 }).toBe('other');
+    await soon(() => title<string>(p, 't.top().kind'), 30_000).toBe('other');
     await p.waitForTimeout(400);
+    // (for Ann, no challenges this time: straight through Start)
+    if (side === 'Host') await key(p, 'z', 300);
   };
-  await again(a, 'Ann2', 'Host');
-  // no challenges this time: straight through Start
-  await key(a, 'z', 400);
-  await again(b, 'Bob2', 'Join');
-  // Ann's list shows Bob once he is on his join screen; A on his row invites him (too early is only a "nope")
+  await Promise.all([again(a, 'Ann2', 'Host'), again(b, 'Bob2', 'Join')]);
+  // Ann's list shows Bob the moment he is on his join screen; A on his row invites him (too early is only a "nope")
   let invited = false;
-  for (let i = 0; i < 12 && !invited; i++) {
-    await a.waitForTimeout(2500);
-    if (i === 3) await shot(a, 'soul-14-invite-friends');
-    await key(a, 'z', 600);
+  const onBob = (): Promise<string> => title<string>(b, 't.top().kind');
+  await pose(a, 1500);
+  await shot(a, 'soul-14-invite-friends');
+  for (let i = 0; i < 50 && !invited; i++) {
+    await key(a, 'z', 100);
     // the invitation is a question on Bob's screen: read it, and there is Yes and No
-    for (let k = 0; k < 6 && (await title<string>(b, 't.top().kind')) === 'text'; k++) await key(b, 'z', 400);
+    for (let k = 0; k < 8 && (await onBob()) === 'other'; k++) await b.waitForTimeout(80);
+    for (let k = 0; k < 6 && (await onBob()) === 'text'; k++) await key(b, 'z', 300);
     invited = (await labels(b)).includes('Yes');
   }
   expect(invited).toBe(true);
   await shot(b, 'soul-15-invited');
   expect(await title<boolean>(b, 't.pick("Yes")')).toBe(true);
   // then Ann's challenges, as before
-  await expect.poll(() => title<string>(b, 't.top().kind'), { timeout: 10_000 }).not.toBe('menu');
+  await soon(() => title<string>(b, 't.top().kind'), 10_000).not.toBe('menu');
   await titleOn(b, async () => (await labels(b)).includes('Yes'));
   expect(await title<boolean>(b, 't.pick("Yes")')).toBe(true);
   // (through the opening again, until the new saves are the ones being played)
-  for (const [p, name] of [[a, 'Ann2'], [b, 'Bob2']] as const) await titleOn(p, async () => (await playing(p)) && (await bot<string>(p, 'b.G.save.name')) === name, 300);
+  await Promise.all(([[a, 'Ann2'], [b, 'Bob2']] as const).map(([p, name]) => titleOn(p, async () => (await playing(p)) && (await bot<string>(p, 'b.G.save.name')) === name, 400)));
   const ra = await save(a);
   const rb = await save(b);
   expect(ra.name).toBe('Ann2');

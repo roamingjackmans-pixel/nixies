@@ -125,6 +125,12 @@ export class SoulLink {
       this.watchers.add(f);
     });
   }
+  private news: Promise<void> | null = null;
+  private newsHeard: (() => void) | null = null;
+  /** resolves when the server says a friend came, went, or opened a room (the invite screens read their list again) */
+  friendsNews(): Promise<void> {
+    return (this.news ??= new Promise((res) => (this.newsHeard = res)));
+  }
   /** resolves once `test()` is true (looked at whenever the link changes) */
   async until(test: () => boolean): Promise<void> {
     while (!test() && !this.closed) await this.next();
@@ -176,6 +182,11 @@ export class SoulLink {
     s.on('connect_error', (e: Error) => {
       this.error = /sign in/i.test(e.message) ? 'Your sign-in has run out. Sign in again from the title screen.' : 'Cannot reach the server right now.';
       this.changed();
+    });
+    s.on('friends:update', () => {
+      const heard = this.newsHeard;
+      this.news = this.newsHeard = null;
+      heard?.();
     });
     if (this.host) {
       s.on('guest:joined', (g: { userId: string; name: string }) => {

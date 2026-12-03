@@ -86,7 +86,9 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - `src/net/` — `api.ts`, `cloud.ts` (local save first, cloud copy when signed in), `link.ts` (Friend Desk: trade and
   battle over the room relay; the host's browser runs the battle).
 - `src/flash/` — FlashGames mode (`?flash=`): `mods.ts` is the modifier list, `public/flash.json` is written from it.
-- `src/debug.ts` — dev-only `window.__nx` with a player bot (walkTo, talkTo, auto); the e2e tests use it.
+- `src/debug.ts` — dev-only `window.__nx` with a player bot (walkTo, talkTo, auto); the e2e tests use it. Each game
+  gets its own bot a moment after it starts, and the old one stays on `window` until then: a test that quits and
+  picks Continue must wait for the new one (`idle` in soullocke.spec), or `waitIdle()` just runs out its 20 seconds.
 
 ## Rules that are easy to break
 - No `Math.random()` in `src/game`, `src/data` or `src/world`: use the seeded `Rng` (battles replay identically on
