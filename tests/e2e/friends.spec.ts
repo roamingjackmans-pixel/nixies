@@ -27,6 +27,7 @@ interface Bot {
   waitIdle(ms?: number): Promise<boolean>;
   talkTo(id: string): Promise<boolean>;
   menu(label: string, ms?: number): Promise<boolean>;
+  waitMenu(label: string, ms?: number): Promise<boolean>;
   top(): { kind: string; labels?: string[]; title?: string };
 }
 const bot = (page: Page) => ({
@@ -94,23 +95,27 @@ test('two friends trade a Nixie and then battle', async ({ browser }) => {
   expect(await nx(b, (x) => x.menu('Jellybeam'))).toBe(true);
   expect(await nx(a, (x) => x.menu('Yes'))).toBe(true);
   expect(await nx(b, (x) => x.menu('Yes'))).toBe(true);
-  // both got the other's Nixie, and both evolved from the trade (the evolution show takes a while)
-  await nx(a, (x) => x.auto(true));
+  // both got the other's Nixie, and both evolved from the trade (the evolution show takes a while). Bob has nothing
+  // to choose until the battle, so his bot presses A for him. Ann's must not: the room's menu comes back by itself
+  // with the cursor on "Trade Nixies", and a bot pressing A has offered her next Nixie before anyone can stop it.
+  // She reads on to that menu instead (A through text, and only text).
   await nx(b, (x) => x.auto(true));
-  await expect.poll(() => nx(a, (x) => x.G.save.party[0]!.sp), { timeout: 60_000 }).toBe(firstB + 1);
-  await expect.poll(() => nx(b, (x) => x.G.save.party[0]!.sp), { timeout: 60_000 }).toBe(firstA + 1);
+  expect(await nx(a, (x) => x.waitMenu('Trade Nixies', 60_000))).toBe(true);
+  expect(await nx(a, (x) => x.G.save.party[0]!.sp)).toBe(firstB + 1);
+  await expect.poll(() => nx(b, (x) => x.G.save.party[0]!.sp), { timeout: 60_000, intervals: [100] }).toBe(firstA + 1);
   expect(await nx(a, (x) => x.G.save.party.length)).toBe(4);
   expect(await nx(b, (x) => x.G.save.party.length)).toBe(4);
+  expect(await nx(a, (x) => x.G.save.stats.trades)).toBe(1);
 
   // a battle, played by both bots
-  await nx(a, (x) => x.auto(false));
-  expect(await nx(a, (x) => x.menu('Battle (everyone', 60_000))).toBe(true);
+  expect(await nx(a, (x) => x.menu('Battle (everyone'))).toBe(true);
   await nx(a, (x) => x.auto(true));
   await expect.poll(async () => (await nx(a, (x) => x.G.save.stats.friendBattles ?? 0)) + (await nx(b, (x) => x.G.save.stats.friendBattles ?? 0)), { timeout: 200_000, intervals: [1000] }).toBe(2);
   const wins = (await nx(a, (x) => x.G.save.stats.friendWins ?? 0)) + (await nx(b, (x) => x.G.save.stats.friendWins ?? 0));
   expect(wins).toBe(1);
   // nobody's real team was hurt
   for (const p of [a, b]) for (const hp of await nx(p, (x) => x.G.save.party.map((n) => n.hp))) expect(hp).toBeGreaterThan(0);
+  // (the bots are still pressing A, so from here on Ann is trading again: nothing after this may count on the room)
   expect(errors).toEqual([]);
   void bot;
 });

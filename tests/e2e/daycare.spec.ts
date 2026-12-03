@@ -159,10 +159,12 @@ test('the Daycare: a pair is left, gear handed over, an egg laid, collected and 
   // with the Egg Cozy every step counts double: half its steps, then one on foot, and it hatches
   await bot(page, `b.steps(Math.ceil(b.G.save.eggs[0].left / 2) - 1)`);
   expect((await save(page)).eggs[0]!.left).toBeGreaterThan(0);
+  // (the bot presses A through the show. The walk is waited for to its end: it has a step left after the egg has
+  // hatched, and when it was left walking it and the talkTo below fought over the player; if the talkTo lost, it
+  // talked to an empty tile and the desk never came up)
   await bot(page, 'b.auto(true)');
-  void bot(page, 'b.walkTo(5, 3)');
-  await page.waitForTimeout(1500);
-  await bot(page, 'b.waitIdle(60000)');
+  expect(await bot<boolean>(page, 'b.walkTo(5, 3)')).toBe(true);
+  await bot(page, 'b.waitIdle()');
   await bot(page, 'b.auto(false)');
   s = await save(page);
   expect(s.eggs).toHaveLength(0);

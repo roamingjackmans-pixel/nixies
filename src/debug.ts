@@ -103,6 +103,49 @@ export function installDebug(ow: Overworld): void {
     }
     return null;
   };
+  /**
+   * Only the newest walk moves the player. One started while another is still going (a walkTo that was not waited
+   * for, then a talkTo) takes over, and the older one gives up with false at its next step. Before this the two took
+   * turns undoing each other's steps until one of them had seen the same tile four times and gave up: when that was
+   * the talkTo, it went on to talk to an empty tile and still said true.
+   */
+  let walker = 0;
+  const walk = async (me: number, tx: number, ty: number, adjacent: boolean): Promise<boolean> => {
+    const visits = new Map<number, number>();
+    for (let guard = 0; guard < 400; guard++) {
+      if (!(await waitIdle()) || me !== walker) return false;
+      // being sent back to the same tile again and again means something will not let us through
+      const here = ow.pl.y * 1000 + ow.pl.x;
+      visits.set(here, (visits.get(here) ?? 0) + 1);
+      if (visits.get(here)! > 3) return false;
+      const p = path(tx, ty, adjacent);
+      if (!p) return false;
+      if (!p.length) return true;
+      const map = ow.map.id;
+      ow.tryMove(p[0]!);
+      await sleep(fast() ? 4 : 30);
+      await waitIdle();
+      if (ow.map.id !== map) return true;
+    }
+    return false;
+  };
+  type Menu = { items?: { label: string }[]; i: number; pick(): void; lines?: string[] };
+  /** the menu on top once it has this choice (the cursor is put on it); A is pressed through text, and only text */
+  const seek = async (label: string, ms: number): Promise<Menu | null> => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) {
+      const t = layers[layers.length - 1] as unknown as Menu;
+      if (t.items) {
+        const k = t.items.findIndex((i) => i.label.startsWith(label));
+        if (k >= 0) {
+          t.i = k;
+          return t;
+        }
+      } else if (t.lines) await tap('a');
+      await sleep(90);
+    }
+    return null;
+  };
   const nx = {
     ow,
     G,
@@ -222,56 +265,38 @@ export function installDebug(ow: Overworld): void {
     },
     /** wait for a menu that has this choice, pressing A through any text on the way, then choose it */
     async menu(label: string, ms = 30000): Promise<boolean> {
-      const t0 = Date.now();
-      while (Date.now() - t0 < ms) {
-        const t = layers[layers.length - 1] as unknown as { items?: { label: string }[]; i: number; pick(): void; lines?: string[] };
-        if (t.items) {
-          const k = t.items.findIndex((i) => i.label.startsWith(label));
-          if (k >= 0) {
-            t.i = k;
-            await sleep(60);
-            t.pick();
-            return true;
-          }
-        } else if (t.lines) await tap('a');
-        await sleep(90);
-      }
-      return false;
+      const t = await seek(label, ms);
+      if (!t) return false;
+      await sleep(60);
+      t.pick();
+      return true;
     },
-    /** walk to a tile (or next to it); resolves false if there is no way or something interrupted */
-    async walkTo(tx: number, ty: number, adjacent = false): Promise<boolean> {
-      const visits = new Map<number, number>();
-      for (let guard = 0; guard < 400; guard++) {
-        if (!(await waitIdle())) return false;
-        // being sent back to the same tile again and again means something will not let us through
-        const here = ow.pl.y * 1000 + ow.pl.x;
-        visits.set(here, (visits.get(here) ?? 0) + 1);
-        if (visits.get(here)! > 3) return false;
-        const p = path(tx, ty, adjacent);
-        if (!p) return false;
-        if (!p.length) return true;
-        const map = ow.map.id;
-        ow.tryMove(p[0]!);
-        await sleep(fast() ? 4 : 30);
-        await waitIdle();
-        if (ow.map.id !== map) return true;
-      }
-      return false;
-    },
-    /** walk up to someone and talk to them */
+    /**
+     * The same, but the choice is left to you: resolves when a menu with this choice is up. For reading on to a menu
+     * that comes back by itself (the Friend Desk's room, a shop), where auto() would answer it before you can.
+     */
+    waitMenu: async (label: string, ms = 30000): Promise<boolean> => !!(await seek(label, ms)),
+    /**
+     * walk to a tile (or next to it); resolves false if there is no way, something interrupted, or a newer walk
+     * (walkTo, talkTo, exit, enter) took over. A scene on the way (a battle, an egg hatching) is waited out for 20
+     * seconds, so have auto() or the test itself press through it.
+     */
+    walkTo: (tx: number, ty: number, adjacent = false): Promise<boolean> => walk(++walker, tx, ty, adjacent),
+    /** walk up to someone and talk to them; resolves once the talk is over (true), or false if they were not reached */
     async talkTo(id: string): Promise<boolean> {
       const n = ow.npcs.find((x) => x.def.id === id);
       if (!n) return false;
+      const me = ++walker;
       // across a counter if there is one in front of them
       let tx = n.x;
       let ty = n.y;
-      let ok = await nx.walkTo(tx, ty, true);
-      if (!ok) {
+      let ok = await walk(me, tx, ty, true);
+      if (!ok && me === walker) {
         tx = n.x + DX[n.dir]!;
         ty = n.y + DY[n.dir]!;
-        ok = await nx.walkTo(tx, ty, true);
+        ok = await walk(me, tx, ty, true);
       }
-      if (!ok) return false;
+      if (!ok || me !== walker) return false;
       for (let d = 0; d < 4; d++) if (ow.pl.x + DX[d]! === tx && ow.pl.y + DY[d]! === ty) ow.pl.dir = d;
       await ow.run(() => ow.interact());
       return true;
