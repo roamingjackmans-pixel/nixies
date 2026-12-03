@@ -1,5 +1,5 @@
 // The pause menu and its screens: your Nixies, a Nixie's summary, the bag, the Nixipedia, your tamer card, options.
-import { flatSprite, nixieIcon, nixieSprite } from '../art/sprites';
+import { nixieIcon, nixieSprite } from '../art/sprites';
 import { ITEMS, ITEM_LIST, TEMPERAMENTS, itemLabel, tapeFits } from '../data/items';
 import { MOVES, describe } from '../data/moves';
 import { GROUPS } from '../data/breeding';
@@ -533,13 +533,17 @@ export async function dexScreen(): Promise<void> {
         }
         box(c, 140, 16, 98, 132, 'warm');
         const sp = SPECIES[i]!;
-        const img = nixieSprite(sp.id, { frame: Math.floor(t / 500) % 2 });
         if (seen(sp.id)) {
-          c.drawImage(img, 157, 30);
+          c.drawImage(nixieSprite(sp.id, { frame: Math.floor(t / 500) % 2 }), 157, 30);
           ink(c, sp.name, 189, 100, { align: 'center' });
           styleTag(c, 189 - Math.floor((measure(STYLES[sp.style].name) + 8) / 2), 114, sp.style);
         } else {
-          c.drawImage(flatSprite(img, '#b8a888', `dex${sp.id}`), 157, 30);
+          // one you have not met gives nothing away, not even its outline: a big question mark where it would be
+          c.save();
+          c.translate(187, 40);
+          c.scale(4, 4);
+          text(c, '?', 0, 0, { color: '#b8a888', shadow: '#e0d4b8', align: 'center' });
+          c.restore();
           ink(c, '?????', 189, 100, { align: 'center' });
         }
         hint(c, 'A: READ   B: BACK');
