@@ -95,16 +95,16 @@ export const STYLE_IDS = Object.keys(STYLES) as StyleId[];
  */
 // tune:style-begin (scripts/apply-tune.mjs rewrites the lines between these markers)
 export const STYLE_TUNE: Record<StyleId, number[]> = {
-  flurry: [1.03, 1.03, 1.03, 1, 1.03, 0.97],
-  slugger: [1, 0.97, 1, 1, 1, 1],
-  bulwark: [1, 1, 1, 1, 1, 1],
-  mystic: [1, 1, 1, 0.97, 1, 1],
-  venom: [1.13, 1.09, 1.13, 1.09, 1.13, 1],
-  spiker: [1.07, 1.12, 1.04, 1.07, 1.09, 1],
-  nurturer: [1.02, 1.16, 1.06, 1.16, 1.04, 1],
-  berserker: [1, 0.95, 1, 1, 1, 1],
-  trickster: [1.08, 1.05, 1.1, 1.05, 1.1, 1.13],
-  saboteur: [1.04, 1.1, 1.04, 1.1, 1.04, 1],
+  flurry: [1.052, 1.052, 1.052, 1.021, 1.052, 0.99],
+  slugger: [0.958, 0.929, 0.958, 0.958, 0.958, 0.958],
+  bulwark: [1.025, 1.025, 1.025, 1.025, 1.025, 1.025],
+  mystic: [1.017, 1.017, 1.017, 0.987, 1.017, 1.017],
+  venom: [1.145, 1.105, 1.145, 1.105, 1.145, 1.013],
+  spiker: [1.084, 1.134, 1.053, 1.084, 1.104, 1.013],
+  nurturer: [1.015, 1.155, 1.055, 1.155, 1.035, 0.995],
+  berserker: [0.995, 0.945, 0.995, 0.995, 0.995, 0.995],
+  trickster: [1.027, 0.998, 1.046, 0.998, 1.046, 1.074],
+  saboteur: [1.056, 1.116, 1.056, 1.116, 1.056, 1.015],
 };
 // tune:style-end
 
@@ -115,15 +115,15 @@ export const STYLE_TUNE: Record<StyleId, number[]> = {
  */
 // tune:growth-begin
 export const GROWTH_TUNE: Record<StyleId, [number, number]> = {
-  flurry: [1.1, 0.97],
-  slugger: [1.05, 1.02],
-  bulwark: [1.04, 1.02],
-  mystic: [1, 1.01],
-  venom: [1, 1.03],
-  spiker: [0.96, 1.03],
-  nurturer: [1.05, 1.03],
-  berserker: [1.07, 1.01],
-  trickster: [0.95, 1],
-  saboteur: [1, 1],
+  flurry: [1.151, 0.976],
+  slugger: [1.07, 1.041],
+  bulwark: [1.047, 0.974],
+  mystic: [0.98, 1],
+  venom: [1.035, 0.997],
+  spiker: [0.943, 0.991],
+  nurturer: [1.02, 1.086],
+  berserker: [1.062, 1.053],
+  trickster: [0.908, 0.993],
+  saboteur: [1.015, 1.013],
 };
 // tune:growth-end

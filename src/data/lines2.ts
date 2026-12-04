@@ -233,7 +233,7 @@ export const LINES_B: LineDef[] = [
     f('Dozerman', 'Good Boy of Naps', 'One of the Four Good Boys. Has slept through three ages of the world. Whoever it lies on is healed, and stuck.',
       A('naps', ['#383848', '#b88850', '#f8e8c0'], { eyes: 'sleepy', size: 1.06 })),
   ], { legendary: true, sig: [[45, 'dreameater']] }),
-  L('berserker', 'berserkerA', [120, 160, 85, 80, 85, 120], [2], 3, [
+  L('berserker', 'berserkerA', [122, 160, 86, 80, 86, 120], [2], 3, [
     f('Hangryhound', 'Good Boy of Dinner', 'One of the Four Good Boys. It is six o\'clock somewhere and nobody has fed it. Empires have fallen over less.',
       A('dinner', ['#b83828', '#f8d090', '#f87820'], { ears: 'point', snout: 'long', mouth: 'fang', marks: 'scar', eyes: 'fierce', eye: '#f8e030', size: 1.06 })),
   ], { legendary: true, sig: [[45, 'worldender']] }),

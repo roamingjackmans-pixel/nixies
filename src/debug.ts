@@ -10,7 +10,7 @@ import { stepDaycare } from './game/breed';
 import type { Action, BattleState } from './game/battle';
 import { G, addNixie, give, healParty, mint, setFlag } from './game/state';
 import { soul } from './net/soul';
-import { fightTrainer, fightWild } from './scenes/encounter';
+import { fightTrainer, fightWild, rollWild } from './scenes/encounter';
 import { soulName, soulTouch } from './scenes/soul';
 import type { Overworld } from './scenes/overworld';
 import { allMapIds, getMap } from './world/maps';
@@ -190,6 +190,10 @@ export function installDebug(ow: Overworld): void {
       const l = soul.link;
       return l ? { up: l.up, online: l.online, inRoom: l.inRoom, code: l.code, peer: l.peer?.name ?? '', myPen: l.myPen, theirPen: l.theirPen, waiting: !!gate.layer } : null;
     },
+    /** the game's own clock (minutes past midnight): read it, or set it */
+    time: (min?: number): number => (min === undefined ? G.save.time : (G.save.time = min)),
+    /** n wild Nixies rolled here and now, as the tall grass (or the water) would: their names */
+    roll: (n: number, water = false): string[] => Array.from({ length: n }, () => rollWild(ow.map, water)).map((x) => (x ? species(x.sp).name : '')),
     item: (id: string, n = 1) => give(id, n),
     flag: (k: string, v = 1) => setFlag(k, v),
     heal: () => healParty(),

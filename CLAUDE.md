@@ -1,6 +1,6 @@
 # CLAUDE.md — Nixies: Play with them All!
 
-A creature-collecting RPG in a GBA-era look (README.md). 153 Nixies in 74 family lines, ten playstyles instead of
+A creature-collecting RPG in a GBA-era look (README.md). 253 Nixies in 124 family lines, ten playstyles instead of
 elemental types, eight Master Tamers and a World Tamer League. Your four Nixies pool their moves (five each) into one
 20-move deck: each turn you draw four and play one, and the Nixie that is out performs it. Browser game: Vite +
 TypeScript, one 240 x 160 canvas, no framework, all art and sound made in code. Hosted at
@@ -23,9 +23,26 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   and losing to the second still pays. It is handed out after the battle (`xpShares` in calc.ts reads
   `BattleState.kos`); a lost battle pays no coins and evolves nobody until the next win. The dead in a Nuzlocke earn
   nothing.
+- Luck (1.1.0). Every hit rolls 90% to 105% of its damage before defense (100 into 50 Defense: 40 to 55). One hit in
+  twenty is a critical hit, 1.5x after defense (`Move.crit` changes the chance, Focus adds to it, Braced stops it).
+  A move can miss: one roll for the whole move (`Move.acc`; the strongest moves, old ones too, 70 to 90%). Accuracy
+  is the attacker's own stage: moves only raise your own, lower the foe's, or lower your own. No evasion, nothing
+  that makes a Nixie hard to hit. Every roll from the battle's seed; the AI thinks on a `calm` copy (averages, no
+  rolls). A move's rules text says its accuracy and crit chance when they are not the usual.
+- Day and night (1.1.0). The game's own clock is in the save (`Save.time`, src/game/clock.ts), never the device's:
+  48 real minutes a day, running only while you walk about (not in battles, menus or talk). Low light 5-9 am and
+  5-9 pm, day 9 am-5 pm, night 9 pm-5 am. Jerry Timemaster (bottom left of every Care Club, with his clock) rests
+  you to Dawn 5 am, Day 9 am, Dusk 5 pm or Night 9 pm. Night evolutions and Midnight Snack use the game clock.
+- Wild Nixies by the light (2026-12-04): every area has only four or five kinds in each light, the water counted
+  in, and one of them (the last in each list) much rarer than the rest. `wilds()` and the area lists at the top of
+  world/maps.ts; a cave of two floors is one area with the same kinds. Every family's first form must be met.
+- Moves (1.1.0): 353. Every family has a move only it can learn (`SIG_OF` in kits.ts, learned after its last
+  evolution); four kits a style (A-D); families of one style learn a kit's moves at different levels (`jittered`).
 - Moves of a knocked-out Nixie stay in the deck. Boosts sit on the Nixie that is out and are lost when it leaves.
 - Shuffled deck: draw 4, play 1, the rest are discarded; reshuffle when the deck runs out.
-- Playstyles only, no elemental chart. 27 lines of three forms, 25 of two, 22 single (4 legendary) = 153.
+- Playstyles only, no elemental chart. 47 lines of three forms, 35 of two, 42 single (4 legendary) = 253 (1.1.0
+  added 50 families, 5 a style: two of three, one of two, two single, all serious, a real animal crossed with an element
+  or a force, `src/data/lines3.ts`; new families only ever go at the end, since a Nixie's number is its place).
 - Every evolution is a different-looking creature (its own art recipe and usually a different body plan).
 - The look of a Nixie (2026-12-03). No hats: nothing worn on a head (a crest, horns, a flame or a mushroom that
   grows there is fine). No two fully grown Nixies look alike, also inside one playstyle: a style is a flavour, never
@@ -102,7 +119,7 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - `src/game/battle.ts` — the battle rules: pure, deterministic, plain-JSON state, returns events. Never looks at a
   move's id. `ai.ts` picks computer moves by trying each on a copy. `calc.ts` — stats, XP, evolving.
 - `src/data/` — `moves.ts` (moves are data; `describe()` writes the rules text from the same fields), `kits.ts`
-  (learnsets), `lines1.ts` / `lines2.ts` (the 74 families: stats, dex text, art recipes), `styles.ts` (playstyles,
+  (learnsets, `SIG_OF`), `lines1.ts` / `lines2.ts` / `lines3.ts` (the 124 families: stats, dex text, art recipes), `styles.ts` (playstyles,
   Resonance text, and `STYLE_TUNE`, the per-style stat multipliers used for balancing), `items.ts`.
 - `src/game/breed.ts` — the Daycare's rules: pure and seeded like the battle rules (who can breed, what a baby gets,
   eggs over steps). `src/data/breeding.ts` — the egg groups and sex ratios. `src/scenes/daycare.ts` — the Nanny's
@@ -122,7 +139,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   they are doing with the recipe's `pose` (the tables above each body: `PUP`, `ARMS`, `BIRD`, `QUAD`, `SQUAT`, ...).
   Every fully grown form has a body of its own, drawn for that one Nixie, in `src/art/finals/` (`kit.ts` holds the
   shared helpers; the recipe's `plan` is the body's name). Each body must also draw the back view (`k.back`) and the
-  half-size icon (`k.small`: leave the tiny details out).
+  half-size icon (`k.small`: leave the tiny details out). The hundred of 1.1.0 have a body of their own for every
+  form, young ones too: `src/art/finals/n_<style>.ts`, with `nkit.ts` for their shared bits (bolts, webbed feet, teeth).
 - `src/world/` — `gen.ts` (route / cave / town / room builders), `maps.ts` (the whole world), `trainers.ts`,
   `story.ts` (scripts; they talk to the overworld only through the `World` handle).
 - `src/scenes/` — `overworld.ts`, `battle.ts` (the battle screen), `encounter.ts`, `progress.ts` (XP, learning,
@@ -199,7 +217,7 @@ node scripts/apply-tune.mjs                             #   ...and this writes t
 $env:TOUR = '1'; npx playwright test tour.spec          # the bot visits every map, person, door and tamer (slow;
                                                         #   PARTS=12 PART=n for a slice, CLEAR=1 to cut bamboo and boulders)
 $env:PERF = '1'; npx playwright test perf.spec          # prints frame cost, map load time and how long a battle turn takes
-npm run sheets              # contact sheets of all 153 Nixies -> sheets/ (look at them after touching the art)
+npm run sheets              # contact sheets of all 253 Nixies -> sheets/ (look at them after touching the art)
 $env:PICK = 'Koalmdown,Slothario'; $env:BACK = '1'; npx vitest run --config vitest.sim.config.ts pick
                             # a close look at a few (front, back, icon) -> sheets/pick.png; PICK=finals is all grown forms
 npx vitest run --config vitest.sim.config.ts walk        # the people's walk cycle -> sheets/walk.png (WALK_LOOKS=all)

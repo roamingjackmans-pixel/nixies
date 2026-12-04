@@ -1,6 +1,6 @@
 // The story: what people say and do. Each script gets a small handle on the world (`w`) so this file never has to
 // know how the overworld is drawn.
-import { species, sid } from '../data/species';
+import { SPECIES_COUNT, species, sid } from '../data/species';
 import { STYLES } from '../data/styles';
 import { sfx } from '../engine/audio';
 import { ITEMS } from '../data/items';
@@ -252,7 +252,7 @@ export const SCRIPTS: Record<string, Script> = {
       return;
     }
     const d = G.save.caught.length;
-    await w.say(d >= 153 ? 'All one hundred and fifty-three. You\'ve played with them all. I\'m going to put your name on the grant. Second. In small type.' : `You've made friends with ${d} kinds of Nixie so far. There are 153. I checked twice. My third husband checked once, badly.`, who);
+    await w.say(d >= SPECIES_COUNT ? 'All two hundred and fifty-three. You\'ve played with them all. I\'m going to put your name on the grant. Second. In small type.' : `You've made friends with ${d} kinds of Nixie so far. There are ${SPECIES_COUNT}. I checked twice. My third husband checked once, badly.`, who);
   },
 
   async profKit(w) {

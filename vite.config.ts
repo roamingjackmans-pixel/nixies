@@ -16,7 +16,10 @@ function gameVersion(): string {
   const [major = '1', minor = '0'] = pkg.version.split('.');
   try {
     const git = (...args: string[]): string => execFileSync('git', args, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
-    return `${major}.${minor}.${git('rev-list', '--count', 'HEAD')} (${git('rev-parse', '--short', 'HEAD')})`;
+    // the last number counts the commits since package.json was moved to this version: 1.1.0 first, then 1.1.1...
+    const since = git('log', '-1', '--format=%H', '-S', `"version": "${pkg.version}"`, '--', 'package.json');
+    const n = since ? git('rev-list', '--count', `${since}..HEAD`) : git('rev-list', '--count', 'HEAD');
+    return `${major}.${minor}.${n} (${git('rev-parse', '--short', 'HEAD')})`;
   } catch {
     return pkg.version;
   }

@@ -9,9 +9,25 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
 
 ## How it plays
 
-- **153 Nixies** in 74 families: 27 with three forms, 25 with two, 22 that stand alone, 4 of them legendary. Every
+- **253 Nixies** in 124 families: 47 with three forms, 35 with two, 42 that stand alone, 4 of them legendary. Every
   evolution is a different creature, not a bigger one. Some evolve by level, some with an item, some when they adore
-  you, some only at night, and some only when traded to a friend. The Nixipedia hints at how.
+  you, some only at night, one only under the midday sun, and some only when traded to a friend. The Nixipedia hints
+  at how. The hundred that came with version 1.1.0 are serious creatures: a real animal crossed with a force of
+  nature (a storm petrel that drags the weather behind it, a crocodile asleep in a crater lake, a spider that webs
+  over a whole valley in winter).
+- **Day and night.** The game keeps its own clock in the save: a game day is 48 minutes of walking about, and the
+  clock stands still in battles, menus and conversations. Dawn and dusk (5 to 9, morning and evening), day (9 am to
+  5 pm) and night (9 pm to 5 am) each bring out different Nixies: every area has four or five kinds in each light, and one of them
+  is rare. The Nixipedia's Where page says where and when. Night evolutions follow the game's clock (or happen
+  underground), and Jerry Timemaster, in front of the grandfather clock in every Care Club, will let you rest until
+  dawn, day, dusk or night.
+- **Luck.** Every hit rolls 90% to 105% of its damage before defense, and one hit in twenty is a critical hit, worth
+  half as much again after defense. The biggest moves can miss (one roll for the whole move): a card shows how often
+  it lands when that is less than always. Accuracy belongs to the attacker: moves raise your own, lower the foe's, or
+  cost you some of yours, but nothing makes a Nixie harder to hit. Focus makes critical hits likelier; Braced keeps
+  them off you. Every roll comes from the battle's seed, so a friend battle plays out the same on both screens.
+- **353 moves.** Every family has a move only it can learn, and four kits a playstyle mean two Nixies of one style
+  rarely learn the same thing at the same level.
 - **One deck, four Nixies.** Each Nixie knows five moves. Your party of four pools them into a 20-move deck. Each turn
   you draw four and play one; the Nixie that is out performs it with its own stats. Boosts belong to the Nixie that is
   out and are lost when it leaves; a knocked-out Nixie's moves stay in the deck.
@@ -36,7 +52,8 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
   Every Nixie is born with genes (graded D to S), earns effort from what it beats, and has one of 25 Temperaments.
   Every foe beaten gives its full effort to everyone in the party (but the dead): the one that was out, the ones that
   were not, the ones knocked out, and the ones at the level cap. Effort counts in full in Defense and Sp. Def too.
-- **Care Clubs** heal your Nixies with treats and playtime, hold the Play Pen (storage and team changes), and (from
+- **Care Clubs** heal your Nixies with treats and playtime, hold the Play Pen (storage and team changes), keep Jerry
+  Timemaster and his clock, and (from
   the second on) have a Friend Desk for trading and battling. If your whole team is knocked out, the local Nixies
   carry you back.
 - **The Daycare.** From the third Care Club (Port Brine) on, a Nanny looks after two Nixies. Every Nixie is female or
