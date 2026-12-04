@@ -24,7 +24,7 @@ export const RULE_TEXT = {
   cap: { name: 'Level cap', short: 'LEVEL CAP', text: 'Your Nixies stop gaining experience at the level of the strongest Nixie the next Master Tamer has. No cap once you are Champion.' },
   hard: { name: 'Hardcore', short: 'HARDCORE', text: 'Tamers have stronger teams and play much better. It takes a well-built team to beat each Master Tamer and the League.' },
   normy: { name: 'Normy', short: 'NORMY', text: 'The game as it was made. Tamers mostly know what they are doing, and so, mostly, do you.' },
-  easy: { name: 'Cakewalk', short: 'CAKEWALK', text: 'Wild Nixies and tamers are a fifth lower in level and play sloppier, and every Nixie you beat gives experience as if it were five levels higher. For people with jobs.' },
+  easy: { name: 'Cakewalk', short: 'CAKEWALK', text: 'Wild Nixies and tamers are a few levels lower and play sloppier, and every Nixie you beat gives experience as if it were five levels higher. For people with jobs.' },
   xp2: { name: 'Double XP', short: 'DOUBLE XP', text: 'Everything that gives experience gives twice as much, for both of you: every battle, and every Birthday Cake. Half the grinding. The same number of funerals.' },
   nuz: { name: 'Nuzlocke', short: 'NUZLOCKE', text: 'Only the first Nixie you meet in each area can be befriended. A Nixie that faints is dead. Lose your whole party and the run is over.' },
 };

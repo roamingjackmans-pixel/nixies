@@ -91,7 +91,7 @@ describe('where Nixies live', () => {
     expect(at('Corgiggle')).toEqual({ victoryroad1: 'legend' });
     // both floors of a cave are one place, with the levels of both
     const shy = habitats(sid('Shyell')).find((h) => h.area === 'seacave1')!;
-    expect([shy.lo, shy.hi]).toEqual([16, 21]);
+    expect([shy.lo, shy.hi]).toEqual([15, 20]);
     // in the order you travel
     expect(habitats(sid('Dingbat')).map((h) => h.area)).toEqual(['mulchwood', 'seacave1']);
     // a form that only comes from evolving has no place of its own

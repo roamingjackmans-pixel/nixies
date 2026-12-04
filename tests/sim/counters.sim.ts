@@ -18,7 +18,7 @@ const GAMES = Number(process.env.GAMES ?? 20);
 const SHIFT = Number(process.env.SHIFT ?? 0);
 const ONLY = process.env.ONLY ?? '';
 /** the level a thorough player arrives at (docs/balance/pacing.md) */
-const BOSSES: [string, number][] = [['tamer1', 9], ['tamer2', 19], ['tamer3', 27], ['tamer4', 31], ['tamer5', 37], ['tamer6', 44], ['tamer7', 53], ['tamer8', 56], ['elite1', 64], ['elite2', 64], ['elite3', 65], ['elite4', 65], ['champion', 66]];
+const BOSSES: [string, number][] = [['tamer1', 9], ['tamer2', 18], ['tamer3', 26], ['tamer4', 32], ['tamer5', 38], ['tamer6', 46], ['tamer7', 54], ['tamer8', 58], ['elite1', 66], ['elite2', 66], ['elite3', 67], ['elite4', 67], ['champion', 67]];
 
 function team(style: StyleId, lv: number, rng: Rng): BattlerInit[] {
   const pool = SPECIES.filter((s) => s.style === style && s.stage === 1 && !s.legendary && availableAt(s, lv)).map((s) => formAt(s, lv));

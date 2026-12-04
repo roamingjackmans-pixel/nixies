@@ -11,7 +11,7 @@ import { G, cleanMemorial, memorialOf, migrate, newSave } from '../../src/game/s
 import type { Nixie } from '../../src/game/types';
 import { movesAt } from '../../src/data/species';
 import { DIFFS, RULE_TEXT, diffOf, levelCap } from '../../src/world/rules';
-import { CAKE, cakewalk, lowerLevel, trainer } from '../../src/world/trainers';
+import { CAKE, CAPS, cakewalk, levelIn, lowerLevel, trainer } from '../../src/world/trainers';
 
 const rng = new Rng(7);
 const neutral = TEMPERAMENTS.findIndex((t) => t.up === t.down);
@@ -25,8 +25,36 @@ describe('difficulty', () => {
     expect(diffOf({ cap: false, hard: true, nuz: false })).toBe(2);
   });
 
-  it('Cakewalk: tamers a fifth lower and a notch sloppier, and the level cap follows them', () => {
-    expect([1, 2, 3, 5, 10, 30, 50, 60].map(lowerLevel)).toEqual([1, 2, 2, 4, 8, 24, 40, 48]);
+  it('every Master Tamer, and the League, sets the cap the owner chose, in every difficulty', () => {
+    const want: Record<string, number[]> = {
+      tamer1: [9, 10, 11], tamer2: [16, 19, 21], tamer3: [23, 27, 30], tamer4: [30, 35, 38], tamer5: [36, 41, 45],
+      tamer6: [42, 47, 51], tamer7: [47, 52, 57], tamer8: [52, 58, 63], champion: [60, 67, 75],
+    };
+    expect(Object.fromEntries(CAPS.map((c) => [c[0], [c[1], c[2], c[3]]]))).toEqual(want);
+    ([{ easy: true }, {}, { hard: true }] as const).forEach((r, d) => {
+      G.save = newSave('Capped', 0, { cap: true, hard: false, nuz: false, ...r });
+      const caps: number[] = [];
+      for (let n = 1; n <= 9; n++) {
+        caps.push(levelCap()!);
+        G.save.flags[`stamp${n}`] = 1;
+      }
+      expect(caps).toEqual(Object.values(want).map((v) => v[d]));
+      // the League Four are under the League's cap, and above the last Master Tamer's
+      for (const e of ['elite1', 'elite2', 'elite3', 'elite4']) {
+        const top = Math.max(...trainer(e).team.map((x) => x.lv));
+        expect(top, `${e} in difficulty ${d}`).toBeLessThanOrEqual(want.champion![d]!);
+        expect(top).toBeGreaterThan(want.tamer8![d]!);
+      }
+    });
+    // Cakewalk moves every level in step: never up, never below 2, and in order; Hardcore in order too
+    for (let lv = 3; lv <= 100; lv++) {
+      expect(lowerLevel(lv)).toBeLessThanOrEqual(lv);
+      expect(lowerLevel(lv)).toBeGreaterThanOrEqual(Math.max(2, lowerLevel(lv - 1)));
+      expect(levelIn(lv, 2)).toBeGreaterThanOrEqual(levelIn(lv - 1, 2));
+    }
+  });
+
+  it('Cakewalk: tamers lower along the caps and a notch sloppier, and the level cap follows them', () => {
     G.save = newSave('Normy', 0, { cap: true, hard: false, nuz: false });
     const plain = trainer('tamer3');
     const normalCap = levelCap();
@@ -49,10 +77,12 @@ describe('difficulty', () => {
 
   it('a wild Nixie met lower is as if it had been found at that level', () => {
     const n = makeNixie(species(10).id, 30, rng);
-    relevel(n, lowerLevel(30));
-    expect(n.lv).toBe(24);
-    expect(n.xp).toBe(xpFor(24));
-    expect(n.moves).toEqual(movesAt(species(10), 24));
+    const lv = lowerLevel(30);
+    expect(lv).toBeLessThan(30);
+    relevel(n, lv);
+    expect(n.lv).toBe(lv);
+    expect(n.xp).toBe(xpFor(lv));
+    expect(n.moves).toEqual(movesAt(species(10), lv));
     expect(n.hp).toBe(maxHp(n));
   });
 

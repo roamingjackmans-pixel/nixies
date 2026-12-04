@@ -247,7 +247,7 @@ test('Cakewalk, from the Difficulty dropdown: a wild Nixie is met lower and play
   const ev0 = (await save()).party.map((n) => n.ev.reduce((a, b) => a + b, 0));
   void bot(page, 'b.wild("Peepsqueak", 10)').catch(() => undefined);
   const foe = (): Promise<{ lv: number; ai: string } | null> => bot(page, `(() => { const v = b.battleView(); const s = v && v.s && v.s.state.sides[1]; return s ? { lv: s.team[0].lv, ai: s.ai } : null; })()`);
-  await expect.poll(foe, { timeout: 20_000 }).toEqual({ lv: 8, ai: 'easy' });
+  await expect.poll(foe, { timeout: 20_000 }).toEqual({ lv: 9, ai: 'easy' });
   await bot(page, 'b.auto(true)');
   await bot(page, 'b.waitIdle(60000)');
   const after = (await save()).party.map((n) => n.ev.reduce((a, b) => a + b, 0));

@@ -59,13 +59,16 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
   fun numbers for the whole save slot (biggest hit, longest combo, times fainted, favourite move and more).
 - **Challenges** at New game, chosen for good once the game starts (the slot shows them, and so does the Tamer Card):
   - **Level cap**: Nixies stop gaining experience at the level of the next Master Tamer's strongest Nixie; after eight
-    stamps the cap is the Champion's best, and once you are Champion there is none.
+    stamps the cap is the Champion's best, and once you are Champion there is none. The caps, in Cakewalk / Normy /
+    Hardcore: Brenda 9 / 10 / 11, Coach Kyle 16 / 19 / 21, Marguerite 23 / 27 / 30, Dusty 30 / 35 / 38,
+    Fern 36 / 41 / 45, Phyllis 42 / 47 / 51, Rex 47 / 52 / 57, Vesper 52 / 58 / 63, and the whole World Tamer League
+    60 / 67 / 75. Every wild Nixie and tamer is set in step with them.
   - **Difficulty**, a dropdown of three: **Cakewalk**, **Normy** (the game as it was made) and **Hardcore**.
-  - **Cakewalk**: every wild Nixie and every tamer's Nixie is a fifth lower in level (never below 2), everyone plays a
-    notch sloppier (wild Nixies sloppiest of all), and every Nixie you beat gives experience as if it were five levels
-    higher. The Level cap follows the lower Master Tamers.
-  - **Hardcore**: every tamer fields a tougher, better-trained team (Master Tamers and the League about 6% higher,
-    the League Four more) and plays the best moves it can find. Each Master Tamer still has a few playstyles that beat
+  - **Cakewalk**: every wild Nixie and every tamer's Nixie is a few levels lower (each Master Tamer at its Cakewalk
+    cap above, everything else in step), everyone plays a notch sloppier (wild Nixies sloppiest of all), and every
+    Nixie you beat gives experience as if it were five levels higher.
+  - **Hardcore**: every tamer fields a tougher, better-trained team (Master Tamers, Trent, Synergy and the League at
+    the Hardcore caps above and in step with them, everyone else two levels up) and plays the best moves it can find. Each Master Tamer still has a few playstyles that beat
     it; a team that just mixes everything does not get far (docs/balance/counters-hardcore.md).
   - **Nuzlocke**: only the first wild Nixie you meet in each area can be befriended (a cave counts once however many
     floors it has; one you already have does not count, so keep looking; legendaries are exempt). A Nixie that

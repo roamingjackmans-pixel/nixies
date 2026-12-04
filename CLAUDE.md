@@ -80,9 +80,16 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
     `soulName` (scenes/soul.ts) asks, `shareNames` (game/soul.ts) applies the partner's. Older runs keep the
     nicknames they had as their pairs' names.
 - Difficulty is a dropdown of three (2026-12-04): Cakewalk (`Rules.easy`), Normy (neither) and Hardcore
-  (`Rules.hard`, which wins should a save have both). Cakewalk: every foe, wild or a tamer's, a fifth lower in level
-  (never below 2), one notch sloppier (`EASIER` in game/ai.ts; wild Nixies get `'easy'`), and worth experience as if
-  five levels higher (`CAKE` and `soften` in world/trainers.ts, `relevel` for wild ones in `fightWild`).
+  (`Rules.hard`, which wins should a save have both). Cakewalk: every foe, wild or a tamer's, lower (`lowerLevel`),
+  one notch sloppier (`EASIER` in game/ai.ts; wild Nixies get `'easy'`), and worth experience as if five levels
+  higher (`CAKE` and `soften` in world/trainers.ts, `relevel` for wild ones in `fightWild`).
+- The Level caps (2026-12-04), Cakewalk / Normy / Hardcore: Brenda 9/10/11, Coach Kyle 16/19/21, Marguerite
+  23/27/30, Dusty 30/35/38, Fern 36/41/45, Phyllis 42/47/51, Rex 47/52/57, Vesper 52/58/63, the World Tamer League
+  (the Champion's best, for all five fights) 60/67/75. They are `CAPS` in world/trainers.ts. Levels are written for
+  Normy (world/maps.ts, trainers.ts): each Master Tamer and the Champion exactly at their cap, the zone's wild Nixies
+  and tamers below, the League Four just under the Champion. Cakewalk and Hardcore move every level along the line
+  through `CAPS` (`levelIn`): Cakewalk all foes, Hardcore the bosses (route tamers get `HARD.route` levels).
+  `tests/unit/difficulty.test.ts` checks every cap. Change a written level and keep each boss on its cap.
 - Effort (2026-12-04): every foe beaten gives its full effort to every Nixie in the party but the dead, out or not,
   knocked out or not, at the level cap or not (`shareEffort` in calc.ts). Experience is still shared as before. Effort
   counts in full in Defense and Sp. Def: `DEF_SCALE` (0.7) lowers only the base and genes part of those two.

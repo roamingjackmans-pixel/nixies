@@ -376,7 +376,7 @@ export const SCRIPTS: Record<string, Script> = {
     const sp = species(sid(arg));
     await w.say(`${sp.name}, one of the Four Good Boys, looks right at you.`);
     if (!(await w.ask('It seems to be waiting for something. Step closer?'))) return;
-    const n = mint(sp.id, 60, { iv: 25 });
+    const n = mint(sp.id, 68, { iv: 25 });
     n.ot = '';
     const r = await w.wild(n, true);
     if (r === 'caught') {

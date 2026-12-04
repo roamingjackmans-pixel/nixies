@@ -179,16 +179,16 @@ def('pebblebrook', () => genTown({
 
 def('route2', () => genRoute({
   id: 'route2', name: 'Route 2', orient: 'h', len: 50, biome: 'meadow', grass: 0.7, water: 1, zone: 2,
-  barrier: { at: 0.7, tile: T.BAMBOO }, trainers: [...tr('r2', 5, 2, [8, 12]), 'rival2'], pickups: [['juicebox', 2], ['goodsnack', 2], ['antacid', 2], ['chewtoy', 1]],
+  barrier: { at: 0.7, tile: T.BAMBOO }, trainers: [...tr('r2', 5, 2, [8, 11]), 'rival2'], pickups: [['juicebox', 2], ['goodsnack', 2], ['antacid', 2], ['chewtoy', 1]],
   sign: 'ROUTE 2. Bamboo thicket ahead. Bring something sharp.',
-  wild: W(['Peepsqueak', 7, 10, 10], ['Lambam', 7, 10, 12], ['Polliwart', 7, 10, 12], ['Hedgehug', 8, 11, 10], ['Squabble', 7, 10, 12], ['Jabbit', 9, 11, 6], ['Meowlice', 8, 11, 10], ['Wheeasel', 7, 10, 12], ['Alpacuddle', 8, 11, 10], ['Goosebump', 8, 11, 6]),
+  wild: W(['Peepsqueak', 7, 10, 10], ['Lambam', 7, 10, 12], ['Polliwart', 7, 10, 12], ['Hedgehug', 8, 10, 10], ['Squabble', 7, 10, 12], ['Jabbit', 9, 10, 6], ['Meowlice', 8, 10, 10], ['Wheeasel', 7, 10, 12], ['Alpacuddle', 8, 10, 10], ['Goosebump', 8, 10, 6]),
   npcs: [npc('r2a', 'ranger', ['The bamboo grows back every time you leave. We\'ve stopped fighting it.'])],
 }));
 def('mulchwood', () => genRoute({
   id: 'mulchwood', name: 'Mulchwood', orient: 'h', len: 54, wid: 28, biome: 'forest', grass: 1.1, trees: 2.6, water: 2, zone: 2, music: 'cave',
-  trainers: [...tr('mw', 5, 2, [11, 15]), ...tr('mws', 2, 10, [12, 15]), 'syn_admin1'], pickups: [['smoothie', 1], ['goodsnack', 2], ['plantfood', 1], ['tape_slaphappy', 1], ['shinyrock', 1]],
+  trainers: [...tr('mw', 5, 2, [10, 14]), ...tr('mws', 2, 10, [11, 14]), 'syn_admin1'], pickups: [['smoothie', 1], ['goodsnack', 2], ['plantfood', 1], ['tape_slaphappy', 1], ['shinyrock', 1]],
   sign: 'MULCHWOOD. Stay on the path. The path does not stay on you.',
-  wild: W(['Bumblebrat', 12, 14, 10], ['Larvalous', 10, 12, 8], ['Cocoonundrum', 12, 14, 8], ['Scarabble', 10, 14, 12], ['Fawnd', 10, 14, 8], ['Rosebuddy', 10, 14, 10], ['Weevilish', 10, 14, 10], ['Mothball', 10, 14, 10], ['Dingbat', 10, 14, 8], ['Wolverwhine', 11, 14, 5], ['Burrito', 10, 14, 8], ['Ocelattle', 11, 14, 3]),
+  wild: W(['Bumblebrat', 11, 13, 10], ['Larvalous', 10, 11, 8], ['Cocoonundrum', 11, 13, 8], ['Scarabble', 10, 13, 12], ['Fawnd', 10, 13, 8], ['Rosebuddy', 10, 13, 10], ['Weevilish', 10, 13, 10], ['Mothball', 10, 13, 10], ['Dingbat', 10, 13, 8], ['Wolverwhine', 10, 13, 5], ['Burrito', 10, 13, 8], ['Ocelattle', 10, 13, 3]),
   npcs: [
     npc('mwa', 'intern', ['Hi! Have you considered a career in Nixie-based direct sales? No? Me neither. And yet.', 'They gave me a lanyard. And one for my Nixie. Hers has a little light on it. She hasn\'t chased a single moth since.']),
     { id: 'legend150', look: 'baby', dir: 0, nixie: sid('Melancollie'), script: 'legend:Melancollie', showIf: 'champion', hideIf: 'got_Melancollie' },
@@ -196,7 +196,7 @@ def('mulchwood', () => genRoute({
 }));
 care('mulchhollow', 'Mulch Hollow', { nanny: false });
 shop('mulchhollow', 'Mulch Hollow');
-hall(2, 'mulchhollow', 'Mulch Hollow', 2, [14, 16]);
+hall(2, 'mulchhollow', 'Mulch Hollow', 2, [13, 15]);
 house('mh_house1', 'mulchhollow', 'A House', 0, [{ id: 'a', x: 5, y: 3, dir: 2, look: 'gymbro', talk: ['Coach Kyle\'s whole team hits five, six times a move. Each hit builds Momentum.', 'You know what doesn\'t care about that? Constitution. And Thorns. Thorns love that.'] }]);
 house('mh_house2', 'mulchhollow', 'A House', 1, [{ id: 'a', x: 2, y: 3, dir: 3, look: 'retiree', name: 'Move Tutor', script: 'relearn' }]);
 def('mulchhollow', () => genTown({
@@ -221,27 +221,27 @@ def('mulchhollow', () => genTown({
 
 def('route3', () => genRoute({
   id: 'route3', name: 'Route 3', orient: 'v', len: 52, biome: 'beach', grass: 0.7, water: 3, ledges: 2, zone: 3,
-  trainers: tr('r3', 6, 3, [15, 19]), pickups: [['smoothie', 2], ['fancysnack', 1], ['antacid', 3], ['tape_fester', 1], ['giftcard', 1]],
+  trainers: tr('r3', 6, 3, [14, 18]), pickups: [['smoothie', 2], ['fancysnack', 1], ['antacid', 3], ['tape_fester', 1], ['giftcard', 1]],
   sign: 'ROUTE 3. Coast Road. No lifeguard. No refunds.',
   doors: [{ at: 0.55, to: 'seacave1' }],
-  wild: W(['Pinchkin', 14, 18, 14], ['Shrimpact', 15, 18, 5], ['Goosebump', 14, 18, 8], ['Peckpocket', 14, 18, 12], ['Tortea', 14, 18, 8], ['Urchild', 14, 18, 10], ['Capybuddy', 15, 18, 8], ['Odorable', 14, 18, 10], ['Camoleon', 15, 18, 5], ['Joeyjab', 15, 18, 8]),
-  waterWild: W(['Piranhappy', 14, 19, 30], ['Jellybeam', 14, 19, 20], ['Polliwart', 14, 18, 20]),
+  wild: W(['Pinchkin', 13, 17, 14], ['Shrimpact', 14, 17, 5], ['Goosebump', 13, 17, 8], ['Peckpocket', 13, 17, 12], ['Tortea', 13, 17, 8], ['Urchild', 13, 17, 10], ['Capybuddy', 14, 17, 8], ['Odorable', 13, 17, 10], ['Camoleon', 14, 17, 5], ['Joeyjab', 14, 17, 8]),
+  waterWild: W(['Piranhappy', 13, 18, 30], ['Jellybeam', 13, 18, 20], ['Polliwart', 13, 17, 20]),
   npcs: [npc('r3a', 'angler', ['There\'s a cave in the cliff. Men in lanyards keep going in with crates. The crates come out squeaking.', 'Then they come out quiet.'])],
 }));
 def('seacave1', () => genCave({
   id: 'seacave1', name: 'Sea Cave', w: 34, h: 30, gates: { s: 0.5 }, links: [{ to: 'seacave2', tx: -1, ty: -1 }], zone: 3, pools: 5,
-  trainers: [...tr('sc', 3, 3, [17, 20]), ...tr('scs', 3, 10, [17, 20])], pickups: [['smoothie', 1], ['smellingsalts', 1], ['shinyrock', 2], ['midnightsnack', 3]],
-  wild: W(['Shyell', 16, 20, 14], ['Pebbuddy', 16, 20, 14], ['Jellybeam', 16, 20, 10], ['Sluggish', 16, 20, 12], ['Dingbat', 16, 20, 12], ['Huffenpuff', 17, 20, 5], ['Mocktopus', 18, 21, 4], ['Wickid', 16, 20, 10]),
+  trainers: [...tr('sc', 3, 3, [16, 19]), ...tr('scs', 3, 10, [16, 19])], pickups: [['smoothie', 1], ['smellingsalts', 1], ['shinyrock', 2], ['midnightsnack', 3]],
+  wild: W(['Shyell', 15, 19, 14], ['Pebbuddy', 15, 19, 14], ['Jellybeam', 15, 19, 10], ['Sluggish', 15, 19, 12], ['Dingbat', 15, 19, 12], ['Huffenpuff', 16, 19, 5], ['Mocktopus', 17, 20, 4], ['Wickid', 15, 19, 10]),
 }));
 def('seacave2', () => genCave({
   id: 'seacave2', name: 'Sea Cave Depths', w: 30, h: 26, links: [{ to: 'seacave1', tx: -1, ty: -1 }], zone: 3, pools: 4,
-  trainers: [...tr('sc2s', 3, 10, [18, 21]), 'syn_admin2'], pickups: [['proteinshake', 1], ['tape_miasma', 1], ['blueprints', 1], ['giftcard', 1]],
-  wild: W(['Shyell', 17, 21, 12], ['Pebbuddy', 17, 21, 12], ['Sluggish', 17, 21, 10], ['Huffenpuff', 18, 21, 8], ['Mocktopus', 18, 21, 6], ['Dingbat', 17, 21, 10]),
+  trainers: [...tr('sc2s', 3, 10, [17, 20]), 'syn_admin2'], pickups: [['proteinshake', 1], ['tape_miasma', 1], ['blueprints', 1], ['giftcard', 1]],
+  wild: W(['Shyell', 16, 20, 12], ['Pebbuddy', 16, 20, 12], ['Sluggish', 16, 20, 10], ['Huffenpuff', 17, 20, 8], ['Mocktopus', 17, 20, 6], ['Dingbat', 16, 20, 10]),
   npcs: [{ id: 'legend151', look: 'baby', dir: 0, nixie: sid('Dozerman'), script: 'legend:Dozerman', showIf: 'champion', hideIf: 'got_Dozerman' }],
 }));
 care('portbrine', 'Port Brine');
 shop('portbrine', 'Port Brine');
-hall(3, 'portbrine', 'Port Brine', 3, [20, 22]);
+hall(3, 'portbrine', 'Port Brine', 3, [19, 20]);
 house('pt_house1', 'portbrine', 'A House', 0, [{ id: 'a', x: 5, y: 3, dir: 2, look: 'angler', talk: ['Poison doesn\'t care about Defense. Two and a half percent a stack, every turn, and one stack wears off.', 'It all washes off if the poor thing leaves the fight, though. Swapping is a cure.'] }]);
 house('pt_house2', 'portbrine', 'A House', 1, [{ id: 'a', x: 2, y: 3, dir: 3, look: 'chef', name: 'Snack Chef', script: 'bondCheck' }]);
 def('portbrine', () => genTown({
@@ -266,14 +266,14 @@ def('portbrine', () => genTown({
 
 def('route4', () => genRoute({
   id: 'route4', name: 'Route 4', orient: 'h', len: 56, biome: 'desert', grass: 0.7, zone: 4, trees: 0.7,
-  barrier: { at: 0.2, tile: T.BOULDER }, trainers: [...tr('r4', 6, 4, [22, 26]), 'rival3'], pickups: [['smoothie', 2], ['fancysnack', 2], ['smellingsalts', 1], ['tape_canopener', 1], ['glowstick', 1], ['gummyatk', 1]],
+  barrier: { at: 0.2, tile: T.BOULDER }, trainers: [...tr('r4', 6, 4, [26, 30]), 'rival3'], pickups: [['smoothie', 2], ['fancysnack', 2], ['smellingsalts', 1], ['tape_canopener', 1], ['glowstick', 1], ['gummyatk', 1]],
   sign: 'ROUTE 4. The Dry Road. Next water: no.',
-  wild: W(['Cactuddle', 20, 25, 14], ['Geckouch', 20, 25, 14], ['Scornpion', 22, 26, 5], ['Joeyjab', 20, 25, 10], ['Chihuahuh', 20, 25, 12], ['Sparkit', 21, 25, 6], ['Ingrat', 20, 25, 12], ['Hamgry', 20, 25, 12], ['Pangopine', 22, 26, 4], ['Lambam', 20, 24, 8]),
+  wild: W(['Cactuddle', 23, 29, 14], ['Geckouch', 23, 29, 14], ['Scornpion', 26, 30, 5], ['Joeyjab', 23, 29, 10], ['Chihuahuh', 23, 29, 12], ['Sparkit', 25, 29, 6], ['Ingrat', 23, 29, 12], ['Hamgry', 23, 29, 12], ['Pangopine', 26, 30, 4], ['Lambam', 23, 28, 8]),
   npcs: [npc('r4a', 'biker', ['Gulch folk are prickly. So are their Nixies. Every little hit you land costs you.', 'One big swing. That\'s how you get through thorns.'])],
 }));
 care('grumblegulch', 'Grumble Gulch');
 shop('grumblegulch', 'Grumble Gulch');
-hall(4, 'grumblegulch', 'Grumble Gulch', 4, [27, 29]);
+hall(4, 'grumblegulch', 'Grumble Gulch', 4, [32, 34]);
 house('gg_house1', 'grumblegulch', 'A House', 0, [{ id: 'a', x: 5, y: 3, dir: 2, look: 'miner', talk: ['Thorns bite once for every hit. A nine-hit combo into a Spiker is nine bad decisions.'] }]);
 house('gg_house2', 'grumblegulch', 'A House', 1, [{ id: 'a', x: 2, y: 3, dir: 3, look: 'punk', talk: ['Somebody left a scooter charger here. Is it yours? It\'s mine now.'] }]);
 def('grumblegulch', () => genTown({
@@ -297,15 +297,15 @@ def('grumblegulch', () => genTown({
 
 def('route5', () => genRoute({
   id: 'route5', name: 'Route 5', orient: 'v', len: 56, biome: 'swamp', grass: 1, water: 5, trees: 1.4, zone: 5,
-  trainers: tr('r5', 7, 5, [28, 32]), pickups: [['proteinshake', 1], ['fancysnack', 2], ['scentedcandle', 1], ['tape_cozyblanket', 1], ['comfortfood', 3], ['gummyhp', 1]],
+  trainers: tr('r5', 7, 5, [29, 34]), pickups: [['proteinshake', 1], ['fancysnack', 2], ['scentedcandle', 1], ['tape_cozyblanket', 1], ['comfortfood', 3], ['gummyhp', 1]],
   sign: 'ROUTE 5. Fogbottom Wetlands. Please Enjoy The Smell.',
-  wild: W(['Toadstool', 26, 31, 12], ['Hissyfit', 26, 31, 10], ['Sloothe', 26, 31, 10], ['Koalaby', 26, 31, 10], ['Sluggish', 26, 30, 10], ['Redtapeworm', 27, 31, 8], ['Casserowl', 28, 32, 5], ['Waxwitch', 27, 31, 8], ['Purrloaf', 27, 31, 5], ['Hippowham', 29, 32, 3]),
-  waterWild: W(['Polliwart', 24, 28, 30], ['Toadstool', 26, 31, 30], ['Piranhappy', 25, 30, 30]),
+  wild: W(['Toadstool', 27, 33, 12], ['Hissyfit', 27, 33, 10], ['Sloothe', 27, 33, 10], ['Koalaby', 27, 33, 10], ['Sluggish', 27, 32, 10], ['Redtapeworm', 28, 33, 8], ['Casserowl', 29, 34, 5], ['Waxwitch', 28, 33, 8], ['Purrloaf', 28, 33, 5], ['Hippowham', 30, 34, 3]),
+  waterWild: W(['Polliwart', 25, 29, 30], ['Toadstool', 27, 33, 30], ['Piranhappy', 26, 32, 30]),
   npcs: [npc('r5a', 'monk', ['Fern\'s Nixies heal faster than most things can hurt them.', 'You need a big burst, or Poison, or something that just keeps getting stronger. Or all three.'])],
 }));
 care('fogbottom', 'Fogbottom');
 shop('fogbottom', 'Fogbottom');
-hall(5, 'fogbottom', 'Fogbottom', 5, [33, 35]);
+hall(5, 'fogbottom', 'Fogbottom', 5, [35, 37]);
 house('fb_house1', 'fogbottom', 'A House', 0, [{ id: 'a', x: 5, y: 3, dir: 2, look: 'witch', talk: ['I sell candles that smell like "Ocean Regret." A certain little skunk goes wild for them.'] }]);
 house('fb_house2', 'fogbottom', 'A House', 1, [{ id: 'a', x: 2, y: 3, dir: 3, look: 'monk', talk: ['Some Nixies evolve only when they adore you. Treats and playtime at the Care Club. Battles together. Not fainting helps.'] }]);
 def('fogbottom', () => genTown({
@@ -329,13 +329,13 @@ def('fogbottom', () => genTown({
 
 def('route6', () => genRoute({
   id: 'route6', name: 'Route 6', orient: 'h', len: 54, biome: 'beach', lake: true, zone: 6,
-  trainers: tr('r6', 5, 6, [33, 37]), pickups: [['proteinshake', 2], ['fancysnack', 2], ['tape_tagyoureit', 1], ['oldsweater', 1], ['gummyspe', 1]],
-  wild: W(['Hooligoose', 31, 36, 14], ['Magpilfer', 31, 36, 12], ['Crabrawl', 31, 36, 12], ['Stoatally', 31, 36, 10], ['Vaultoise', 33, 37, 4], ['Capybuddy', 31, 35, 8]),
-  waterWild: W(['Piranhavoc', 31, 37, 30], ['Jellybeam', 30, 35, 20], ['Ottermatic', 33, 37, 8], ['Piranhappy', 30, 34, 20]),
+  trainers: tr('r6', 5, 6, [36, 40]), pickups: [['proteinshake', 2], ['fancysnack', 2], ['tape_tagyoureit', 1], ['oldsweater', 1], ['gummyspe', 1]],
+  wild: W(['Hooligoose', 34, 39, 14], ['Magpilfer', 34, 39, 12], ['Crabrawl', 34, 39, 12], ['Stoatally', 34, 39, 10], ['Vaultoise', 36, 40, 4], ['Capybuddy', 34, 38, 8]),
+  waterWild: W(['Piranhavoc', 34, 40, 30], ['Jellybeam', 33, 38, 20], ['Ottermatic', 36, 40, 8], ['Piranhappy', 33, 37, 20]),
 }));
 care('saltlick', 'Saltlick City');
 shop('saltlick', 'Saltlick City');
-hall(6, 'saltlick', 'Saltlick City', 6, [39, 41]);
+hall(6, 'saltlick', 'Saltlick City', 6, [43, 45]);
 house('sl_house1', 'saltlick', 'An Apartment', 0, [{ id: 'a', x: 5, y: 3, dir: 2, look: 'nerd', talk: ['An Exposed Nixie takes forty percent more damage. Synergy calls it "radical transparency."'] }]);
 house('sl_house2', 'saltlick', 'An Apartment', 1, [{ id: 'a', x: 2, y: 3, dir: 3, look: 'trader', name: 'Shady Trader', script: 'trader' }]);
 const HQ1 = ['###############', '#s..D.D.D...X.#', '#.............#', '#.DD.DD.DD.DD.#', '#.............#', '#.DD.DD.DD.DD.#', '#.............#', '#.P.........P.#', '#......M......#', '###############'];
@@ -345,9 +345,9 @@ def('hq1', () => genRoom({
   id: 'hq1', name: 'Synergy Solutions: Lobby', rows: HQ1, biome: 'office', exit: { to: 'saltlick', x: -1, y: -1 }, music: 'synergy', zone: 6,
   links: [{ x: 1, y: 1, to: 'hq2', tx: -1, ty: -1 }],
   npcs: [
-    { id: 'hq1_1', x: 3, y: 2, dir: 0, look: 'intern', trainer: registerTrainers(['hq1_1'], 10, [36, 39])[0], sight: 3 },
-    { id: 'hq1_2', x: 10, y: 4, dir: 2, look: 'manager', trainer: registerTrainers(['hq1_2'], 10, [37, 40])[0], sight: 4 },
-    { id: 'hq1_3', x: 6, y: 6, dir: 3, look: 'manager', trainer: registerTrainers(['hq1_3'], 10, [37, 40])[0], sight: 4 },
+    { id: 'hq1_1', x: 3, y: 2, dir: 0, look: 'intern', trainer: registerTrainers(['hq1_1'], 10, [39, 43])[0], sight: 3 },
+    { id: 'hq1_2', x: 10, y: 4, dir: 2, look: 'manager', trainer: registerTrainers(['hq1_2'], 10, [40, 44])[0], sight: 4 },
+    { id: 'hq1_3', x: 6, y: 6, dir: 3, look: 'manager', trainer: registerTrainers(['hq1_3'], 10, [40, 44])[0], sight: 4 },
     { id: 'desk', x: 12, y: 2, dir: 2, look: 'intern', name: 'Reception', talk: ['Welcome to Synergy Solutions! Do you have an appointment? Nobody does. Nobody ever has.', 'Wait. Your face is on our wall. "Employee of the Year," two years ago. Then somebody put a sticky note over it.'] },
   ],
 }));
@@ -355,9 +355,9 @@ def('hq2', () => genRoom({
   id: 'hq2', name: 'Synergy Solutions: Open Office', rows: HQ2, biome: 'office', music: 'synergy', zone: 6,
   links: [{ x: 1, y: 1, to: 'hq1', tx: -1, ty: -1 }, { x: 13, y: 1, to: 'hq3', tx: -1, ty: -1 }],
   npcs: [
-    { id: 'hq2_1', x: 4, y: 2, dir: 0, look: 'manager', trainer: registerTrainers(['hq2_1'], 10, [38, 41])[0], sight: 3 },
-    { id: 'hq2_2', x: 9, y: 4, dir: 2, look: 'intern', trainer: registerTrainers(['hq2_2'], 10, [38, 41])[0], sight: 4 },
-    { id: 'hq2_3', x: 4, y: 6, dir: 3, look: 'manager', trainer: registerTrainers(['hq2_3'], 10, [39, 42])[0], sight: 4 },
+    { id: 'hq2_1', x: 4, y: 2, dir: 0, look: 'manager', trainer: registerTrainers(['hq2_1'], 10, [42, 45])[0], sight: 3 },
+    { id: 'hq2_2', x: 9, y: 4, dir: 2, look: 'intern', trainer: registerTrainers(['hq2_2'], 10, [42, 45])[0], sight: 4 },
+    { id: 'hq2_3', x: 4, y: 6, dir: 3, look: 'manager', trainer: registerTrainers(['hq2_3'], 10, [43, 46])[0], sight: 4 },
     { id: 'syn_admin3', x: 11, y: 2, dir: 2, look: 'manager', trainer: 'syn_admin3', sight: 3 },
   ],
   pickups: [['proteinshake', 6, 6, 2], ['tape_paperjam', 12, 6]],
@@ -443,13 +443,13 @@ def('cinderhaven', () => {
 
 def('route8', () => genRoute({
   id: 'route8', name: 'Route 8', orient: 'h', len: 58, biome: 'snow', grass: 0.9, trees: 1.3, water: 2, zone: 8,
-  trainers: tr('r8', 7, 8, [46, 50]), pickups: [['brunch', 1], ['fancysnack', 3], ['tape_ward', 1], ['gummyspd', 1], ['gummyspa', 1], ['giftcard', 2]],
+  trainers: tr('r8', 7, 8, [49, 54]), pickups: [['brunch', 1], ['fancysnack', 3], ['tape_ward', 1], ['gummyspd', 1], ['gummyspa', 1], ['giftcard', 2]],
   sign: 'ROUTE 8. Black Diamond. Hot Chocolate: 2 Miles.',
-  wild: W(['Llamaste', 41, 47, 12], ['Baalwark', 42, 47, 8], ['Owlchemist', 43, 48, 5], ['Haymoose', 43, 48, 5], ['Polecatapult', 42, 47, 6], ['Deerest', 41, 47, 8], ['Coodetat', 41, 47, 10], ['Scapegoat', 42, 48, 6], ['Stoatally', 40, 45, 8]),
+  wild: W(['Llamaste', 44, 50, 12], ['Baalwark', 45, 50, 8], ['Owlchemist', 46, 52, 5], ['Haymoose', 46, 52, 5], ['Polecatapult', 45, 50, 6], ['Deerest', 44, 50, 8], ['Coodetat', 44, 50, 10], ['Scapegoat', 45, 52, 6], ['Stoatally', 43, 48, 8]),
 }));
 care('chillington', 'Chillington');
 shop('chillington', 'Chillington');
-hall(8, 'chillington', 'Chillington', 8, [50, 52]);
+hall(8, 'chillington', 'Chillington', 8, [54, 56]);
 house('cl_house1', 'chillington', 'A Chalet', 0, [{ id: 'a', x: 5, y: 3, dir: 2, look: 'librarian', talk: ['Mystics hum to store Mana, then spend all of it on one spell.', 'Hit them while they hum. Or bring Sp. Def. Vesper charges late fees in pain.'] }]);
 house('cl_house2', 'chillington', 'A Chalet', 1, [{ id: 'a', x: 2, y: 3, dir: 3, look: 'skier', talk: ['I came here for one ski season in 1996.', 'I\'m staying for this one too. Somebody has to keep the cocoa hot for whoever stops it.'] }]);
 def('chillington', () => genTown({
@@ -473,19 +473,19 @@ def('chillington', () => genTown({
 
 def('route9', () => genRoute({
   id: 'route9', name: 'Route 9', orient: 'v', len: 48, biome: 'snow', grass: 1, trees: 1.2, ledges: 3, zone: 9,
-  trainers: [...tr('r9', 6, 9, [51, 55]), 'rival5'], pickups: [['brunch', 2], ['espresso', 1], ['tape_lightshow', 1], ['birthdaycake', 1]],
+  trainers: [...tr('r9', 6, 9, [58, 62]), 'rival5'], pickups: [['brunch', 2], ['espresso', 1], ['tape_lightshow', 1], ['birthdaycake', 1]],
   sign: 'ROUTE 9. Last Chance For Snacks. Last Chance, Generally.',
-  wild: W(['Gnawty', 46, 52, 10], ['Kangaruin', 46, 52, 8], ['Iguanope', 46, 52, 8], ['Acrobat', 46, 52, 8], ['Chihuahorror', 46, 52, 8], ['Weevildoer', 46, 52, 8], ['Shellter', 46, 52, 6], ['Racketoon', 46, 52, 8], ['Ratchet', 46, 52, 6], ['Haymoose', 47, 52, 5]),
+  wild: W(['Gnawty', 52, 59, 10], ['Kangaruin', 52, 59, 8], ['Iguanope', 52, 59, 8], ['Acrobat', 52, 59, 8], ['Chihuahorror', 52, 59, 8], ['Weevildoer', 52, 59, 8], ['Shellter', 52, 58, 6], ['Racketoon', 52, 59, 8], ['Ratchet', 52, 59, 6], ['Haymoose', 53, 59, 5]),
 }));
 def('victoryroad1', () => genCave({
   id: 'victoryroad1', name: 'Victory Road', w: 36, h: 40, biome: 'icecave', gates: { s: 0.5 }, links: [{ to: 'victoryroad2', tx: -1, ty: -1 }], zone: 9, pools: 4,
-  trainers: tr('vr', 6, 9, [53, 57]), pickups: [['brunch', 2], ['espresso', 2], ['forbiddensnack', 1], ['gummyhp', 1]],
-  wild: W(['Escargoliath', 50, 55, 4], ['Scarabulk', 49, 55, 10], ['Baalwark', 49, 55, 8], ['Cosmole', 49, 55, 8], ['Acrobat', 49, 55, 10], ['Waxwitch', 49, 55, 8], ['Slimeball', 49, 55, 8], ['Cobblestoned', 49, 55, 8]),
+  trainers: tr('vr', 6, 9, [60, 65]), pickups: [['brunch', 2], ['espresso', 2], ['forbiddensnack', 1], ['gummyhp', 1]],
+  wild: W(['Escargoliath', 57, 62, 4], ['Scarabulk', 56, 62, 10], ['Baalwark', 56, 62, 8], ['Cosmole', 56, 62, 8], ['Acrobat', 56, 62, 10], ['Waxwitch', 56, 62, 8], ['Slimeball', 56, 62, 8], ['Cobblestoned', 56, 62, 8]),
 }));
 def('victoryroad2', () => genCave({
   id: 'victoryroad2', name: 'Victory Road Heights', w: 34, h: 36, biome: 'icecave', gates: { n: 0.5 }, links: [{ to: 'victoryroad1', tx: -1, ty: -1 }], zone: 9, pools: 3,
-  trainers: tr('vr2', 6, 9, [54, 58]), pickups: [['brunch', 2], ['tape_showstopper', 1], ['birthdaycake', 1]],
-  wild: W(['Scarabulk', 50, 56, 10], ['Baalwark', 50, 56, 8], ['Acrobat', 50, 56, 10], ['Waxwitch', 50, 56, 8], ['Slimeball', 50, 56, 8], ['Kangaruin', 50, 56, 8], ['Iguanope', 50, 56, 8]),
+  trainers: tr('vr2', 6, 9, [61, 66]), pickups: [['brunch', 2], ['tape_showstopper', 1], ['birthdaycake', 1]],
+  wild: W(['Scarabulk', 57, 64, 10], ['Baalwark', 57, 64, 8], ['Acrobat', 57, 64, 10], ['Waxwitch', 57, 64, 8], ['Slimeball', 57, 64, 8], ['Kangaruin', 57, 64, 8], ['Iguanope', 57, 64, 8]),
   npcs: [{ id: 'legend153', look: 'baby', dir: 0, nixie: sid('Corgiggle'), script: 'legend:Corgiggle', showIf: 'champion', hideIf: 'got_Corgiggle' }],
 }));
 care('plateau', 'Tamer Plateau');

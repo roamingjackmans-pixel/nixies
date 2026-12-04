@@ -304,14 +304,14 @@ export interface ZoneConf {
 
 export const ZONES: Record<number, ZoneConf> = {
   1: { style: 'bulwark', lo: 4, hi: 8, min: 1, max: 2, ai: 'basic', hand: 3, iv: 6, ev: 0 },
-  2: { style: 'flurry', lo: 10, hi: 15, min: 2, max: 3, ai: 'basic', hand: 3, iv: 10, ev: 0 },
-  3: { style: 'venom', lo: 16, hi: 22, min: 2, max: 3, ai: 'basic', hand: 4, iv: 12, ev: 20 },
-  4: { style: 'spiker', lo: 23, hi: 29, min: 2, max: 4, ai: 'smart', hand: 4, iv: 15, ev: 40 },
-  5: { style: 'nurturer', lo: 29, hi: 35, min: 3, max: 4, ai: 'smart', hand: 4, iv: 18, ev: 60 },
-  6: { style: 'saboteur', lo: 35, hi: 41, min: 3, max: 4, ai: 'smart', hand: 4, iv: 20, ev: 80 },
+  2: { style: 'flurry', lo: 10, hi: 14, min: 2, max: 3, ai: 'basic', hand: 3, iv: 10, ev: 0 },
+  3: { style: 'venom', lo: 15, hi: 20, min: 2, max: 3, ai: 'basic', hand: 4, iv: 12, ev: 20 },
+  4: { style: 'spiker', lo: 27, hi: 34, min: 2, max: 4, ai: 'smart', hand: 4, iv: 15, ev: 40 },
+  5: { style: 'nurturer', lo: 30, hi: 37, min: 3, max: 4, ai: 'smart', hand: 4, iv: 18, ev: 60 },
+  6: { style: 'saboteur', lo: 38, hi: 45, min: 3, max: 4, ai: 'smart', hand: 4, iv: 20, ev: 80 },
   7: { style: 'berserker', lo: 41, hi: 47, min: 3, max: 4, ai: 'smart', hand: 4, iv: 22, ev: 100 },
-  8: { style: 'mystic', lo: 46, hi: 52, min: 3, max: 4, ai: 'ace', hand: 4, iv: 24, ev: 120 },
-  9: { style: 'slugger', lo: 52, hi: 58, min: 4, max: 4, ai: 'ace', hand: 4, iv: 26, ev: 160 },
+  8: { style: 'mystic', lo: 49, hi: 56, min: 3, max: 4, ai: 'ace', hand: 4, iv: 24, ev: 120 },
+  9: { style: 'slugger', lo: 59, hi: 66, min: 4, max: 4, ai: 'ace', hand: 4, iv: 26, ev: 160 },
   // Synergy Solutions staff: Saboteurs and Tricksters, levels set per map
   10: { style: 'saboteur', lo: 12, hi: 16, min: 2, max: 3, ai: 'basic', hand: 3, iv: 10, ev: 0 },
 };
@@ -397,23 +397,23 @@ const BOSSES: TrainerDef[] = [
     'I\'m Brenda, president of the Pebblebrook Homeowners Association. Your Nixies are not regulation height. Neither is your attitude.',
     'This is going in the newsletter. Under "Disappointments."',
     'I\'ve fined myself forty dollars for losing. Rules are rules.', { ai: 'smart', iv: 12, ev: 0, hand: 4 }),
-  boss('tamer2', 'Coach Kyle', 'Master Tamer', 'crossfit', [T('Peckish', 18), T('Bumblebrat', 19), T('Nibblit', 19), T('Jabbit', 20)],
+  boss('tamer2', 'Coach Kyle', 'Master Tamer', 'crossfit', [T('Peckish', 17), T('Bumblebrat', 18), T('Nibblit', 18), T('Jabbit', 19)],
     'WHAT\'S UP, FAM! Coach Kyle! We don\'t do one big rep here, we do FIFTY SMALL ONES, FAST! EVERY HIT IS A REP! LET\'S GO!',
     'That... was a great set. I\'m going to go throw up in a bucket. It\'s a good thing. It means it worked.',
     'Hydrate! I\'m serious! I\'m always serious about that!', { ai: 'smart', iv: 18, ev: 40 }),
-  boss('tamer3', 'Marguerite', 'Master Tamer', 'winemom', [T('Toadstool', 25), T('Hissyfit', 26), T('Odorable', 26), T('Rattlynx', 29)],
+  boss('tamer3', 'Marguerite', 'Master Tamer', 'winemom', [T('Toadstool', 23), T('Hissyfit', 24), T('Odorable', 24), T('Rattlynx', 27)],
     'Darling. Sit. I\'m Marguerite. Everyone here picks their poison, and mine is a dry white and watching things slowly fall apart.',
     'Well. That aged badly.',
     'Poison is patient, sweetie. So is whatever is putting those little collars on the fishermen\'s Nixies. I don\'t like anything, darling, but I especially don\'t like that.', { iv: 20, ev: 60 }),
-  boss('tamer4', 'Dusty', 'Master Tamer', 'biker', [T('Cactitude', 27), T('Hedgehurt', 28), T('Geckouch', 28), T('Urchitect', 30)],
+  boss('tamer4', 'Dusty', 'Master Tamer', 'biker', [T('Cactitude', 32), T('Hedgehurt', 33), T('Geckouch', 33), T('Urchitect', 35)],
     'Name\'s Dusty. Forty years I been tellin\' folks: don\'t touch. Don\'t touch the cactus. Don\'t touch the hog. They touch anyway.',
     'Huh. You touched it and lived.',
     'Hit me once, hard, and I respect you. That\'s the lesson. Here\'s the other one: anything that makes a Nixie go quiet ain\'t its friend.', { iv: 22, ev: 80 }),
-  boss('tamer5', 'Fern', 'Master Tamer', 'monk', [T('Llamaste', 36), T('Koalmdown', 37), T('Capybarista', 37), T('Deerest', 39)],
+  boss('tamer5', 'Fern', 'Master Tamer', 'monk', [T('Llamaste', 38), T('Koalmdown', 39), T('Capybarista', 39), T('Deerest', 41)],
     'Welcome to the Fogbottom Wellness Center. I\'m Fern. Synergy offered to "partner" with us: calm, obedient Nixies, guaranteed. I said no. Let me show you what a Nixie that chose to stay looks like.',
     'I am choosing to feel grateful for this. And I am. Somebody needs to be this strong right now.',
     'Everything heals with time. Nobody mentions how much time. And they are not giving anyone any.', { iv: 24, ev: 100 }),
-  boss('tamer6', 'Phyllis', 'Master Tamer', 'librarian', [T('Purrpetrator', 40), T('Coodetat', 41), T('Motheaten', 41), T('Ratchet', 43)],
+  boss('tamer6', 'Phyllis', 'Master Tamer', 'librarian', [T('Purrpetrator', 44), T('Coodetat', 45), T('Motheaten', 45), T('Ratchet', 47)],
     'Phyllis. Internal Audit. I have audited Synergy Solutions every week for two years. I know what they did, and who it hurt. What I need to know is whether you can stand up to them. Sign here. Then show me.',
     'Finding: more than adequate. I will need that in triplicate. And then I will need you to go up that tower.',
     'I never raise my voice. I lower everyone else\'s numbers. Theirs are going to zero.', { iv: 26, ev: 120 }),
@@ -421,7 +421,7 @@ const BOSSES: TrainerDef[] = [
     'I\'M REX "THE WRECKING BALL" KOWALSKI! THIS TOWN HAS FOUR NIXIES LEFT WITHOUT A COLLAR ON, AND THEY\'RE ALL MINE! YOU WANT TO GO UP AGAINST THAT THING? YOU GO THROUGH ME FIRST!',
     'That\'s the bell. ...You\'re the real deal, kid. GO. I\'LL KEEP THE LIGHTS ON HERE.',
     'Nobody puts a collar on my Nixies. Not while I\'ve got knees. I\'ve got ONE knee. It\'ll do.', { iv: 28, ev: 150 }),
-  boss('tamer8', 'Vesper', 'Master Tamer', 'goth', [T('Mothematics', 51), T('Kitsunova', 51), T('Owlchemist', 52), T('Chandelich', 54)],
+  boss('tamer8', 'Vesper', 'Master Tamer', 'goth', [T('Mothematics', 55), T('Kitsunova', 55), T('Owlchemist', 56), T('Chandelich', 58)],
     'Shh. This is a library. I am Vesper. I have read every book here, and they all end the same way: somebody builds a thing they cannot take back. I want to know whether you are a different kind of book.',
     'A twist ending. I despise those. ...Thank you.',
     'I hum, I think, and then I end the conversation. Go and end this one.', { iv: 30, ev: 200 }),
@@ -431,48 +431,48 @@ const BOSSES: TrainerDef[] = [
     'Well, well. If it isn\'t my favorite cautionary tale. Still living at your mom\'s? I picked the one that beats yours. Obviously.',
     'Beginner\'s luck. I let you have that. For your self-esteem.',
     'I\'m not mad. I\'m just disappointed. In you. As usual.', { ai: 'basic', hand: 3, iv: 10, ev: 0, money: 300 }),
-  boss('rival2', 'Trent', 'Rival', 'rival', [T('Peckpocket', 13), T('Meowlice', 14), T('Dillow', 15)],
+  boss('rival2', 'Trent', 'Rival', 'rival', [T('Peckpocket', 12), T('Meowlice', 13), T('Dillow', 14)],
     'Oh good, you made it out of the first town. I\'ve already got a sponsorship. Synergy Solutions! They gave me a lanyard. For me, not my Nixies. Yet.',
     'This doesn\'t count. I wasn\'t hydrated.', 'Do you want a lanyard? It\'s a ground-floor opportunity.', { ai: 'smart', iv: 16, ev: 20 }),
-  boss('rival3', 'Trent', 'Rival', 'rival', [T('Magpilfer', 27), T('Purrpetrator', 28), T('Pinchkin', 28), T('Barricadillo', 30)],
+  boss('rival3', 'Trent', 'Rival', 'rival', [T('Magpilfer', 32), T('Purrpetrator', 33), T('Pinchkin', 33), T('Barricadillo', 35)],
     'You again. I\'m doing great, by the way. I have a podcast now. Four listeners. Three are me.',
     'I\'m going to talk about this on the show. Unfavorably.', 'Episode nine: "People Who Peaked After High School." Also, Synergy wants my Nixies to wear the merch. The merch is a collar. That\'s normal, right? Right?', { iv: 22, ev: 60 }),
   boss('rival4', 'Trent', 'Rival', 'rival', [T('Magpilfer', 40), T('Purrpetrator', 41), T('Crabrawl', 41), T('Barricadillo', 43)],
     'Synergy made me Regional Vice President. They put a Lanyard on my oldest Nixie. He stopped being him. I cut it off with kitchen scissors at three in the morning, and he bit me, and I cried. I need to hit something that isn\'t me. Come on.',
     'Yeah. You\'re the one who can fix this. I hate that. I\'m so glad it\'s you.', 'I\'m going back down to Saltlick. Somebody has to cut lanyards off. I have scissors now. I have a lot of scissors.', { iv: 26, ev: 100 }),
-  boss('rival5', 'Trent', 'Rival', 'rival', [T('Corvillain', 55), T('Catastrophe', 56), T('Clobster', 56), T('Armadillord', 58)],
+  boss('rival5', 'Trent', 'Rival', 'rival', [T('Corvillain', 62), T('Catastrophe', 64), T('Clobster', 64), T('Armadillord', 66)],
     'Last stop before the League. I\'m not here to stop you. I\'m here to make sure you\'re ready, because nobody else is. Come on. Everything you\'ve got.',
     'You\'re ready. Go. I\'ll hold the road. Nothing in a lanyard gets past me tonight.',
     'GO! I\'ve got this! I mostly have this!', { iv: 30, ev: 220 }),
 
   // ---- Synergy Solutions LLC
-  boss('syn_admin1', 'Doug from Sales', 'Regional Lead', 'manager', [T('Squabble', 13), T('Ingrat', 14), T('Rascoon', 15)],
+  boss('syn_admin1', 'Doug from Sales', 'Regional Lead', 'manager', [T('Squabble', 12), T('Ingrat', 13), T('Rascoon', 14)],
     'Hi there! Doug, Synergy Solutions! Quick question: is your Nixie happy? With a Synergy Lanyard, it\'ll be happy ALL THE TIME! Guaranteed! Legally!',
     'I\'m going to follow up on this by email. Forty times.', 'Did you get my emails?', { ai: 'smart', iv: 14, ev: 20, tune: 'synergy', hand: 3 }),
-  boss('syn_admin2', 'Sharon from HR', 'Vice President', 'manager', [T('Motheaten', 26), T('Racketoon', 27), T('Squabble', 27), T('Weevilish', 28)],
+  boss('syn_admin2', 'Sharon from HR', 'Vice President', 'manager', [T('Motheaten', 24), T('Racketoon', 25), T('Squabble', 25), T('Weevilish', 26)],
     'Sharon, People Operations. Oh. Oh, it\'s you. I did your exit interview. You built the Lanyard, and then we let you go. I\'m afraid I\'ll have to let you go again.',
     'I\'ll be documenting this. ...Off the record? Document it too.', 'Everything you say goes in your file. Your file is very thick. Most of it is the thing you built.', { iv: 22, ev: 60, tune: 'synergy' }),
-  boss('syn_admin3', 'Doug from Sales', 'Senior Regional Lead', 'manager', [T('Coodetat', 43), T('Ratchet', 44), T('Kleptocoon', 45), T('Weevildoer', 45)],
+  boss('syn_admin3', 'Doug from Sales', 'Senior Regional Lead', 'manager', [T('Coodetat', 47), T('Ratchet', 48), T('Kleptocoon', 49), T('Weevildoer', 49)],
     'It\'s Doug! From before! I got promoted! I haven\'t slept! The Engine sends me new quotas at four in the morning! It KNOWS when I\'m asleep! THE NUMBERS HAVE TO GO UP!',
     'The numbers went down. Oh no. It\'s going to notice. It notices everything.', 'I\'m going to open a little bakery. Somewhere far away. Somewhere with no Wi-Fi.', { iv: 26, ev: 120, tune: 'synergy' }),
-  boss('syn_ceo', 'Brock Sterling', 'Chief Vision Officer', 'ceo', [T('Catastrophe', 45), T('Shameleon', 45), T('Corvillain', 46), T('Bureaucrat', 47)],
+  boss('syn_ceo', 'Brock Sterling', 'Chief Vision Officer', 'ceo', [T('Catastrophe', 49), T('Shameleon', 49), T('Corvillain', 50), T('Bureaucrat', 51)],
     'Brock Sterling. Founder. Visionary. Your old boss, technically. You built my favorite product: every Nixie a brand ambassador, every ambassador on a Lanyard, every Lanyard on the Engine. All I did was change one word. "Read," to "write."',
     'Fine. FINE. You win. You are also far too late.', 'It isn\'t here any more. It hasn\'t needed me for months. Nobody needs me. Do you know how that feels? ...Right. You do.', { iv: 30, ev: 200, tune: 'synergy' }),
 
   // ---- the World Tamer League
-  boss('elite1', 'Coach Ruth', 'League Four', 'elite1', [T('Kangaruin', 54), T('Batteram', 54), T('Haymoose', 55), T('Unbearable', 56)],
+  boss('elite1', 'Coach Ruth', 'League Four', 'elite1', [T('Kangaruin', 61), T('Batteram', 61), T('Haymoose', 62), T('Unbearable', 64)],
     'Ruth. Forty years coaching boxing. One piece of advice, and I give it to everyone: don\'t get hit. Tonight, don\'t you dare get hit. That thing in the tower doesn\'t give second rounds.',
     'Good. You hit back. Most don\'t. Keep hitting back.', 'One clean punch. That\'s all it ever takes. Go on. The next room\'s worse, and the clock\'s running.', { tune: 'league', iv: 31, ev: 252 }),
-  boss('elite2', 'The Amazing Gary', 'League Four', 'elite2', [T('Acrobat', 55), T('Polecatapult', 55), T('Mocktopus', 56), T('Kleptocoon', 57)],
+  boss('elite2', 'The Amazing Gary', 'League Four', 'elite2', [T('Acrobat', 62), T('Polecatapult', 62), T('Mocktopus', 64), T('Kleptocoon', 65)],
     'Ladies and gentlemen! Pick a card! Any card! ...No. Not tonight. Every screen in the region is about to go wrong. So here\'s my last trick: I make you strong enough to stop it.',
     'And for my final trick: I step aside. Go.', 'A magician never reveals his secrets. Here\'s one anyway: you can do this.', { tune: 'league', iv: 31, ev: 252 }),
-  boss('elite3', 'Pat and Pat', 'League Four', 'elite3', [T('Bufoon', 55), T('Quillotine', 55), T('Hisstrionic', 56), T('Cactastrophe', 57)],
+  boss('elite3', 'Pat and Pat', 'League Four', 'elite3', [T('Bufoon', 62), T('Quillotine', 62), T('Hisstrionic', 64), T('Cactastrophe', 65)],
     'We\'re Pat and Pat, Pest Control. Thirty years getting things out of walls that don\'t want to leave. Tonight that\'s the Engine. Show us you\'re the right tool for the job.',
     'You\'ll do. We\'ll send Synergy the invoice.', 'Zero repeat customers in thirty years. Let\'s make it zero repeat Engines.', { tune: 'league', iv: 31, ev: 252 }),
-  boss('elite4', 'The Landlord', 'League Four', 'elite4', [T('Vaultoise', 56), T('Capybarista', 56), T('Escargoliath', 57), T('Boulderdash', 58)],
+  boss('elite4', 'Lester Lease', 'League Four', 'elite4', [T('Vaultoise', 64), T('Capybarista', 64), T('Escargoliath', 65), T('Boulderdash', 66)],
     'I own this room. I own the last three rooms. And last spring I sold the naming rights to the whole League to Synergy Solutions, for a great deal of money. That broadcast tower is mine. What runs in it now is not. Beat me and I\'ll unlock the door.',
     'You\'ll be hearing from my lawyer. He\'s also me. ...Go. Fix what I let in.', 'Rent\'s going up. It\'s always going up. That\'s my whole thing. But not like this. Never like this.', { tune: 'league', iv: 31, ev: 252 }),
-  boss('champion', 'Mom', 'World Champion', 'champion', [T('Motherclucker', 57), T('Jaguarattle', 57), T('Bureaucrat', 58), T('Mantislam', 59)],
+  boss('champion', 'Mom', 'World Champion', 'champion', [T('Motherclucker', 65), T('Jaguarattle', 65), T('Bureaucrat', 66), T('Mantislam', 67)],
     'Hi, honey. Surprised? Nineteen years I\'ve held this title, and for the last two I\'ve kept that thing out of our valley with four Nixies and a very firm voice. I can\'t stop it. It doesn\'t answer to me. It answers to whoever built it. So show me you\'re ready.',
     'Oh, sweetheart. Look at you. ...The broadcast room is through the back. Go and turn it off. And then you\'re doing the dishes.',
     'I\'m so proud of you. Go. I\'m right behind you.', { tune: 'league', iv: 28, ev: 200, money: 20000 }),
@@ -498,15 +498,45 @@ export function baseTrainer(id: string): TrainerDef {
 }
 
 /**
+ * The Level cap each Master Tamer sets (its strongest Nixie), and the World Tamer League's (the Champion's, for all
+ * five fights), in each difficulty: Cakewalk, Normy, Hardcore. The owner's numbers (2026-12-04). Normy is how levels
+ * are written, here and in world/maps.ts: each zone's wild Nixies and tamers sit below its Master Tamer, and the eight
+ * and the Champion are written at exactly these. Cakewalk and Hardcore are made from Normy along the line through
+ * these points (levelIn), so each Master Tamer lands on its own cap there too.
+ */
+export const CAPS: readonly (readonly [id: string, cake: number, normy: number, hard: number])[] = [
+  ['tamer1', 9, 10, 11],
+  ['tamer2', 16, 19, 21],
+  ['tamer3', 23, 27, 30],
+  ['tamer4', 30, 35, 38],
+  ['tamer5', 36, 41, 45],
+  ['tamer6', 42, 47, 51],
+  ['tamer7', 47, 52, 57],
+  ['tamer8', 52, 58, 63],
+  ['champion', 60, 67, 75],
+];
+
+/** a level as written (Normy) as it is in Cakewalk (0) or Hardcore (2): along the line through CAPS, never below 2 */
+export function levelIn(lv: number, d: 0 | 2): number {
+  if (lv <= 2) return lv;
+  const pts: [number, number][] = [[2, 2], ...CAPS.map((c): [number, number] => [c[2], c[1 + d] as number])];
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1]!;
+    const [x1, y1] = pts[i]!;
+    if (lv <= x1) return Math.max(2, Math.round(y0 + ((lv - x0) * (y1 - y0)) / (x1 - x0)));
+  }
+  const [x, y] = pts[pts.length - 1]!;
+  return Math.min(100, Math.max(2, Math.round((lv * y) / x)));
+}
+
+/**
  * Hardcore (src/world/rules.ts): the same tamers, stronger and sharper. Bosses (Master Tamers, Trent, Synergy and
- * the League) get HARD.boss more levels (HARD_BOSS for one boss), perfect genes, full effort and the best AI; route
- * tamers get HARD.route more levels, better genes and effort, and play one notch better. Tuned with the counters
- * simulation (HARD=1 npx vitest run --config vitest.sim.config.ts counters -> docs/balance/counters-hardcore.md) so
- * a team built for the fight wins and a thrown-together one does not.
+ * the League) are raised along CAPS (the whole team by as many levels as its best), with perfect genes, full effort
+ * and the best AI; route tamers get HARD.route more levels, better genes and effort, and play one notch better. See
+ * the counters simulation (HARD=1 npx vitest run --config vitest.sim.config.ts counters ->
+ * docs/balance/counters-hardcore.md) for how hard each fight is.
  */
 export const HARD = {
-  /** bosses: this share of their strongest Nixie's level, as extra levels for the whole team */
-  bossLv: 0.06,
   /** bosses: genes at least this good, and this much more effort */
   bossIv: 24,
   bossEv: 60,
@@ -515,12 +545,9 @@ export const HARD = {
   routeIv: 8,
   routeEv: 40,
 };
-/** a few levels more or fewer for one boss, after the simulation (docs/balance/counters-hardcore.md) */
-export const HARD_BOSS: Record<string, number> = { elite1: 6, elite2: 4, elite3: 4, elite4: 4 };
-
 function harden(t: TrainerDef): TrainerDef {
   const top = Math.max(...t.team.map((s) => s.lv));
-  const up = t.boss ? Math.round(top * HARD.bossLv) + (HARD_BOSS[t.id] ?? 0) : HARD.route;
+  const up = t.boss ? levelIn(top, 2) - top : HARD.route;
   return {
     ...t,
     team: t.team.map((s) => ({ ...s, lv: Math.min(100, s.lv + up) })),
@@ -532,14 +559,15 @@ function harden(t: TrainerDef): TrainerDef {
 const hardMade = new Map<string, TrainerDef>();
 
 /**
- * Cakewalk (Rules.easy), the easiest of the three difficulties: every foe, wild or a tamer's, is met a fifth lower in
- * level (never below 2) and plays one notch sloppier (game/ai.ts EASIER), and every Nixie beaten gives experience as
- * if it were `xp` levels higher (scenes/progress.ts awardBattle).
+ * Cakewalk (Rules.easy), the easiest of the three difficulties: every foe, wild or a tamer's, is met lower, along
+ * CAPS (levelIn: each Master Tamer at its Cakewalk cap, and everything else in step), plays one notch sloppier
+ * (game/ai.ts EASIER), and every Nixie beaten gives experience as if it were `xp` levels higher
+ * (scenes/progress.ts awardBattle).
  */
-export const CAKE = { lv: 0.8, xp: 5 };
+export const CAKE = { xp: 5 };
 export const cakewalk = (): boolean => !!G.save.rules?.easy && !G.save.rules.hard;
 /** Cakewalk: the level a foe is met at */
-export const lowerLevel = (lv: number): number => (lv <= 2 ? lv : Math.max(2, Math.round(lv * CAKE.lv)));
+export const lowerLevel = (lv: number): number => levelIn(lv, 0);
 function soften(t: TrainerDef): TrainerDef {
   return { ...t, team: t.team.map((s) => ({ ...s, lv: lowerLevel(s.lv) })), ai: EASIER[t.ai] };
 }
