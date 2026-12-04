@@ -129,7 +129,7 @@ test('autotune', () => {
 
     const err: Record<string, { sum: number; w: number }> = {};
     for (const kit of Object.keys(KITS)) {
-      const style = kit.replace(/[AB]$/, '') as StyleId;
+      const style = kit.replace(/[A-D]$/, '') as StyleId;
       for (const lv of BANDS) {
         const e = table[lv]![style]! - 0.5;
         const w = WEIGHT[lv] ?? 1;

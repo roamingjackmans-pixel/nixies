@@ -221,6 +221,225 @@ S('entropy', 'Entropy', 'saboteur', 4, 200, 1, { fx: [down('def'), down('spd'), 
 P('timeskip', 'Time Skip', 'trickster', 4, 115, 1, { quick: true, stat: 'spe' });
 S('lastcall', 'Last Call', 'venom', 4, 180, 1, { fx: [poison(6), { k: 'burst', n: 1 }] });
 
+// ------------------------------------------------------------------ 1.1.0: luck. Moves that aim, blind and look for the soft spot
+// Accuracy is always the user's own: these raise it, lower the foe's, or (a few reckless ones) lower the user's. Nothing
+// makes a Nixie harder to hit. Focus makes critical hits likelier; Braced keeps them off you.
+U('zeroin', 'Zero In', 'any', 1, [add('focus', 2)]);
+U('squint', 'Squint', 'any', 1, [aim(1)]);
+U('sandkick', 'Sand Kick', 'any', 1, [blind(1)]);
+P('luckyswing', 'Lucky Swing', 'any', 2, 175, 1, { crit: 25 });
+S('flash', 'Flash', 'any', 2, 150, 1, { fx: [blind(1)] });
+U('steadynerves', 'Steady Nerves', 'any', 2, [aim(2), add('braced', 2)]);
+P('wildswing', 'Wild Swing', 'any', 3, 300, 1, { acc: 75 });
+S('wildbeam', 'Wild Beam', 'any', 3, 300, 1, { acc: 75 });
+
+P('flutterkick', 'Flutter Kick', 'flurry', 1, 48, 4);
+P('hailofblows', 'Hail of Blows', 'flurry', 2, 62, 4, { crit: 10 });
+U('eyesonprize', 'Eyes on the Prize', 'flurry', 2, [aim(1), add('mom', 2)], { quick: true });
+P('whirlwind', 'Whirlwind', 'flurry', 3, 70, 4, { fx: [blind(1)] });
+P('peppering', 'Peppering', 'flurry', 3, 52, 6);
+P('stormofblows', 'Storm of Blows', 'flurry', 4, 46, 8, { acc: 85 });
+
+P('bullrush', 'Bull Rush', 'slugger', 1, 220, 1, { acc: 85 });
+U('sizeup', 'Size Them Up', 'slugger', 1, [add('focus', 1), add('charge', 40)]);
+P('crackback', 'Crack Back', 'slugger', 2, 240, 1, { crit: 20 });
+P('groundpound', 'Ground Pound', 'slugger', 3, 250, 1, { fx: [blind(1)] });
+U('deepfocus', 'Deep Focus', 'slugger', 3, [add('focus', 3), aim(1)]);
+P('knockout', 'Knockout Punch', 'slugger', 4, 400, 1, { acc: 80, crit: 15 });
+
+U('headdown', 'Head Down', 'bulwark', 1, [guard(200), add('braced', 3)], { prio: 1 });
+P('shouldercharge', 'Shoulder Charge', 'bulwark', 2, 300, 1, { stat: 'def', acc: 90 });
+U('bedrock', 'Bedrock', 'bulwark', 2, [con(1), add('braced', 3)]);
+P('rockfall', 'Rockfall', 'bulwark', 3, 150, 3, { stat: 'def', acc: 85 });
+U('dustcloud', 'Dust Cloud', 'bulwark', 3, [blind(2), guard(150)]);
+P('tremor', 'Tremor', 'bulwark', 4, 420, 1, { stat: 'def', acc: 85, fx: [blind(1)] });
+
+S('pinpoint', 'Pinpoint', 'mystic', 1, 130, 1, { sure: true });
+U('thirdeye', 'Third Eye', 'mystic', 2, [aim(2), add('mana', 2)]);
+S('glare', 'Glare', 'mystic', 2, 180, 1, { fx: [blind(1)] });
+S('starshower', 'Star Shower', 'mystic', 3, 72, 4, { acc: 90 });
+U('foresight', 'Foresight', 'mystic', 3, [add('focus', 2), aim(1), add('mana', 1)]);
+S('comet', 'Comet', 'mystic', 4, 330, 1, { acc: 80, fx: [add('mana', 1)] });
+
+U('inkspray', 'Ink Spray', 'venom', 1, [poison(2), blind(1)]);
+U('toxicmist', 'Toxic Mist', 'venom', 2, [poison(5), blind(1)]);
+P('venomfang', 'Venom Fang', 'venom', 2, 180, 1, { crit: 20, fx: [poison(3)] });
+S('acidrain', 'Acid Rain', 'venom', 3, 70, 3, { onHit: [poison(1)], fx: [down('spd')] });
+S('blight', 'Blight', 'venom', 4, 240, 1, { acc: 85, fx: [poison(6)] });
+
+U('caltrops', 'Caltrops', 'spiker', 1, [thorns(45), aim(1)]);
+P('quillvolley', 'Quill Volley', 'spiker', 2, 110, 3, { acc: 90, fx: [thorns(15)] });
+U('bramblepatch', 'Bramble Patch', 'spiker', 2, [thorns(50), blind(1)]);
+P('spikeslam', 'Spike Slam', 'spiker', 3, 380, 1, { stat: 'def', fx: [thorns(20)] });
+P('ironmaiden', 'Iron Maiden', 'spiker', 4, 1100, 1, { stat: 'thorns', acc: 85 });
+
+U('warmmilk', 'Warm Milk', 'nurturer', 1, [heal(22), add('braced', 2)]);
+S('kindlight', 'Kind Light', 'nurturer', 2, 200, 1, { drain: 40, fx: [blind(1)] });
+U('eyedrops', 'Eye Drops', 'nurturer', 2, [aim(2), { k: 'cleanse' }]);
+P('mamabear', 'Mama Bear', 'nurturer', 3, 240, 1, { drain: 35, crit: 15 });
+U('sanctuary', 'Sanctuary', 'nurturer', 4, [heal(30), add('braced', 3), add('regen', 3)]);
+
+P('swingwildly', 'Swing Wildly', 'berserker', 1, 190, 1, { acc: 85, recoil: 10 });
+U('bloodlust', 'Bloodlust', 'berserker', 2, [add('focus', 2), up('atk')], { cost: 10 });
+P('savagebite', 'Savage Bite', 'berserker', 2, 160, 1, { crit: 25, scale: { per: 'missingHp', pct: 1, max: 100 } });
+U('seethe', 'Seethe', 'berserker', 3, [add('focus', 3), dizzy(1), up('atk')]);
+P('berserk', 'Berserk', 'berserker', 4, 120, 3, { acc: 80, recoil: 15, scale: { per: 'missingHp', pct: 1, max: 100 } });
+
+U('pocketsand', 'Pocket Sand', 'trickster', 1, [blind(2)], { quick: true });
+P('lowblow', 'Low Blow', 'trickster', 2, 120, 1, { stat: 'spe', crit: 30 });
+U('smokemirrors', 'Smoke and Mirrors', 'trickster', 2, [blind(1), { k: 'draw', n: 1 }], { quick: true });
+P('misdirection', 'Misdirection', 'trickster', 3, 190, 1, { stat: 'spe', sure: true, fx: [blind(1)] });
+U('deadeye', 'Dead Eye', 'trickster', 3, [aim(2), add('focus', 2)], { quick: true });
+P('vanishingact', 'Vanishing Act', 'trickster', 4, 280, 1, { stat: 'spe', crit: 25 });
+
+U('evileye', 'Evil Eye', 'saboteur', 1, [blind(1), down('atk')]);
+U('smudgelens', 'Smudge the Lens', 'saboteur', 2, [blind(2)]);
+P('misprint', 'Misprint', 'saboteur', 2, 195, 1, { fx: [blind(1)] });
+U('redherring', 'Red Herring', 'saboteur', 3, [blind(1), add('expose', 1, 'foe'), down('spe')]);
+S('hex', 'Hex', 'saboteur', 3, 230, 1, { scale: { per: 'foeDebuffs', pct: 25, max: 200 }, fx: [blind(1)] });
+U('blackout', 'Blackout', 'saboteur', 4, [blind(3), add('jam', 1, 'foe')], { exhaust: true });
+
+// ------------------------------------------------------------------ 1.1.0: a move of its own for every family
+// (kits.ts SIG_OF says whose is whose; each family learns its own late, after its last evolution)
+P('peckorder', 'Pecking Order', 'flurry', 3, 64, 5, { prio: 1, crit: 10 });
+P('hivemind', 'Hive Mind', 'flurry', 3, 50, 7, { onHit: [add('mom', 1)] });
+P('gnawgnaw', 'Gnaw Gnaw Gnaw', 'flurry', 3, 66, 5, { pierce: 0.25 });
+P('rabbitpunch', 'Rabbit Punches', 'flurry', 3, 72, 4, { prio: 1 });
+P('feedingfrenzy', 'Feeding Frenzy', 'flurry', 3, 58, 6, { drain: 20 });
+P('tapdance', 'Tap Dance', 'flurry', 3, 40, 8, { fx: [blind(1)] });
+P('otterauto', 'Otter Auto', 'flurry', 3, 70, 5, { sure: true });
+P('galeforce', 'Gale Force', 'flurry', 4, 66, 5, { onHit: [add('mom', 1)], fx: [blind(1)] });
+P('chainlightning', 'Chain Lightning', 'flurry', 4, 54, 6, { crit: 15 });
+P('sandblast', 'Sandblast', 'flurry', 3, 60, 5, { fx: [blind(1)] });
+S('sunbeams', 'Sunbeams', 'flurry', 4, 60, 6);
+P('cuttingwind', 'Cutting Wind', 'flurry', 4, 74, 4, { crit: 25, pierce: 0.3 });
+
+P('bearknuckles', 'Bear Knuckles', 'slugger', 3, 320, 1, { acc: 90 });
+P('crusherclaw', 'Crusher Claw', 'slugger', 3, 280, 1, { pierce: 0.3 });
+P('batteringram', 'Battering Ram', 'slugger', 3, 330, 1, { recoil: 20 });
+P('pouchpunch', 'Pouch Punch', 'slugger', 3, 240, 1, { prio: 1 });
+P('snapshot', 'Snap Shot', 'slugger', 4, 300, 1, { prio: 1, crit: 20, acc: 90 });
+P('antlerclash', 'Antler Clash', 'slugger', 3, 320, 1, { fx: [con(-1, 2, 'foe')] });
+P('hippoflop', 'Hippo Flop', 'slugger', 3, 350, 1, { acc: 85 });
+P('faultline', 'Fault Line', 'slugger', 4, 360, 1, { acc: 85, fx: [blind(1)] });
+P('magmajaws', 'Magma Jaws', 'slugger', 4, 330, 1, { crit: 15, fx: [add('expose', 1, 'foe')] });
+P('lodestone', 'Lodestone Pull', 'slugger', 3, 280, 1, { sure: true });
+P('meteorstrike', 'Meteor Strike', 'slugger', 4, 420, 1, { acc: 75, crit: 20 });
+P('stormhorns', 'Storm Horns', 'slugger', 4, 320, 1, { fx: [down('spe')] });
+
+U('hideinshell', 'Hide in the Shell', 'bulwark', 3, [guard(500), add('braced', 2)], { prio: 1 });
+P('rolldownhill', 'Roll Downhill', 'bulwark', 3, 140, 3, { stat: 'def', acc: 90 });
+U('steep', 'Steep', 'bulwark', 3, [heal(25), up('def'), con(1)]);
+P('dungball', 'Dung Ball', 'bulwark', 3, 400, 1, { stat: 'def', acc: 85 });
+U('woolwall', 'Wool Wall', 'bulwark', 3, [guard(300, 'spd'), up('spd')]);
+U('loafabout', 'Loaf About', 'bulwark', 3, [heal(30), con(1)], { prio: -1 });
+U('vaultdoor', 'Vault Door', 'bulwark', 4, [guard(650), con(2, 1)], { prio: 1 });
+P('tailclub', 'Tail Club', 'bulwark', 4, 420, 1, { stat: 'def', crit: 15 });
+U('packice', 'Pack Ice', 'bulwark', 3, [guard(300), add('braced', 3), up('def')]);
+P('ironcharge', 'Iron Charge', 'bulwark', 3, 390, 1, { stat: 'def', acc: 90 });
+U('livingreef', 'Living Reef', 'bulwark', 4, [guard(260, 'spd'), add('regen', 3), con(1)]);
+P('basaltcolumn', 'Basalt Column', 'bulwark', 4, 470, 1, { stat: 'def', acc: 85, prio: -1 });
+
+S('candleinthedark', 'Candle in the Dark', 'mystic', 3, 230, 1, { fx: [blind(1)] });
+S('cramsession', 'Cram Session', 'mystic', 3, 140, 1, { scale: { per: 'mana', pct: 40 }, spend: 'mana', fx: [add('mana', 1)] });
+S('glowsting', 'Glow Sting', 'mystic', 3, 210, 1, { fx: [poison(3)] });
+S('foxfire', 'Foxfire', 'mystic', 3, 90, 3, { crit: 15 });
+S('transmute', 'Transmute', 'mystic', 3, 240, 1, { fx: [{ k: 'steal' }] });
+S('blackhole', 'Black Hole', 'mystic', 4, 260, 1, { acc: 85, fx: [down('spe')] });
+S('starlight', 'Starlight', 'mystic', 4, 250, 1, { sure: true });
+S('aurora', 'Aurora', 'mystic', 4, 240, 1, { fx: [add('mana', 2), blind(1)] });
+S('moonphase', 'Moon Phase', 'mystic', 3, 200, 1, { fx: [heal(15)] });
+S('deeptime', 'Deep Time', 'mystic', 4, 180, 1, { scale: { per: 'played', pct: 30, max: 150 } });
+S('daydream', 'Daydream', 'mystic', 3, 210, 1, { fx: [add('jam', 1, 'foe')] });
+
+P('rattlebite', 'Rattle Bite', 'venom', 3, 200, 1, { crit: 20, fx: [poison(3)] });
+S('toadtoxin', 'Toad Toxin', 'venom', 3, 190, 1, { fx: [poison(5)] });
+U('dramahiss', 'Drama Hiss', 'venom', 3, [poison(4), down('atk'), blind(1)]);
+U('stinkbomb', 'Stink Bomb', 'venom', 3, [poison(5), blind(2)]);
+S('slimetrail', 'Slime Trail', 'venom', 3, 200, 1, { fx: [poison(3), down('spe')] });
+P('scornsting', 'Scorn Sting', 'venom', 3, 240, 1, { crit: 15, fx: [poison(4)] });
+P('spinebarrage', 'Spine Barrage', 'venom', 4, 64, 4, { acc: 90, onHit: [poison(1)] });
+U('sporecloud', 'Spore Cloud', 'venom', 4, [poison(6), blind(1), add('jam', 1, 'foe')]);
+P('acidetch', 'Acid Etch', 'venom', 3, 200, 1, { pierce: 0.5, fx: [poison(2)] });
+P('septicbite', 'Septic Bite', 'venom', 4, 180, 1, { acc: 90, fx: [poison(8)] });
+S('nightshade', 'Nightshade', 'venom', 4, 200, 1, { scale: { per: 'foePoison', pct: 12, max: 150 }, fx: [poison(3)] });
+
+P('pricklyhug', 'Prickly Hug', 'spiker', 3, 620, 1, { stat: 'thorns', fx: [thorns(20)] });
+U('needlewall', 'Needle Wall', 'spiker', 3, [thorns(90), guard(150)]);
+P('spinewheel', 'Spine Wheel', 'spiker', 3, 380, 1, { stat: 'def', fx: [thorns(25)] });
+S('thornwhip', 'Thorn Whip', 'spiker', 3, 210, 1, { fx: [thorns(30)] });
+P('spikedtail', 'Spiked Tail', 'spiker', 3, 240, 1, { crit: 15, fx: [thorns(15)] });
+U('wrapitup', 'Wrap It Up', 'spiker', 3, [thorns(70), con(1), heal(10)]);
+P('scaleshot', 'Scale Shot', 'spiker', 3, 120, 3, { stat: 'def', acc: 90 });
+S('staticquills', 'Static Quills', 'spiker', 4, 230, 1, { fx: [thorns(30), down('spe')] });
+U('noondaysun', 'Noonday Sun', 'spiker', 4, [thorns(80), aim(1), up('def')]);
+U('hoarfrost', 'Hoarfrost', 'spiker', 3, [thorns(60), add('braced', 2), guard(150)]);
+P('bramblecharge', 'Bramble Charge', 'spiker', 4, 280, 1, { fx: [thorns(35)] });
+U('crownofthorns', 'Crown of Thorns', 'spiker', 4, [thorns(140), con(1)], { exhaust: true });
+
+U('fluffup', 'Fluff Up', 'nurturer', 3, [heal(20), guard(200, 'spd'), up('spd')]);
+S('doeeyes', 'Doe Eyes', 'nurturer', 3, 200, 1, { drain: 40, fx: [down('atk')] });
+U('motherhen', 'Mother Hen', 'nurturer', 3, [heal(20), { k: 'healBench', pct: 20 }]);
+U('eucalyptus', 'Eucalyptus Nap', 'nurturer', 3, [heal(45), add('braced', 2)], { prio: -1 });
+U('hotspring', 'Hot Spring', 'nurturer', 3, [add('regen', 5), { k: 'cleanse' }]);
+U('slowdance', 'Slow Dance', 'nurturer', 3, [heal(25), down('spe'), up('def')]);
+S('homecooking', 'Home Cooking', 'nurturer', 3, 230, 1, { drain: 45 });
+S('springwater', 'Spring Water', 'nurturer', 4, 220, 1, { drain: 50, fx: [{ k: 'cleanse' }] });
+U('dawnchorus', 'Dawn Chorus', 'nurturer', 4, [heal(30), { k: 'healBench', pct: 15 }, aim(1)]);
+P('mossmaul', 'Moss Maul', 'nurturer', 3, 240, 1, { drain: 35 });
+S('hearthglow', 'Hearth Glow', 'nurturer', 4, 250, 1, { drain: 40, fx: [add('regen', 2)] });
+U('raindance', 'Rain Dance', 'nurturer', 4, [add('regen', 4), { k: 'healBench', pct: 10 }, blind(1)]);
+
+P('mauling', 'Mauling', 'berserker', 3, 110, 3, { scale: { per: 'missingHp', pct: 1, max: 100 } });
+P('honkattack', 'Honk Attack', 'berserker', 3, 230, 1, { recoil: 10, fx: [down('def')] });
+P('anklebiter', 'Ankle Biter', 'berserker', 3, 90, 4, { prio: 1, recoil: 10 });
+P('hangrychomp', 'Hangry Chomp', 'berserker', 3, 250, 1, { drain: 30, cost: 8 });
+P('stomp', 'Elephant Stomp', 'berserker', 3, 340, 1, { acc: 85, recoil: 15 });
+S('dawnofdoom', 'Dawn of Doom', 'berserker', 3, 260, 1, { cost: 10, fx: [blind(1)] });
+P('bloodinwater', 'Blood in the Water', 'berserker', 4, 230, 1, { crit: 15, scale: { per: 'foeLowHp', pct: 80 } });
+S('wildfire', 'Wildfire', 'berserker', 4, 290, 1, { cost: 15, fx: [poison(3)] });
+P('grudgematch', 'Grudge Match', 'berserker', 3, 180, 1, { prio: -1, scale: { per: 'took', pct: 150 } });
+P('ashfall', 'Ashfall', 'berserker', 4, 300, 1, { acc: 85, fx: [blind(1)] });
+P('glacierfang', 'Glacier Fang', 'berserker', 4, 330, 1, { crit: 20, recoil: 15 });
+
+P('fivefinger', 'Five Finger Swipe', 'trickster', 3, 200, 1, { fx: [{ k: 'steal' }] });
+P('shinything', 'Shiny Thing', 'trickster', 3, 150, 1, { stat: 'spe', fx: [{ k: 'strip' }] });
+P('weaselout', 'Weasel Out', 'trickster', 3, 190, 1, { prio: 1, fx: [{ k: 'swapOut' }] });
+U('blendin', 'Blend In', 'trickster', 3, [blind(2), up('spe')], { quick: true });
+P('nightflight', 'Night Flight', 'trickster', 3, 90, 3, { stat: 'spe', crit: 15 });
+U('inkcloud', 'Ink Cloud', 'trickster', 3, [blind(2), { k: 'draw', n: 1 }]);
+P('shadowstep', 'Shadow Step', 'trickster', 4, 240, 1, { stat: 'spe', crit: 30 });
+S('prismflash', 'Prism Flash', 'trickster', 4, 200, 1, { sure: true, fx: [blind(1)] });
+U('mirage', 'Mirage', 'trickster', 3, [blind(2), add('focus', 1)], { quick: true });
+P('glintdive', 'Glint Dive', 'trickster', 4, 280, 1, { stat: 'spe', prio: 1, acc: 90 });
+S('willowisp', 'Will of the Wisp', 'trickster', 3, 180, 1, { fx: [blind(1), poison(2)] });
+
+P('hairball', 'Hairball', 'saboteur', 3, 220, 1, { fx: [blind(1), down('spe')] });
+P('chewwires', 'Chew the Wires', 'saboteur', 3, 240, 1, { fx: [add('jam', 1, 'foe')] });
+U('mothdust', 'Moth Dust', 'saboteur', 3, [blind(2), down('spa')]);
+U('pigeonhole', 'Pigeonhole', 'saboteur', 3, [down('atk'), down('spa'), blind(1)]);
+P('borethrough', 'Bore Through', 'saboteur', 3, 250, 1, { pierce: 0.5, fx: [con(-1, 2, 'foe')] });
+U('paperwork', 'Paperwork', 'saboteur', 3, [add('jam', 1, 'foe'), down('spe', 2)]);
+U('passtheblame', 'Pass the Blame', 'saboteur', 3, [{ k: 'cleanse' }, down('atk'), blind(1)]);
+S('illomen', 'Ill Omen', 'saboteur', 4, 220, 1, { scale: { per: 'foeDebuffs', pct: 25, max: 200 }, fx: [blind(1)] });
+P('frostbite', 'Frostbite', 'saboteur', 4, 230, 1, { fx: [down('spe', 2)] });
+U('drought', 'Drought', 'saboteur', 4, [down('spd'), down('def'), add('expose', 2, 'foe')]);
+S('thelure', 'The Lure', 'saboteur', 4, 240, 1, { fx: [blind(2)] });
+U('eclipse', 'Eclipse', 'saboteur', 4, [blind(2), down('atk'), down('spa')], { exhaust: true });
+
+// ------------------------------------------------------------------ 1.1.0: the strongest moves can miss
+// (and the sneakiest look for the soft spot). Written here rather than above so the old list reads as it always did.
+const MISSES: Record<string, number> = {
+  showstopper: 90, lightshow: 90, haymaker: 90, anvildrop: 80, piledriver: 90, thebigone: 75, sitonit: 80, doorslam: 90,
+  fortressfall: 85, supernova: 85, plagueparty: 90, brambleslam: 85, needleburst: 90, meltdown: 80, rampage: 90,
+  blindfury: 85, demolition: 90, worldender: 85, nogginknock: 90, bodycheck: 90,
+};
+const CRITS: Record<string, number> = { cheapshot: 15, ambush: 25, blink: 20, quickjab: 15, madeyoulook: 30, closingtime: 20, kneecap: 15, tantrum: 10 };
+for (const m of list) {
+  if (MISSES[m.id]) m.acc = MISSES[m.id];
+  if (CRITS[m.id]) m.crit = CRITS[m.id];
+}
+
 export const MOVES: Record<string, Move> = {};
 for (const m of list) {
   if (MOVES[m.id]) throw new Error(`duplicate move ${m.id}`);

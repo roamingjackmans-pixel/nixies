@@ -2,13 +2,14 @@
 // forms are scaled down from them. Final forms are deliberately uneven: a line's stat total says how good it is.
 import type { EvoRule, Species } from '../game/types';
 import { femaleChance, groupOfLine } from './breeding';
-import { KITS } from './kits';
+import { KITS, SIG_OF } from './kits';
 import { MOVES } from './moves';
 import { GROWTH_TUNE, STYLE_TUNE } from './styles';
 import { LINES_A } from './lines1';
 export type { EvoSpec, FormDef, LineDef } from './linedef';
 import { LINES_B } from './lines2';
 import { LINES_C } from './lines3';
+import type { LineDef } from './linedef';
 
 export const ITEM_NAMES_FOR_HINT: Record<string, string> = {
   glowstick: 'Glow Stick', plantfood: 'Plant Food', scentedcandle: 'Scented Candle', oldsweater: 'Old Sweater', blueprints: 'Blueprints',
@@ -30,6 +31,25 @@ function hintFor(evo: EvoRule | undefined, last: boolean, single: boolean): stri
 
 const SCALE: Record<number, number[]> = { 1: [1], 2: [0.68, 1], 3: [0.55, 0.77, 1] };
 
+/** when a family learns its own move: a few levels after it is fully grown (singles and item, bond or trade families at 34) */
+function sigLevel(line: LineDef): number {
+  const lvs = line.forms.map((f) => (typeof f.evo === 'number' ? f.evo : f.evo?.lv)).filter((v): v is number => v !== undefined);
+  return lvs.length ? Math.min(52, Math.max(...lvs) + 4) : 34;
+}
+
+/**
+ * Families of one style may share a kit, but not its levels (the owner's rule, 1.1.0): each learns every move of it up
+ * to two levels earlier or later than the kit says, the same every time for the same family, and still in order.
+ */
+function jittered(learn: [number, string][], li: number): [number, string][] {
+  let last = 1;
+  return learn.map(([lv, m], i) => {
+    const j = ((li * 7 + i * 3) % 5) - 2;
+    last = Math.max(last + 1, lv + j, 2);
+    return [last, m] as [number, string];
+  });
+}
+
 function build(): Species[] {
   const out: Species[] = [];
   // new families are only ever added at the end: a Nixie's number is its place in this list, and saves hold numbers
@@ -38,7 +58,9 @@ function build(): Species[] {
     const n = line.forms.length as 1 | 2 | 3;
     const kit = KITS[line.kit];
     if (!kit) throw new Error(`no kit ${line.kit}`);
-    const learn = [...kit.learn, ...(line.sig ?? [])].sort((a, b) => a[0] - b[0]);
+    const own = SIG_OF[line.forms[0]!.name];
+    const sig: [number, string][] = [...(line.sig ?? []), ...(own ? [[sigLevel(line), own] as [number, string]] : [])];
+    const learn = [...jittered(kit.learn, li), ...sig].sort((a, b) => a[0] - b[0]);
     const firstId = out.length + 1;
     line.forms.forEach((form, i) => {
       const k = SCALE[n]![i]!;

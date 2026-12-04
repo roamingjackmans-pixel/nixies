@@ -26,13 +26,13 @@ export const LINES_C: LineDef[] = [
     f('Fulgurfly', 'Lightning', 'Four wings of glass and a body that is one long spark. It strikes five times along the path a bolt would take.',
       A('fulgurfly', ['#2868b0', '#b8e8f8', '#f8f080'], { eyes: 'bug', eye: '#f8f8a0' })),
   ]),
-  L('flurry', 'flurryA', [56, 126, 66, 34, 88, 118], [1, 1], 190, [
+  L('flurry', 'flurryC', [56, 126, 66, 34, 88, 118], [1, 1], 190, [
     f('Duneskip', 'Sand Hopper', 'It crosses hot sand in long skips and never lands twice in one place. Its tail writes the wind direction behind it.',
       A('duneskip', ['#e0c088', '#f8ecd0', '#c07838'], { eyes: 'big', eye: '#603818' }), 27),
     f('Sandspinner', 'Sandstorm', 'It turns so fast that the desert rises to turn with it. Travellers find the centre of the storm perfectly calm.',
       A('sandspinner', ['#c89858', '#f0dcb0', '#a05828'], { eyes: 'fierce', eye: '#f8b030' })),
   ]),
-  L('flurry', 'flurryB', [48, 62, 48, 112, 78, 150], [1], 75, [
+  L('flurry', 'flurryD', [48, 62, 48, 112, 78, 150], [1], 75, [
     f('Sunflit', 'Sunbeam', 'It drinks light the way others of its kind drink nectar. At noon it is too bright to look at, and too quick to follow.',
       A('sunflit', ['#f8c838', '#fff4b8', '#e85828'], { eyes: 'big', eye: '#c03818' })),
   ]),
@@ -58,13 +58,13 @@ export const LINES_C: LineDef[] = [
     f('Magmagator', 'Eruption', 'It sleeps in a crater lake with only its eyes above the lava. When the jaw shuts, the mountain answers.',
       A('magmagator', ['#403438', '#f07028', '#f8e060'], { eyes: 'slit', eye: '#f8e040' })),
   ]),
-  L('slugger', 'sluggerA', [62, 128, 108, 70, 90, 44], [1, 2], 150, [
+  L('slugger', 'sluggerC', [62, 128, 108, 70, 90, 44], [1, 2], 150, [
     f('Lodebeetle', 'Lodestone', 'Iron filings follow it in a line. It always knows which way is north and cannot be turned from it.',
       A('lodebeetle', ['#506078', '#a8b8c8', '#d84838'], { eyes: 'bead', eye: '#d84838' }), 30),
     f('Magnestag', 'Magnet', 'The field between its horns can lift a cart. It draws its rival in, slowly, and then strikes once.',
       A('magnestag', ['#384860', '#98a8c0', '#e83838'], { eyes: 'fierce', eye: '#f04040' })),
   ]),
-  L('slugger', 'sluggerB', [68, 145, 58, 62, 60, 128], [1], 60, [
+  L('slugger', 'sluggerD', [68, 145, 58, 62, 60, 128], [1], 60, [
     f('Meteorhawk', 'Falling Star', 'It climbs until it is a point of light, then folds its wings. What comes down is on fire, and it does not miss twice.',
       A('meteorhawk', ['#6c5078', '#f0d8c0', '#f87830'], { eyes: 'fierce', eye: '#f8b040' })),
   ]),
@@ -90,13 +90,13 @@ export const LINES_C: LineDef[] = [
     f('Bergwalrus', 'Glacier', 'Nine tenths of it is below the water. Ships have run aground on one and wintered there, and it did not wake.',
       A('bergwalrus', ['#7098b8', '#e0f0fc', '#3868a0'], { eyes: 'tired', eye: '#203860' })),
   ]),
-  L('bulwark', 'bulwarkA', [90, 120, 140, 30, 70, 60], [2, 3], 150, [
+  L('bulwark', 'bulwarkC', [90, 120, 140, 30, 70, 60], [2, 3], 150, [
     f('Oreling', 'Ore', 'It roots for iron as others root for acorns. Its bristles are rusty at the tips and ring when it shakes.',
       A('oreling', ['#906850', '#d8b898', '#b85830'], { eyes: 'big', eye: '#502818' }), 28),
     f('Ferroboar', 'Wrought Iron', 'Its hide has the grain of hammered iron and its tusks hold an edge. It does not charge. It simply does not stop.',
       A('ferroboar', ['#505868', '#a8b0c0', '#c86838'], { eyes: 'angry', eye: '#f08838' })),
   ]),
-  L('bulwark', 'bulwarkB', [78, 40, 125, 100, 130, 42], [3], 60, [
+  L('bulwark', 'bulwarkD', [78, 40, 125, 100, 130, 42], [3], 60, [
     f('Reefwarden', 'Living Reef', 'Coral has grown over it like armour over a knight. It keeps one small stretch of reef, and nothing there goes hungry.',
       A('reefwarden', ['#e87868', '#f8e0c8', '#38a8a0'], { eyes: 'big', eye: '#187870' })),
   ]),
@@ -122,13 +122,13 @@ export const LINES_C: LineDef[] = [
     f('Borealmanta', 'Aurora', 'The lights in the northern sky are the wake of its wings. It crosses the pole twice a year and is never seen to land.',
       A('borealmanta', ['#203868', '#58e8b0', '#d078f0'], { eyes: 'sleepy', eye: '#a8f8d8' })),
   ]),
-  L('mystic', 'mysticA', [88, 45, 72, 112, 118, 75], [1, 1], 150, [
+  L('mystic', 'mysticC', [88, 45, 72, 112, 118, 75], [1, 1], 150, [
     f('Lunette', 'New Moon', 'A grey chick that only opens its eyes at night. It turns its head to follow the moon across the sky.',
       A('lunette', ['#a8b0c8', '#f0f4fc', '#f8e8a0'], { eyes: 'big', eye: '#f8e070' }), night(30)),
     f('Lunibis', 'Crescent', 'Its bill has the curve of a crescent moon, and it wades where the moon is reflected. The tide waits on it.',
       A('lunibis', ['#e8ecf8', '#7080b8', '#f8e8a0'], { eyes: 'sleepy', eye: '#f8e070' })),
   ]),
-  L('mystic', 'mysticB', [100, 35, 120, 135, 85, 30], [2], 45, [
+  L('mystic', 'mysticD', [100, 35, 120, 135, 85, 30], [2], 45, [
     f('Aeonautilus', 'Deep Time', 'Each chamber of its shell holds a different century. It has outlived the sea it was born in and is in no hurry.',
       A('aeonautilus', ['#e8d8c0', '#b06048', '#58c8d8'], { eyes: 'slit', eye: '#58d8e8' })),
   ]),
@@ -154,13 +154,13 @@ export const LINES_C: LineDef[] = [
     f('Miasmanewt', 'Miasma', 'A grove of fungus has grown along its back and breathes out a slow violet cloud. Old forests keep one at the centre.',
       A('miasmanewt', ['#485030', '#a8b070', '#a858c8'], { eyes: 'tired', eye: '#d8e050' })),
   ]),
-  L('venom', 'venomA', [68, 112, 92, 50, 58, 105], [1, 2], 150, [
+  L('venom', 'venomC', [68, 112, 92, 50, 58, 105], [1, 2], 150, [
     f('Etchling', 'Etch', 'It leaves a thin bright line across any stone that it crosses. Cave walls far underground are covered in its writing.',
       A('etchling', ['#c0a848', '#f0e8a0', '#70c048'], { eyes: 'bead', eye: '#283018' }), 29),
     f('Vitriopede', 'Vitriol', 'Forty legs, and each one ends in a drop of acid. It can pass through a locked door, given an afternoon.',
       A('vitriopede', ['#988030', '#e8d880', '#88d838'], { eyes: 'angry', eye: '#a8f040' })),
   ]),
-  L('venom', 'venomB', [118, 118, 88, 45, 70, 56], [2], 60, [
+  L('venom', 'venomD', [118, 118, 88, 45, 70, 56], [2], 60, [
     f('Mirekomodo', 'Rot', 'It bites once and then follows at a walk, for days if it must. The swamp it lives in has no other large animals.',
       A('mirekomodo', ['#586048', '#a8a878', '#98a838'], { eyes: 'slit', eye: '#d8c838' })),
   ]),
@@ -186,13 +186,13 @@ export const LINES_C: LineDef[] = [
     f('Sunthorn', 'Noon', 'Its thorns have the colour of the sun at noon and nearly the heat. Nothing in the desert casts a shadow near it.',
       A('sunthorn', ['#b87838', '#f8d880', '#f85820'], { eyes: 'fierce', eye: '#f8d040' })),
   ]),
-  L('spiker', 'spikerA', [88, 70, 125, 60, 118, 34], [2, 3], 150, [
+  L('spiker', 'spikerC', [88, 70, 125, 60, 118, 34], [2, 3], 150, [
     f('Rimeburr', 'Hoarfrost', 'It wakes each morning covered in frost and does not shake it off. By midwinter it is more ice than animal.',
       A('rimeburr', ['#a89888', '#f0ece8', '#a8d8f0'], { eyes: 'sparkle', eye: '#385878' }), 30),
     f('Hoarspine', 'Icicle', 'Spines of clear ice the length of an arm, and a nose that is always warm. It digs for ants beneath the snow.',
       A('hoarspine', ['#807478', '#e8f0f8', '#88c8f0'], { eyes: 'tired', eye: '#4878a8' })),
   ]),
-  L('spiker', 'spikerB', [92, 122, 94, 56, 70, 96], [3], 60, [
+  L('spiker', 'spikerD', [92, 122, 94, 56, 70, 96], [3], 60, [
     f('Briarhart', 'Bramble', 'Its antlers are living bramble and flower in spring. No hunter has followed one into a thicket and been glad of it.',
       A('briarhart', ['#806850', '#e8dcc0', '#58904c'], { eyes: 'fierce', eye: '#b02848' })),
   ]),
@@ -218,13 +218,13 @@ export const LINES_C: LineDef[] = [
     f('Solaceswan', 'Solace', 'It lands beside the sick and the tired and folds a wing over them. By morning it has gone, and so has the fever.',
       A('solaceswan', ['#fcf8f0', '#f8c8a0', '#f8d868'], { eyes: 'happy', eye: '#c05830' })),
   ]),
-  L('nurturer', 'nurturerA', [140, 110, 100, 40, 65, 50], [2, 3], 120, [
+  L('nurturer', 'nurturerC', [140, 110, 100, 40, 65, 50], [2, 3], 120, [
     f('Mosscub', 'Moss', 'Moss takes root in its fur in its first spring. It naps on the north side of trees and is mistaken for a stump.',
       A('mosscub', ['#806848', '#e0d0b0', '#70a850'], { eyes: 'sparkle', eye: '#382818' }), 32),
     f('Grovebear', 'Old Growth', 'A stand of saplings grows along its back, and it tends them. The forest is thicker wherever it has passed the winter.',
       A('grovebear', ['#6c5438', '#d0c098', '#5c9848'], { eyes: 'tired', eye: '#402810' })),
   ]),
-  L('nurturer', 'nurturerB', [68, 40, 60, 128, 84, 110], [2], 75, [
+  L('nurturer', 'nurturerD', [68, 40, 60, 128, 84, 110], [2], 75, [
     f('Hearthdove', 'Ember', 'Its breast glows like banked coals and never burns what it touches. One will keep a cold house warm through a winter.',
       A('hearthdove', ['#e8dcd0', '#f08040', '#f8d058'], { eyes: 'happy', eye: '#803018' })),
   ]),
@@ -250,13 +250,13 @@ export const LINES_C: LineDef[] = [
     f('Infernodevil', 'Wildfire', 'It burns from the shoulders back and pays no mind to it. A forest is ash by the time it has finished being angry.',
       A('infernodevil', ['#282428', '#c8b8a8', '#f84818'], { eyes: 'fierce', eye: '#f8c028' })),
   ]),
-  L('berserker', 'berserkerA', [92, 128, 105, 30, 95, 50], [1, 2], 150, [
+  L('berserker', 'berserkerC', [92, 128, 105, 30, 95, 50], [1, 2], 150, [
     f('Spitekit', 'Grudge', 'It is small, and it has noticed. It remembers every slight and has started a list.',
       A('spitekit', ['#484850', '#e8e4e0', '#d83848'], { eyes: 'angry', eye: '#d83848' }), 30),
     f('Wrathbadger', 'Wrath', 'Venom does not slow it and neither does pain. It has been seen to walk out of a lion\'s mouth and turn round.',
       A('wrathbadger', ['#38383c', '#e0dcd8', '#e02838'], { eyes: 'fierce', eye: '#f03040' })),
   ]),
-  L('berserker', 'berserkerB', [88, 132, 80, 55, 50, 112], [2], 60, [
+  L('berserker', 'berserkerD', [88, 132, 80, 55, 50, 112], [2], 60, [
     f('Ashmandrill', 'Ashfall', 'Its mane is the grey of a spent volcano and its face the red of a live one. It beats the ground before a charge, and the ground smokes.',
       A('ashmandrill', ['#787478', '#d8d4d0', '#e83828'], { eyes: 'fierce', eye: '#f8c030' })),
   ]),
@@ -282,13 +282,13 @@ export const LINES_C: LineDef[] = [
     f('Mirrorcuttle', 'Mirror', 'Its skin shows you the sea behind it, or yourself, or nothing. By the time you have decided which, it is elsewhere.',
       A('mirrorcuttle', ['#a8b8d0', '#f0f8fc', '#e870c0'], { eyes: 'slit', eye: '#f8e870' })),
   ]),
-  L('trickster', 'tricksterA', [72, 95, 58, 95, 62, 128], [1, 1], 150, [
+  L('trickster', 'tricksterC', [72, 95, 58, 95, 62, 128], [1, 1], 150, [
     f('Hazepup', 'Heat Haze', 'On hot days it shimmers at the edges. It has found that this gets it out of trouble and now does it on purpose.',
       A('hazepup', ['#e0b878', '#f8ecd0', '#e87840'], { eyes: 'big', eye: '#603018' }), 28),
     f('Miragejackal', 'Mirage', 'Travellers see it standing by water that is not there. The real one is behind them, going through the packs.',
       A('miragejackal', ['#d09850', '#f8e4b8', '#58b8d8'], { eyes: 'slit', eye: '#58c8e8' })),
   ]),
-  L('trickster', 'tricksterB', [55, 125, 45, 90, 45, 140], [1], 75, [
+  L('trickster', 'tricksterD', [55, 125, 45, 90, 45, 140], [1], 75, [
     f('Glintfisher', 'Flash', 'A flash on the river is all that is seen of it. It is back on its branch with the fish before the ripple starts.',
       A('glintfisher', ['#2890c8', '#f8a048', '#f8f8f8'], { eyes: 'bead', eye: '#181828' })),
   ]),
@@ -314,13 +314,13 @@ export const LINES_C: LineDef[] = [
     f('Winterwidow', 'Deep Winter', 'A whole valley can lie under its web by midwinter. Whatever walks in slows, and stiffens, and waits for spring.',
       A('winterwidow', ['#6890b8', '#e0f0fc', '#d83858'], { eyes: 'bead', eye: '#f83858' })),
   ]),
-  L('saboteur', 'saboteurA', [105, 108, 72, 60, 75, 80], [1, 2], 150, [
+  L('saboteur', 'saboteurC', [105, 108, 72, 60, 75, 80], [1, 2], 150, [
     f('Parchick', 'Dry Wind', 'It hatches in the driest week of the year. The egg is left in the open, since nothing else is about to want it.',
       A('parchick', ['#c8b090', '#f0e4d0', '#d86848'], { eyes: 'big', eye: '#582818' }), 30),
     f('Droughtwing', 'Drought', 'Wells sink where its shadow passes. It circles above the weakest of a herd and has all the time in the world.',
       A('droughtwing', ['#8c7458', '#e8d8b8', '#d04830'], { eyes: 'tired', eye: '#f8c038' })),
   ]),
-  L('saboteur', 'saboteurB', [110, 60, 90, 120, 80, 35], [2], 60, [
+  L('saboteur', 'saboteurD', [110, 60, 90, 120, 80, 35], [2], 60, [
     f('Abyssangler', 'The Deep', 'The one light in a mile of black water is its lure. Those that follow it cannot afterwards tell up from down.',
       A('abyssangler', ['#283048', '#586088', '#78f0e0'], { eyes: 'wide', eye: '#78f0e0' })),
   ]),
