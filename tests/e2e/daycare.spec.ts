@@ -217,11 +217,11 @@ test('a Nuzlocke has no Daycare, and a lone tamer with no pen cannot empty the p
     for (let y = 0; y < b.ow.map.h; y++) for (let x = 0; x < b.ow.map.w; x++) tiles.push(b.ow.tile(x, y));
     return { who: b.ow.npcs.map((n) => n.def.id).sort(), table: b.ow.tile(2, 4) === T.TABLE, nest: tiles.includes(T.NEST) };
   })()`);
-  expect(await room()).toEqual({ who: ['dale', 'judge', 'link', 'nanny', 'pen'], table: false, nest: true });
+  expect(await room()).toEqual({ who: ['dale', 'jerry', 'judge', 'link', 'nanny', 'pen'], table: false, nest: true });
   await bot(page, `(() => { b.G.save.rules.nuz = true; })()`);
   await bot(page, `b.warp('portbrine_care')`);
   await bot(page, 'b.waitIdle()');
-  expect(await room()).toEqual({ who: ['dale', 'judge', 'pen'], table: true, nest: false });
+  expect(await room()).toEqual({ who: ['dale', 'jerry', 'judge', 'pen'], table: true, nest: false });
   expect(await bot<boolean>(page, `b.talkTo('nanny')`)).toBe(false);
   expect(await bot<boolean>(page, `b.talkTo('link')`)).toBe(false);
   s = await save(page);

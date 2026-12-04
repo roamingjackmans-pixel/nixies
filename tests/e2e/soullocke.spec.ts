@@ -186,7 +186,8 @@ test('a Soullocke: host and join, shared deaths, a shared swap, finding each oth
       const tall = m.soul.grass.filter((i) => b.ow.tile(i % m.w, Math.floor(i / m.w)) === 1).length;
       return { tall, plain: [...m.tiles].filter((t) => t === 1).length, wild: m.soul.wild.length };
     })()`);
-    expect(patch).toEqual({ tall: 12, plain: 0, wild: 9 });
+    // Route 1's kinds: five in each of the three lights
+    expect(patch).toEqual({ tall: 12, plain: 0, wild: 15 });
     await shot(a, `soul-6b-grass-${town}`);
   }
   // (and the list of areas has the two towns: Menu > Info, and left from the first tab is the last, Nuzlocke)
