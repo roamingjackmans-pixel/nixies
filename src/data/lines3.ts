@@ -180,7 +180,7 @@ export const LINES_C: LineDef[] = [
   ]),
   L('spiker', 'spikerB', [100, 112, 132, 40, 88, 48], [1, 2, 3], 150, [
     f('Barblet', 'Hot Sand', 'It drinks through its skin by standing in the morning dew. Every thorn on its back casts a shadow longer than it is.',
-      A('barblet', ['#d8a868', '#f8e8c0', '#b05830'], { eyes: 'big', eye: '#582818' }), 21),
+      A('barblet', ['#d8a868', '#f8e8c0', '#b05830'], { eyes: 'big', eye: '#d08030' }), 21),
     f('Dunespine', 'Dune', 'It buries itself to the eyes at noon. The second head on its neck is false, and it is the one that gets bitten.',
       A('dunespine', ['#c89050', '#f0d8a8', '#a04828'], { eyes: 'tired', eye: '#f0b838' }), day(40)),
     f('Sunthorn', 'Noon', 'Its thorns have the colour of the sun at noon and nearly the heat. Nothing in the desert casts a shadow near it.',
@@ -198,7 +198,7 @@ export const LINES_C: LineDef[] = [
   ]),
   L('spiker', 'spikerA', [110, 60, 140, 70, 100, 20], [3], 75, [
     f('Crownstar', 'Thorn Crown', 'A star with a hundred spines and as many arms as it pleases. It crosses the reef a hand a day and is not interrupted.',
-      A('crownstar', ['#b04870', '#f0a8b8', '#f8d858'], { eyes: 'bead', eye: '#f8e060' })),
+      A('crownstar', ['#b04870', '#f0a8b8', '#f8d858'], { eyes: 'slit', eye: '#f8e060' })),
   ]),
 
   // ---------------------------------------------------------------- Nurturer: spring water, dawn, moss, hearth, rain
@@ -326,6 +326,6 @@ export const LINES_C: LineDef[] = [
   ]),
   L('saboteur', 'saboteurA', [90, 125, 75, 70, 60, 95], [2], 60, [
     f('Eclipsehyena', 'Eclipse', 'A ring of light stands behind its head where the sun ought to be. At its laugh the day dims and courage goes with it.',
-      A('eclipsehyena', ['#484050', '#b8a8a0', '#f8c848'], { eyes: 'fierce', eye: '#f8d048' })),
+      A('eclipsehyena', ['#5e5266', '#b8a8a0', '#f8c848'], { eyes: 'fierce', eye: '#f8d048' })),
   ]),
 ];
