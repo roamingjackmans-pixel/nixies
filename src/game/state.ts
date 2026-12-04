@@ -6,7 +6,7 @@ import { Rng, hash } from './rng';
 import { STARTER, cleanSoul, type Soul } from './soul';
 import type { Daycare, Egg, Nixie } from './types';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const PARTY_MAX = 4;
 export const PEN_MAX = 240;
 
@@ -198,6 +198,8 @@ export function migrate(raw: unknown): Save | null {
   };
   s.eggs = Array.isArray(s.eggs) ? s.eggs.filter((e) => e && e.n) : [];
   // version 4: Soullocke (a save is one half of a run, or it has no soul block at all)
+  // version 5: soul partners share a name (Soul.called; cleanSoul gives an older save an empty list, and the names
+  // its Nixies already have are put in it when the game starts: shareNames)
   const soul = cleanSoul(s.soul);
   if (soul) {
     s.soul = soul;

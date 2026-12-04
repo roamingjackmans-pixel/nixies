@@ -16,7 +16,7 @@ import { trainer } from '../world/trainers';
 import { flavorAt } from '../world/flavor';
 import { fallenOf, layToRest, nuzlocke, soulPeer } from '../world/rules';
 import { runOver } from './funeral';
-import { soulEnding, soulPen } from './soul';
+import { soulEnding, soulName, soulPen } from './soul';
 import { tileAt, type MapDef, type NpcDef } from '../world/types';
 import { fightTrainer, fightWild, rollWild } from './encounter';
 import { daycare, eggScreen, hatchEgg } from './daycare';
@@ -214,6 +214,7 @@ export class Overworld implements Layer {
       bond: () => bondCheck(),
       trader: () => shadyTrader(),
       daycare: () => daycare(),
+      name: (n) => soulName(n),
       credits: () => credits(),
       setHome: () => {
         G.save.home = { map: ow.map.id, x: ow.pl.x, y: ow.pl.y };

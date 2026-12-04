@@ -21,14 +21,14 @@ async function account(tag: string): Promise<string | null> {
   }
 }
 
-type Nixie = { sp: number; lv: number; hp: number; xp: number; dead?: string; area?: string };
+type Nixie = { sp: number; lv: number; hp: number; xp: number; dead?: string; area?: string; nick?: string };
 type Save = {
   name: string;
   rules: { cap: boolean; hard: boolean; nuz: boolean; xp2?: boolean };
   party: Nixie[];
   pen: Nixie[];
   fallen: { name: string; died: string; area?: string }[];
-  soul?: { id: string; host: boolean; partner: { name: string } | null; theirs: Record<string, string>; gone: Record<string, number>; over?: number };
+  soul?: { id: string; host: boolean; partner: { name: string } | null; theirs: Record<string, string>; called: Record<string, string>; gone: Record<string, number>; over?: number };
 };
 type Link = { up: boolean; online: boolean; inRoom: boolean; code: string; peer: string; myPen: boolean; theirPen: boolean; waiting: boolean } | null;
 type Top = { kind: string; labels?: string[]; text?: string };
@@ -203,19 +203,60 @@ test('a Soullocke: host and join, shared deaths, a shared swap, finding each oth
   // ---- pairing: the starters are soul partners; anything else waits in the pen for the other player's
   await bot(a, `(() => { b.give('Shrimpact', 30, 'starter'); b.G.save.flags.starter = 1; })()`);
   await bot(b, `(() => { b.give('Jellybeam', 30, 'starter'); b.G.save.flags.starter = 1; })()`);
-  expect(await bot<string>(a, `b.give('Knuckub', 30, 'route1')`)).toBe('pen');
-  // (Bob's game has heard of it, and it is still in the pen)
+  // Ann befriends one on Route 1. She is the first of the two there, so she has to name the pair: there is no
+  // Cancel, Escape does nothing, and neither does an empty name
+  void bot(a, `b.befriend('Knuckub', 30, 'route1')`).catch(() => undefined);
+  const naming = (p: Page) => p.locator('.nx-panel input');
+  await naming(a).waitFor({ timeout: 30_000 });
+  expect(await a.locator('.nx-panel button', { hasText: 'Cancel' }).count()).toBe(0);
+  await a.waitForTimeout(100);
+  await naming(a).press('Escape');
+  await naming(a).press('Enter');
+  await a.waitForTimeout(200);
+  expect(await naming(a).isVisible()).toBe(true);
+  await shot(a, 'soul-6d-name-the-pair');
+  await naming(a).fill('Bub');
+  await naming(a).press('Enter');
+  await idle(a);
+  // (Bob's game has heard of it and of its name, and it is still in the pen)
   await soon(async () => (await save(b)).soul!.theirs.route1).toBe('has');
+  await soon(async () => (await save(b)).soul!.called.route1).toBe('Bub');
   sa = await save(a);
   expect(sa.party.map((n) => n.area)).toEqual(['starter']);
-  expect(sa.pen.map((n) => n.area)).toEqual(['route1']);
+  expect(sa.pen.map((n) => [n.area, n.nick])).toEqual([['route1', 'Bub']]);
+  // nobody is renamed in a Soullocke: Menu > Nixies > a Nixie > Give a nickname only says so
+  await key(a, 'm', 300);
+  expect(await bot<boolean>(a, 'b.menu("Nixies")')).toBe(true);
+  await soon(async () => (await top(a)).kind).toBe('other');
+  await key(a, 'z', 300);
+  expect(await bot<boolean>(a, 'b.menu("Give a nickname")')).toBe(true);
+  await soon(async () => (await top(a)).text ?? '').toContain('it is for keeps');
+  await shot(a, 'soul-6e-no-renaming');
+  for (let i = 0; i < 12 && (await top(a)).kind !== 'world'; i++) await key(a, (await top(a)).kind === 'text' ? 'z' : 'x', 250);
+  await idle(a);
   for (const p of [a, b]) await bot(p, 'b.auto(true)');
-  expect(await bot<string>(b, `b.give('Dillow', 30, 'route1')`)).toBe('pen');
+  // Bob's from Route 1 is Bub from the moment it is his: he is told, not asked
+  expect(await bot<boolean>(b, `b.befriend('Dillow', 30, 'route1')`)).toBe(true);
   await both([a, b], (p) => soon(async () => (await save(p)).party.map((n) => n.area)).toEqual(['starter', 'route1']));
+  expect((await save(b)).party[1]!.nick).toBe('Bub');
+  expect(await seen(b)).toContain('Ann named their Nixie from Route 1 first, so your Dillow is called Bub too');
   expect(await seen(a)).toContain('joins your party');
+  // on Route 2 Bob is first. A name another pair has will not do; his second try does, and Ann's gets it unasked
+  void bot(b, `b.befriend('Hisskid', 30, 'route2')`).catch(() => undefined);
+  await naming(b).waitFor({ timeout: 30_000 });
+  await naming(b).fill('bub');
+  await naming(b).press('Enter');
+  await soon(() => seen(b)).toContain('Another pair is called bub already');
+  await naming(b).waitFor({ timeout: 30_000 });
+  await naming(b).fill('Zed');
+  await naming(b).press('Enter');
+  await idle(b);
+  await soon(async () => (await save(a)).soul!.called.route2).toBe('Zed');
+  expect(await bot<boolean>(a, `b.befriend('Axolittle', 30, 'route2')`)).toBe(true);
+  await both([a, b], (p) => soon(async () => (await save(p)).party.map((n) => [n.area, n.nick]).slice(1)).toEqual([['route1', 'Bub'], ['route2', 'Zed']]));
   // two more pairs fill the parties, and a fifth pair waits in both pens
-  await bot(b, `(() => { b.give('Hisskid', 30, 'route2'); b.give('Larvalous', 30, 'route3'); b.give('Nibblit', 30, 'route4'); })()`);
-  await bot(a, `(() => { b.give('Axolittle', 30, 'route2'); b.give('Peepsqueak', 30, 'route3'); b.give('Chipmunch', 30, 'route4'); })()`);
+  await bot(b, `(() => { b.give('Larvalous', 30, 'route3'); b.give('Nibblit', 30, 'route4'); })()`);
+  await bot(a, `(() => { b.give('Peepsqueak', 30, 'route3'); b.give('Chipmunch', 30, 'route4'); })()`);
   const four = ['starter', 'route1', 'route2', 'route3'];
   await both([a, b], (p) => soon(async () => (await save(p)).party.map((n) => n.area).sort(), 30_000).toEqual([...four].sort()));
   for (const p of [a, b]) expect((await save(p)).pen.map((n) => n.area)).toEqual(['route4']);
@@ -231,7 +272,7 @@ test('a Soullocke: host and join, shared deaths, a shared swap, finding each oth
   await idle(a);
   const dead = (await save(a)).party.findIndex((n) => n.area === 'route1');
   await bot(a, `b.fell(${dead}, 'fell to a test')`);
-  await soon(async () => (await save(b)).party.find((n) => n.area === 'route1')?.dead ?? '').toBe("died with Ann's Knuckub, its soul partner");
+  await soon(async () => (await save(b)).party.find((n) => n.area === 'route1')?.dead ?? '').toBe("died with Ann's Bub, its soul partner");
   await soon(() => seen(b)).toContain('drops where it stands');
   expect((await save(b)).party.find((n) => n.area === 'route1')!.hp).toBe(0);
 

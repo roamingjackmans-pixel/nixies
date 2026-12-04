@@ -10,8 +10,9 @@ import { promptText } from '../engine/dom';
 import { measure } from '../engine/font';
 import { H, W, box, ctxOf, ink, lit, makeCanvas, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { PICK_INTERRUPTED, ask, choose, clip, closeSay, fadeIn, hint, para, pickScreen, say, toast } from '../engine/ui';
+import { species } from '../data/species';
 import { nameOf } from '../game/calc';
-import { linked, newSoul, reconcile, unsettled, type Effect } from '../game/soul';
+import { linked, nameTaken, newSoul, reconcile, shareNames, unsettled, type Effect } from '../game/soul';
 import { G, newSave, wipedOut, type Rules, type Save } from '../game/state';
 import type { Nixie } from '../game/types';
 import { Api, type Friend } from '../net/api';
@@ -36,6 +37,11 @@ export const SOUL_TEXT = {
   slotTitle: 'SOULLOCKE: PICK A SLOT',
   slotHint: 'A: START HERE, OR CARRY ON   B: BACK',
   rulesTitle: 'SOULLOCKE: CHALLENGES',
+  // soul partners share a name: the first of the two to get a Nixie from an area chooses it
+  nameIt: (kind: string, peer: string, from: string) => `Name your ${kind}. ${peer}'s Nixie from ${from} gets the same name, and nobody is renamed later. Choose like it is a tattoo.`,
+  nameTaken: (name: string) => `Another pair is called ${name} already. That is how custody battles start. Pick another.`,
+  namedFor: (kind: string, name: string, peer: string, from: string) => `${peer} named their Nixie from ${from} first, so your ${kind} is called ${name} too. Soul partners share a name.`,
+  noRename: (name: string) => `Soul partners share a name, and it is for keeps. ${name} it is.`,
   rulesNote: 'A Soullocke is a Nuzlocke already. These three are for both of you, and cannot be changed once the game starts.',
   inviteTitle: 'SOULLOCKE: INVITE A FRIEND',
   joinTitle: 'SOULLOCKE: JOIN A FRIEND',
@@ -355,6 +361,8 @@ let watcher: Layer | null = null;
 export function startSoul(ow: Overworld, quit: () => Promise<void>): void {
   const link = soul.link;
   if (!link || !G.save.soul) return;
+  // (a save from before pairs shared names: the names its Nixies have are their pairs' from here on)
+  shareNames(G.save);
   link.play();
   let downFor = 0;
   let t = 0;
@@ -442,6 +450,37 @@ export function stopSoul(): void {
   }
   gate.layer = null;
   closeSoul();
+}
+
+/**
+ * A Nixie that has just been befriended or given, before it is put in the save: soul partners share one name, so
+ * the first of the two players to get a Nixie from an area must name it, and the other's gets that name unasked.
+ * Nobody is renamed later (the pause menu says so).
+ */
+export async function soulName(n: Nixie): Promise<void> {
+  const s = G.save.soul;
+  const area = n.area;
+  if (!s || !area) return;
+  const peer = soulPeer();
+  const kind = species(n.sp).name;
+  const from = soulAreaName(area);
+  if (!s.called[area]) {
+    for (;;) {
+      const typed = await promptText('Name the pair', SOUL_TEXT.nameIt(kind, peer, from), '', 12, false);
+      // (the partner named theirs while this was being typed: they were first)
+      if (s.called[area]) break;
+      if (!typed) continue;
+      if (nameTaken(s, area, typed)) {
+        await say(SOUL_TEXT.nameTaken(typed));
+        continue;
+      }
+      s.called[area] = n.nick = typed;
+      soulTouch();
+      return;
+    }
+  }
+  n.nick = s.called[area]!;
+  await say(SOUL_TEXT.namedFor(kind, n.nick, peer, from));
 }
 
 /** something about this save changed that the partner should hear, or that may want settling */

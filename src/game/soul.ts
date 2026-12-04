@@ -10,6 +10,8 @@
 //   player's Nixie from there is let go, or they get no chance there if they have not been yet.
 // - Both field the same team, area for area. The host's party says which areas; the joined player's party follows.
 // - If either whole party falls, the run is over for both.
+// - Soul partners share one name. Whoever befriends a Nixie in an area first names it (there is no skipping), and
+//   the other player's from that area gets the same name without being asked. Nobody is renamed afterwards.
 //
 // Each side tells the other what it has (stateOf); the other side applies it to its own save (take, then reconcile).
 // Nothing here is an event that can be missed: the same state can be sent and applied any number of times.
@@ -40,6 +42,8 @@ export interface Soul {
   theirs: Marks;
   /** the names of the partner's Nixies that died, by area (for the gravestones of yours) */
   names: Record<string, string>;
+  /** the name each pair of soul partners shares, by area: chosen by whoever got a Nixie from there first */
+  called: Record<string, string>;
   /** areas whose Nixie you let go because the partner's chance there was lost */
   gone: Record<string, number>;
   /** the host's party by area, as last heard (the joined player's party follows it) */
@@ -52,13 +56,15 @@ export interface Soul {
 export interface SoulState {
   marks: Marks;
   names: Record<string, string>;
+  /** the pairs' shared names, by area, as this side knows them */
+  called: Record<string, string>;
   /** the areas of the Nixies in the party, in order */
   party: string[];
   over: number;
 }
 
 export function newSoul(host: boolean, id: string): Soul {
-  return { id, host, partner: null, theirs: {}, names: {}, gone: {}, party: [] };
+  return { id, host, partner: null, theirs: {}, names: {}, called: {}, gone: {}, party: [] };
 }
 
 const MARKS: readonly string[] = ['has', 'dead', 'lost'];
@@ -70,13 +76,13 @@ export function cleanSoul(raw: unknown): Soul | undefined {
   const r = raw as Partial<Soul> | null;
   if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id) return undefined;
   const p = r.partner as { id?: unknown; name?: unknown } | null | undefined;
-  const st = cleanState({ marks: r.theirs, names: r.names, party: r.party, over: 0 });
+  const st = cleanState({ marks: r.theirs, names: r.names, called: r.called, party: r.party, over: 0 });
   const gone: Record<string, number> = {};
   for (const k of Object.keys(r.gone ?? {}).slice(0, 80)) if (cleanKey(k)) gone[k] = 1;
   const out: Soul = {
     id: r.id.slice(0, 24), host: !!r.host,
     partner: p && typeof p.id === 'string' && p.id ? { id: p.id.slice(0, 64), name: cleanName(p.name) || 'Partner' } : null,
-    theirs: st.marks, names: st.names, gone, party: st.party,
+    theirs: st.marks, names: st.names, called: st.called, gone, party: st.party,
   };
   if (r.over === 1 || r.over === 2) out.over = r.over;
   return out;
@@ -89,9 +95,11 @@ export function cleanState(raw: unknown): SoulState {
   for (const [k, v] of Object.entries(r.marks ?? {}).slice(0, 80)) if (cleanKey(k) && MARKS.includes(v as string)) marks[k] = v as Mark;
   const names: Record<string, string> = {};
   for (const [k, v] of Object.entries(r.names ?? {}).slice(0, 80)) if (cleanKey(k) && cleanName(v)) names[k] = cleanName(v);
+  const called: Record<string, string> = {};
+  for (const [k, v] of Object.entries(r.called ?? {}).slice(0, 80)) if (cleanKey(k) && cleanName(v)) called[k] = cleanName(v);
   const party = (Array.isArray(r.party) ? r.party : []).map(cleanKey).filter(Boolean).slice(0, PARTY_MAX);
   const over = r.over === 1 || r.over === 2 ? r.over : 0;
-  return { marks, names, party, over };
+  return { marks, names, called, party, over };
 }
 
 /** what this save has, to tell the partner: every area's Nixie (alive or dead), every chance lost, and the party */
@@ -110,7 +118,7 @@ export function stateOf(s: Save): SoulState {
   }
   for (const [a, o] of Object.entries(s.areas)) if (o.how !== 'befriended' && !marks[a]) marks[a] = 'lost';
   for (const a of Object.keys(s.soul?.gone ?? {})) if (!marks[a]) marks[a] = 'lost';
-  return { marks, names, party: s.party.map((n) => n.area ?? '').filter(Boolean), over: s.soul?.over ?? 0 };
+  return { marks, names, called: { ...(s.soul?.called ?? {}) }, party: s.party.map((n) => n.area ?? '').filter(Boolean), over: s.soul?.over ?? 0 };
 }
 
 /**
@@ -121,11 +129,43 @@ export function take(s: Save, raw: unknown): boolean {
   const soul = s.soul;
   if (!soul) return false;
   const st = cleanState(raw);
-  const before = JSON.stringify([soul.theirs, soul.names, soul.party]);
+  const before = JSON.stringify([soul.theirs, soul.names, soul.party, soul.called]);
   for (const [k, v] of Object.entries(st.marks)) if (soul.theirs[k] !== 'dead' && soul.theirs[k] !== 'lost') soul.theirs[k] = v;
   for (const [k, v] of Object.entries(st.names)) soul.names[k] = v;
+  // a pair's name is whoever chose first; if both chose before either heard, the host's stands
+  for (const [k, v] of Object.entries(st.called)) if (!soul.called[k] || !soul.host) soul.called[k] = v;
   if (!soul.host) soul.party = st.party;
-  return before !== JSON.stringify([soul.theirs, soul.names, soul.party]);
+  return before !== JSON.stringify([soul.theirs, soul.names, soul.party, soul.called]);
+}
+
+/** another pair already has this name (a name is how you tell the pairs apart in the Play Pen) */
+export function nameTaken(soul: Soul, area: string, name: string): boolean {
+  const want = name.trim().toLowerCase();
+  return Object.entries(soul.called).some(([a, v]) => a !== area && v.toLowerCase() === want);
+}
+
+/**
+ * Give every Nixie of this save its pair's name (Save.soul.called). A Nixie that has a name where its pair has
+ * none yet gives the pair that name: so does a save from before pairs shared names. `heard`: the partner's names
+ * have just been taken in, so a pair with no name on either side takes the host's Nixie's own kind as its name.
+ * Returns the Nixies whose name changed, with what they were called.
+ */
+export function shareNames(s: Save, heard = false): { n: Nixie; was: string }[] {
+  const soul = s.soul;
+  if (!soul) return [];
+  const out: { n: Nixie; was: string }[] = [];
+  for (const n of [...s.party, ...s.pen]) {
+    if (!n.area) continue;
+    const name = soul.called[n.area];
+    if (name) {
+      if (n.nick === name) continue;
+      const was = nameOf(n);
+      n.nick = name;
+      if (was !== name) out.push({ n, was });
+    } else if (n.nick && cleanName(n.nick)) soul.called[n.area] = cleanName(n.nick);
+    else if (heard && soul.host && soul.theirs[n.area]) soul.called[n.area] = n.nick = cleanName(nameOf(n));
+  }
+  return out;
 }
 
 /** the partner's Nixie from this area is gone (dead, or never theirs): yours is too, or you get no chance there */

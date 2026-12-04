@@ -16,7 +16,7 @@ import { slotMoves, trainer, type TrainerDef } from '../world/trainers';
 import type { MapDef } from '../world/types';
 import { battleScene } from './battle';
 import { awardBattle, checkEvolutions } from './progress';
-import { soulTouch } from './soul';
+import { soulName, soulTouch } from './soul';
 
 /** the battle screen; a Soullocke's "waiting for your partner" box holds off until it is over */
 async function battle(o: Parameters<typeof battleScene>[0]): ReturnType<typeof battleScene> {
@@ -88,11 +88,14 @@ export async function fightWild(wild: Nixie, map: MapDef, opts: { legend?: boole
     const isNew = !G.save.caught.includes(wild.sp);
     stat('caught');
     await say(`${sp.name} is your friend now!${isNew ? ' Its page was added to the Nixipedia.' : ''}`);
-    if (await ask(`Give ${sp.name} a nickname?`, {}, false)) {
+    if (bound) {
+      // Soullocke: it has its pair's name, which the first of the two players to befriend one here chooses
+      wild.area = area;
+      await soulName(wild);
+    } else if (await ask(`Give ${sp.name} a nickname?`, {}, false)) {
       const nick = await promptText('Nickname', `What should ${sp.name} be called?`, sp.name, 12);
       if (nick && nick !== sp.name) wild.nick = nick;
     }
-    if (bound) wild.area = area;
     const where = addNixie(wild);
     if (bound) {
       // it waits in the Play Pen until its soul partner exists; then the host's party takes it if there is a seat

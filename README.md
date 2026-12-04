@@ -89,6 +89,8 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
   Only in a Soullocke, Dozewater and Pebblebrook each have a small patch of tall grass with Route 1's Nixies in it:
   two more areas, so two more pairs to start with. A wild Nixie is only announced when it is an area's one chance; for
   the rest, the Bag's line in the battle says why there is no befriending.
+  Soul partners share a name: whoever befriends a Nixie in an area first has to name it, and the other player's
+  from there gets the same name, so the Play Pen shows at a glance who belongs with whom. Nobody is renamed later.
   As in any Nuzlocke, nobody is at the Friend Desk or the Daycare, and nobody is traded.
 - **Install it** on a phone, tablet or computer: **Install app** on the title menu (or in Options) when the browser
   offers it (Chrome, Edge, Android). On iPhone and iPad it explains Share > Add to Home Screen; that copy keeps its own

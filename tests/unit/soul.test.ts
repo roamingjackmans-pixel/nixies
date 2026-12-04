@@ -2,9 +2,9 @@
 // the joined player's party following the host's, all as pure code on two saves that "talk" by passing their state.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { hasGlyph } from '../../src/engine/font';
-import { makeNixie, maxHp } from '../../src/game/calc';
+import { makeNixie, maxHp, nameOf } from '../../src/game/calc';
 import { Rng } from '../../src/game/rng';
-import { STARTER, cleanSoul, cleanState, linked, newSoul, reconcile, shut, stateOf, take, unsettled, type Effect } from '../../src/game/soul';
+import { STARTER, cleanSoul, cleanState, linked, nameTaken, newSoul, reconcile, shareNames, shut, stateOf, take, unsettled, type Effect } from '../../src/game/soul';
 import { G, PARTY_MAX, SAVE_VERSION, addNixie, migrate, newSave, type Fallen, type Save } from '../../src/game/state';
 import type { Nixie } from '../../src/game/types';
 import { getMap } from '../../src/world/maps';
@@ -26,19 +26,31 @@ const rest = (n: Nixie): Fallen => ({ name: `sp${n.sp}`, sp: n.sp, lv: n.lv, met
 function sync(): { host: Effect[]; guest: Effect[] } {
   const out = { host: [] as Effect[], guest: [] as Effect[] };
   for (let i = 0; i < 6; i++) {
+    const names = JSON.stringify([host.soul!.called, guest.soul!.called]);
     take(guest, stateOf(host));
+    renamed.push(...shareNames(guest, true));
     const g = reconcile(guest, rest);
     take(host, stateOf(guest));
+    renamed.push(...shareNames(host, true));
     const h = reconcile(host, rest);
     out.guest.push(...g);
     out.host.push(...h);
-    if (!g.length && !h.length) return out;
+    if (!g.length && !h.length && names === JSON.stringify([host.soul!.called, guest.soul!.called])) return out;
   }
   throw new Error('the two saves never settled');
 }
 const areasOf = (s: Save): string[] => s.party.map((n) => n.area!);
+/** every Nixie that sync() renamed to its pair's name, with what it was called before */
+let renamed: { n: Nixie; was: string }[] = [];
+/** as the game does when a Nixie is named at the moment it is befriended (scenes/soul.ts soulName) */
+const named = (s: Save, area: string, name: string, sp = 10): Nixie => {
+  const n = nix(area, sp);
+  n.nick = s.soul!.called[area] ??= name;
+  return n;
+};
 
 beforeEach(() => {
+  renamed = [];
   host = newSave('Ann', 0, { cap: false, hard: false, nuz: true });
   host.soul = { ...newSoul(true, 'run1'), partner: { id: 'u2', name: 'Bob' } };
   guest = newSave('Bob', 0, { cap: false, hard: false, nuz: true });
@@ -195,6 +207,81 @@ describe('an area lost for both', () => {
   });
 });
 
+describe('soul partners share a name', () => {
+  it('whoever befriends one in an area first names the pair, and the other is given the name', () => {
+    host.pen.push(named(host, 'route1', 'Bub'));
+    sync();
+    // Bob's game knows the name before he has been there, so he is not asked: his is Bub the moment it is his
+    expect(guest.soul!.called.route1).toBe('Bub');
+    const his = named(guest, 'route1', 'Something Else', 13);
+    expect(his.nick).toBe('Bub');
+    guest.pen.push(his);
+    sync();
+    expect(renamed).toEqual([]);
+    expect([nameOf(host.party[0] ?? host.pen[0]!), nameOf(guest.party[0] ?? guest.pen[0]!)]).toEqual(['Bub', 'Bub']);
+    // the joined player being first works the same way round
+    guest.pen.push(named(guest, 'route2', 'Zed'));
+    sync();
+    expect(named(host, 'route2', 'Other').nick).toBe('Zed');
+  });
+
+  it('both naming theirs before either hears: the host\u2019s name stands, and the other Nixie is renamed'.replace('\u2019', "'"), () => {
+    host.pen.push(named(host, 'route1', 'Bub'));
+    guest.pen.push(named(guest, 'route1', 'Zed', 13));
+    sync();
+    expect(host.soul!.called.route1).toBe('Bub');
+    expect(guest.soul!.called.route1).toBe('Bub');
+    expect(renamed.map((r) => [r.was, r.n.nick])).toEqual([['Zed', 'Bub']]);
+    expect(guest.party.concat(guest.pen).map((n) => nameOf(n))).toEqual(['Bub']);
+    // and it stays so however often they talk
+    renamed = [];
+    sync();
+    expect(renamed).toEqual([]);
+  });
+
+  it('a name another pair has is taken, whatever its capitals', () => {
+    host.soul!.called = { route1: 'Bub', route2: 'Zed' };
+    expect(nameTaken(host.soul!, 'route3', 'bub')).toBe(true);
+    expect(nameTaken(host.soul!, 'route3', ' ZED ')).toBe(true);
+    expect(nameTaken(host.soul!, 'route3', 'Bubbles')).toBe(false);
+    // (its own name is not somebody else's)
+    expect(nameTaken(host.soul!, 'route1', 'Bub')).toBe(false);
+  });
+
+  it('a run from before names were shared: nicknames become the pairs\u2019 names, and the rest take the host\u2019s kind'.replaceAll('\u2019', "'"), () => {
+    // route1: only Bob gave a nickname. route2: both did. route3: neither did.
+    const a1 = nix('route1', 10);
+    const a2 = nix('route2', 13);
+    const a3 = nix('route3', 16);
+    const b1 = nix('route1', 19);
+    const b2 = nix('route2', 22);
+    const b3 = nix('route3', 25);
+    b1.nick = 'Pip';
+    a2.nick = 'Hers';
+    b2.nick = 'His';
+    host.party.push(a1, a2, a3);
+    guest.party.push(b1, b2, b3);
+    for (const a of ['route1', 'route2', 'route3']) host.soul!.theirs[a] = guest.soul!.theirs[a] = 'has';
+    // as each game starts, before it has heard the other
+    expect(shareNames(host)).toEqual([]);
+    expect(shareNames(guest)).toEqual([]);
+    expect(host.soul!.called).toEqual({ route2: 'Hers' });
+    expect(guest.soul!.called).toEqual({ route1: 'Pip', route2: 'His' });
+    const kind = nameOf(a3);
+    sync();
+    expect([a1, a2, a3].map((n) => n.nick)).toEqual(['Pip', 'Hers', kind]);
+    expect([b1, b2, b3].map((n) => n.nick)).toEqual(['Pip', 'Hers', kind]);
+    expect(renamed.map((r) => r.n)).toEqual(expect.arrayContaining([a1, b2, b3]));
+    expect(host.soul!.called).toEqual(guest.soul!.called);
+    // the save file keeps them
+    expect(migrate(JSON.parse(JSON.stringify(guest)))!.soul!.called).toEqual(guest.soul!.called);
+    // and a Soullocke save written before this has an empty list, not a missing one
+    const old = JSON.parse(JSON.stringify(host));
+    delete old.soul.called;
+    expect(migrate(old)!.soul!.called).toEqual({});
+  });
+});
+
 describe('tall grass in the first two towns', () => {
   it('is there in a Soullocke only, and each town is an area of its own', () => {
     for (const id of ['dozewater', 'pebblebrook']) {
@@ -295,7 +382,8 @@ describe('the end, and what is saved', () => {
     expect(st.names.route1).toBe('Chompy the M');
     expect(st.party).toEqual(['route1', 'a', 'b', 'c']);
     expect(st.over).toBe(2);
-    expect(cleanState(null)).toEqual({ marks: {}, names: {}, party: [], over: 0 });
+    expect(cleanState(null)).toEqual({ marks: {}, names: {}, called: {}, party: [], over: 0 });
+    expect(cleanState({ called: { route1: 'Bub\u0007 the Unpronounceable', 'bad key!': 'x', route2: '   ' } }).called).toEqual({ route1: 'Bub the Unpr' });
   });
 
   it('a Soullocke save comes back from the save file whole, and is always a Nuzlocke', () => {

@@ -24,6 +24,7 @@ import { areaName, levelCap, nuzlocke, wildAreas, soulPeer, xpTimes } from '../w
 import { checkEvolutions, evolutionScene, learnMove, resonanceText } from './progress';
 import { drawRegion } from './regionmap';
 import { SEX_COLOR, SEX_WORD, drawSex } from './sexmark';
+import { SOUL_TEXT } from './soul';
 
 const BG = '#3a6ea5';
 const BG2 = '#2c5888';
@@ -218,6 +219,9 @@ export async function partyScreen(): Promise<void> {
       else p.unshift(n);
       cur = cur === 0 ? p.length - 1 : 0;
       sfx('select');
+    } else if (act === 2 && G.save.soul) {
+      // Soullocke: a pair shares its name, so that the Play Pen shows who belongs with whom
+      await say(SOUL_TEXT.noRename(nameOf(n)));
     } else if (act === 2) {
       const name = await promptText('Nickname', `What should ${species(n.sp).name} be called? (Leave its own name to remove a nickname.)`, nameOf(n), 12);
       if (name !== null) {

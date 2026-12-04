@@ -40,6 +40,8 @@ export interface World {
   credits(): Promise<void>;
   setHome(): void;
   save(): void;
+  /** Soullocke: a Nixie about to be handed over gets its pair's name (asked for, when this player is first) */
+  name(n: Nixie): Promise<void>;
 }
 
 type Script = (w: World, arg: string) => Promise<boolean | void>;
@@ -233,6 +235,7 @@ export const SCRIPTS: Record<string, Script> = {
         const n = mint(s, 5);
         // Soullocke: the first of the two is the partner's first, whichever kinds they are
         if (G.save.soul) n.area = giftArea(++nth);
+        await w.name(n);
         const where = addNixie(n);
         sfx('item');
         await w.say(`You got ${species(s).name}!${where === 'pen' ? ' It went to the Play Pen.' : ''}`);
@@ -271,6 +274,7 @@ export const SCRIPTS: Record<string, Script> = {
     const n = mint(sp, 5, { iv: 20 });
     // Soullocke: the two starters are soul partners, whichever each of you picked
     if (G.save.soul) n.area = STARTER;
+    await w.name(n);
     addNixie(n);
     setFlag('starter', sp);
     setRivalStarter(sp);

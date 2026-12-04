@@ -73,6 +73,12 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   - A wild Nixie's opening line ("Your one chance in...") is only said for an area's one chance (2026-12-03). The
     other reasons there is no befriending are said in the Bag's line in the battle (`whyNot` in world/rules.ts),
     not at every wild Nixie. A plain Nuzlocke still says them all.
+  - Soul partners share one name (2026-12-04): whoever of the two gets a Nixie from an area first must name it (no
+    Cancel, no empty name, not a name another pair has), and the other's from that area gets the name without being
+    asked. Nobody is renamed in a Soullocke. Same for the starters, the Champion's gifts and the Good Boys. The names
+    are `Soul.called` (by area, synced in `SoulState.called`; if both named one before hearing, the host's stands);
+    `soulName` (scenes/soul.ts) asks, `shareNames` (game/soul.ts) applies the partner's. Older runs keep the
+    nicknames they had as their pairs' names.
 - A run that ends (Nuzlocke or Soullocke) goes to the title screen's Memorial and its save slot is emptied; the Load
   screen can delete a slot (2026-12-02).
 
@@ -149,9 +155,9 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   gift bags, and that every family of Nixies can be found.
 - FlashGames mode must never read or write the save or the account (`G.flash`), and `flash.json` ids stay stable.
 - Soullocke: whatever puts a Nixie into a save must give it its `area` (`areaOf(map)`, `STARTER`, `giftArea`,
-  `legendArea`), and whatever changes a party, a death or an area's outcome must call `soulTouch()` so the partner
-  hears. A partner's dead or lost mark never goes back (`take`). The joined player's party is only ever changed by
-  `reconcile`, never by a menu. Nixies must not leave a Soullocke save any other way (no trades, no letting go).
+  `legendArea`) and then its pair's name (`soulName`, or `World.name` from a script), and whatever changes a
+  party, a death or an area's outcome must call `soulTouch()` so the partner hears. A partner's dead or lost mark
+  never goes back (`take`). The joined player's party is only ever changed by `reconcile`, never by a menu. Nixies must not leave a Soullocke save any other way (no trades, no letting go).
 - The engine's `gate` layer (core.ts) is drawn over everything and takes all input while the layers under it get
   none: only the Soullocke waiting box uses it. It is never raised over a battle (`SoulLink.battle`).
 - A save whose run ended has `over` set and is swept into the Memorial by the title screen; nothing may write a

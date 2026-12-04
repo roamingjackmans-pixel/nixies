@@ -11,7 +11,7 @@ import type { Action, BattleState } from './game/battle';
 import { G, addNixie, give, healParty, mint, setFlag } from './game/state';
 import { soul } from './net/soul';
 import { fightTrainer, fightWild } from './scenes/encounter';
-import { soulTouch } from './scenes/soul';
+import { soulName, soulTouch } from './scenes/soul';
 import type { Overworld } from './scenes/overworld';
 import { allMapIds, getMap } from './world/maps';
 
@@ -159,6 +159,19 @@ export function installDebug(ow: Overworld): void {
       const where = addNixie(n);
       soulTouch();
       return where;
+    },
+    /** Soullocke: a Nixie joins the way a befriended one does: named first (asked for, or given its pair's name) */
+    befriend: async (who: string | number, lv: number, area: string): Promise<boolean> => {
+      // (the overworld does nothing asked of it while it is busy, telling the partner's news say)
+      if (!(await waitIdle())) return false;
+      await ow.run(async () => {
+        const n = mint(typeof who === 'number' ? who : sid(who), lv);
+        n.area = area;
+        await soulName(n);
+        addNixie(n);
+        soulTouch();
+      });
+      return true;
     },
     /** Nuzlocke: the party's i-th Nixie dies here and now, as if a battle had just ended */
     fell(i: number, how = 'fell in a test'): void {

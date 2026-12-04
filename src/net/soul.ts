@@ -8,7 +8,8 @@
 // and `up` is true only while both are in the room and have agreed which run this is. The game stops while it is not.
 import type { Socket } from 'socket.io-client';
 import { toast } from '../engine/ui';
-import { STARTER, cleanState, stateOf, take } from '../game/soul';
+import { nameOf } from '../game/calc';
+import { STARTER, cleanState, shareNames, stateOf, take } from '../game/soul';
 import { G } from '../game/state';
 import { Api, getToken, serverBase } from './api';
 import { saveSoon } from './cloud';
@@ -430,6 +431,10 @@ export class SoulLink {
       const st = cleanState(m.st);
       const had = { ...G.save.soul.theirs };
       let news = take(G.save, st);
+      // soul partners share a name: a Nixie of yours whose pair was named on the other side first takes that name
+      const calledBefore = JSON.stringify(G.save.soul.called);
+      for (const { n, was } of shareNames(G.save, true)) toast(`${this.peer?.name ?? 'Your partner'} named the pair from ${soulAreaName(n.area ?? '')} first: ${was} is ${nameOf(n)} now.`, 3200);
+      if (calledBefore !== JSON.stringify(G.save.soul.called)) news = true;
       // a new friend on their side is worth a word (their starter is no news, and neither is anything known already)
       const fresh = Object.keys(st.marks).find((k) => st.marks[k] === 'has' && !had[k] && k !== STARTER);
       if (fresh && !st.over) toast(`${this.peer?.name ?? 'Your partner'} befriended a Nixie from ${soulAreaName(fresh)}.`, 2400);
