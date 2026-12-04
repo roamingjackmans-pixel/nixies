@@ -98,3 +98,16 @@ test('Shadekit only comes out at night on Route 1, and Peepsqueak only by day; e
   expect(share(day, 'Knuckub')).toBeLessThan(0.08);
   expect(errors).toEqual([]);
 });
+
+test('a save from before the roads became labyrinths never opens inside a wall', async ({ page }) => {
+  const errors = await newGame(page);
+  // standing where Jerry's clock is now, and where a tree is now on Route 1
+  for (const [map, x, y] of [['pebblebrook_care', 1, 5], ['pebblebrook_care', 1, 6], ['route1', 0, 10], ['route1', 2, 20]] as const) {
+    await bot(page, `b.ow.run(() => b.ow.go('${map}', [${x}, ${y}, 1]))`);
+    await bot(page, 'b.waitIdle()');
+    const where = await bot<{ x: number; y: number; free: boolean }>(page, '({ x: b.ow.pl.x, y: b.ow.pl.y, free: b.ow.free(b.ow.pl.x, b.ow.pl.y) })');
+    expect(where.free, `${map} ${x},${y} -> ${where.x},${where.y}`).toBe(true);
+    expect(Math.abs(where.x - x) + Math.abs(where.y - y), map).toBeLessThan(8);
+  }
+  expect(errors).toEqual([]);
+});

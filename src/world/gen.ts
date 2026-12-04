@@ -77,7 +77,390 @@ export interface RouteSpec {
   backdrop?: string;
 }
 
+// ------------------------------------------------------------------ routes as labyrinths (2026-12-04)
+// The owner's rule: the road between two towns is something you work your way through, narrow and planned. A route is
+// a maze of corridors two tiles wide between walls two tiles thick, cut into sections that join at one gap each. Most
+// of its tamers stand in a nook beside such a gap, backs to the wall, so nobody gets by unseen; and at least two
+// sections open with a patch of tall grass that fills the corridor. The water route (Route 6) is still a lake.
+
+/** cells of the maze: a cell is a 2 x 2 room; between two cells is a wall 2 thick, or a gap 2 wide */
+interface Cell {
+  i: number;
+  j: number;
+  /** open toward: 0 next across (+i), 1 next along (+j), 2 back across (-i), 3 back along (-j) */
+  open: boolean[];
+  section: number;
+  clearing?: number;
+  grass?: boolean;
+}
+
+function genMazeRoute(s: RouteSpec): MapDef {
+  const C = Math.max(3, Math.floor(((s.wid ?? 24) - 4) / 4));
+  const wid = C * 4 + 4;
+  // 30% longer than the open fields they were
+  const R = Math.max(9, Math.round((s.len * 1.3) / 4));
+  const len = R * 4 + 1;
+  const v = s.orient === 'v';
+  const w = v ? wid : len;
+  const h = v ? len : wid;
+  const m = emptyMap(s.id, s.name, w, h, s.biome, T.GRASS);
+  const rng = new Rng(hash(s.id) ^ 0x3a2e);
+  m.music = s.music ?? 'route';
+  m.zone = s.zone ?? 0;
+  m.wild = s.wild;
+  m.waterWild = s.waterWild;
+  m.dark = s.dark;
+  m.backdrop = s.backdrop ?? s.biome;
+  const ground = s.biome === 'cave' || s.biome === 'icecave' ? T.CAVE : s.biome === 'desert' || s.biome === 'beach' ? T.SAND : s.biome === 'snow' ? T.SNOW : T.GRASS;
+  const solidT = s.biome === 'cave' || s.biome === 'icecave' ? T.WALL : s.biome === 'desert' ? T.ROCK : T.TREE;
+  const X = (a: number, c: number): number => (v ? c : a);
+  const Y = (a: number, c: number): number => (v ? len - 1 - a : c);
+  const put = (a: number, c: number, t: number): void => setTile(m, X(a, c), Y(a, c), t);
+  const get = (a: number, c: number): number => tileAt(m, X(a, c), Y(a, c));
+  // walls everywhere, a few rocks among the trees
+  for (let a = 0; a < len; a++) for (let c = 0; c < wid; c++) put(a, c, solidT === T.TREE && rng.chance(0.12) ? T.ROCK : solidT);
+  const dig = (a: number, c: number, t: number = ground): void => {
+    if (a >= 0 && a < len && c >= 2 && c < wid - 2) put(a, c, t);
+  };
+  // a cell's two columns across and two rows along
+  const ca = (j: number): number => 4 * j + 1;
+  const cc = (i: number): number => 4 * i + 3;
+  const cells: Cell[][] = [];
+  for (let i = 0; i < C; i++) {
+    cells.push([]);
+    for (let j = 0; j < R; j++) cells[i]!.push({ i, j, open: [false, false, false, false], section: 0 });
+  }
+  const cell = (i: number, j: number): Cell | undefined => cells[i]?.[j];
+  const DI = [1, 0, -1, 0];
+  const DJ = [0, 1, 0, -1];
+  const link = (a: Cell, d: number): void => {
+    const b = cell(a.i + DI[d]!, a.j + DJ[d]!);
+    if (!b) return;
+    a.open[d] = true;
+    b.open[(d + 2) % 4] = true;
+  };
+
+  // ---- sections, and what holds each gap between two of them
+  const list = s.trainers ?? [];
+  const special = list.filter((t) => !/_\d+$/.test(t));
+  const plain = list.filter((t) => /_\d+$/.test(t));
+  let mand = Math.min(list.length, Math.max(special.length, Math.ceil(list.length * 0.6)));
+  const gapsWanted = mand + (s.barrier ? 1 : 0);
+  const K = Math.max(3, Math.min(Math.floor(R / 2), gapsWanted + 1));
+  mand = Math.min(mand, K - 1 - (s.barrier ? 1 : 0));
+  const bounds: number[] = [];
+  for (let k = 0; k <= K; k++) bounds.push(Math.round((k * R) / K));
+  const secOf = (j: number): number => {
+    for (let k = 0; k < K; k++) if (j < bounds[k + 1]!) return k;
+    return K - 1;
+  };
+  for (const col of cells) for (const c of col) c.section = secOf(c.j);
+
+  // ---- a maze in each section: a random tree of corridors that wanders across more than along, then a few loops
+  const startI = rng.int(C);
+  let entry = startI;
+  const gapCols: number[] = [];
+  for (let k = 0; k < K; k++) {
+    const j0 = bounds[k]!;
+    const j1 = bounds[k + 1]!;
+    const seen = new Set<Cell>();
+    const stack: Cell[] = [cell(entry, j0)!];
+    seen.add(stack[0]!);
+    while (stack.length) {
+      const cur = stack[stack.length - 1]!;
+      const opts: [number, number][] = [];
+      for (let d = 0; d < 4; d++) {
+        const n = cell(cur.i + DI[d]!, cur.j + DJ[d]!);
+        if (!n || n.j < j0 || n.j >= j1 || seen.has(n)) continue;
+        opts.push([d, d % 2 === 0 ? 1.6 : 1]);
+      }
+      if (!opts.length) {
+        stack.pop();
+        continue;
+      }
+      const d = rng.weighted(opts, (o) => o[1])[0];
+      const n = cell(cur.i + DI[d]!, cur.j + DJ[d]!)!;
+      link(cur, d);
+      seen.add(n);
+      stack.push(n);
+    }
+    // a loop here and there, so a wrong turn is not always a long walk back
+    for (let j = j0; j < j1; j++)
+      for (let i = 0; i < C; i++) {
+        const c = cell(i, j)!;
+        if (i + 1 < C && !c.open[0] && rng.chance(0.1)) link(c, 0);
+        if (j + 1 < j1 && !c.open[1] && rng.chance(0.08)) link(c, 1);
+      }
+    if (k < K - 1) {
+      // the one gap to the next section
+      const out = rng.int(C);
+      link(cell(out, j1 - 1)!, 1);
+      gapCols.push(out);
+      entry = out;
+    }
+  }
+  const endI = rng.int(C);
+
+  // ---- clearings: four cells opened into one room, for ponds, grass and doors
+  let nClear = 0;
+  const clearAt = (i: number, j: number): boolean => {
+    if (i < 0 || j < 0 || i + 1 >= C || j + 1 >= R) return false;
+    const block = [cell(i, j)!, cell(i + 1, j)!, cell(i, j + 1)!, cell(i + 1, j + 1)!];
+    if (block.some((c) => c.clearing !== undefined || c.section !== block[0]!.section)) return false;
+    nClear++;
+    for (const c of block) c.clearing = nClear;
+    link(block[0]!, 0);
+    link(block[0]!, 1);
+    link(block[3]!, 2);
+    link(block[3]!, 3);
+    return true;
+  };
+  const clearings = new Map<number, [number, number]>();
+  const wantClear = (s.doors?.length ?? 0) + (s.water ?? 0) + Math.round(K / 2);
+  for (const d of s.doors ?? []) {
+    const j = Math.max(0, Math.min(R - 2, Math.round(R * d.at)));
+    for (let t = 0; t < 30; t++) {
+      const i = rng.int(C - 1);
+      const jj = Math.max(0, Math.min(R - 2, j + rng.range(-2, 2)));
+      if (clearAt(i, jj)) {
+        clearings.set(nClear, [i, jj]);
+        break;
+      }
+    }
+  }
+  for (let t = 0; t < 60 && nClear < wantClear; t++) {
+    const i = rng.int(C - 1);
+    const j = rng.int(R - 1);
+    if (clearAt(i, j)) clearings.set(nClear, [i, j]);
+  }
+
+  // ---- carve it all
+  for (const col of cells)
+    for (const c of col) {
+      for (let x = 0; x < 2; x++) for (let y = 0; y < 2; y++) dig(ca(c.j) + y, cc(c.i) + x);
+      if (c.open[0]) for (let x = 2; x < 4; x++) for (let y = 0; y < 2; y++) dig(ca(c.j) + y, cc(c.i) + x);
+      if (c.open[1]) for (let x = 0; x < 2; x++) for (let y = 2; y < 4; y++) dig(ca(c.j) + y, cc(c.i) + x);
+    }
+  // a clearing is open in the middle too
+  for (const [i, j] of clearings.values()) for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) dig(ca(j) + y, cc(i) + x);
+  // in and out at the two ends
+  for (let x = 0; x < 2; x++) {
+    dig(0, cc(startI) + x);
+    for (let a = ca(R - 1) + 2; a < len; a++) dig(a, cc(endI) + x);
+  }
+  const startC = cc(startI);
+  const endC = cc(endI);
+  if (v) {
+    m.gates.s = startC;
+    m.gates.n = endC;
+  } else {
+    m.gates.w = startC;
+    m.gates.e = endC;
+  }
+
+  // ---- what stands in each gap: the barrier, a tamer, or nothing
+  const gaps = gapCols.map((i, k) => ({ i, j: bounds[k + 1]! - 1, k }));
+  const barrierGap = s.barrier ? gaps.reduce((best, g) => (Math.abs(g.j / R - s.barrier!.at) < Math.abs(best.j / R - s.barrier!.at) ? g : best), gaps[0]!) : null;
+  if (s.barrier && barrierGap) for (let x = 0; x < 2; x++) dig(ca(barrierGap.j) + 2, cc(barrierGap.i) + x, s.barrier.tile);
+  const taken = new Set<number>();
+  const claim = (a: number, c: number): boolean => {
+    const key = a * wid + c;
+    if (taken.has(key)) return false;
+    taken.add(key);
+    return true;
+  };
+  const tamerGaps = gaps.filter((g) => g !== barrierGap);
+  // spread the tamers over the gaps, the route's own people first and the rival (or Synergy) at the far end
+  const pickGaps: typeof gaps = [];
+  for (let n = 0; n < mand; n++) pickGaps.push(tamerGaps[Math.round(((n + 0.5) * tamerGaps.length) / mand - 0.5)]!);
+  const mandList = [...plain.slice(0, mand - special.length), ...special].slice(0, mand);
+  const optional = list.filter((t) => !mandList.includes(t));
+  const placeTamer = (tid: string, a: number, cLane: number, side: number, sight: number): boolean => {
+    // side -1: the nook is in the wall before the lanes (smaller c), facing across them; 1: after
+    const tc = side < 0 ? cLane - 1 : cLane + 2;
+    if (tc < 2 || tc >= wid - 2 || !claim(a, tc)) return false;
+    dig(a, tc);
+    const dir = v ? (side < 0 ? 3 : 2) : side < 0 ? 0 : 1;
+    m.npcs.push({ id: tid, x: X(a, tc), y: Y(a, tc), dir, look: 'kid', trainer: tid, sight });
+    return true;
+  };
+  mandList.forEach((tid, n) => {
+    const g = pickGaps[n];
+    if (!g) return;
+    // in the wall beside the gap's first row: whoever comes through has to cross the line it looks along
+    const a = ca(g.j) + 2;
+    const side = rng.chance(0.5) ? -1 : 1;
+    if (!placeTamer(tid, a, cc(g.i), side, 2)) placeTamer(tid, a, cc(g.i), -side, 2);
+  });
+  // the rest stand in corridors that run straight, with a nook beside them
+  const straight = cells.flat().filter((c) => c.clearing === undefined && c.j > 0 && c.j < R - 1 && ((c.open[0] && c.open[2] && !c.open[1] && !c.open[3]) || (c.open[1] && c.open[3] && !c.open[0] && !c.open[2])));
+  rng.shuffle(straight);
+  for (const tid of optional) {
+    let placed = false;
+    for (const c of straight) {
+      if (placed) break;
+      if (c.open[1]) placed = placeTamer(tid, ca(c.j), cc(c.i), rng.chance(0.5) ? -1 : 1, 2);
+      else {
+        // a corridor across: the nook is in the wall along, before or after it
+        const side = rng.chance(0.5) ? -1 : 1;
+        const a = side < 0 ? ca(c.j) - 1 : ca(c.j) + 2;
+        if (!claim(a, cc(c.i))) continue;
+        dig(a, cc(c.i));
+        m.npcs.push({ id: tid, x: X(a, cc(c.i)), y: Y(a, cc(c.i)), dir: v ? (side < 0 ? 1 : 0) : side < 0 ? 3 : 2, look: 'kid', trainer: tid, sight: 2 });
+        placed = true;
+      }
+      if (placed) straight.splice(straight.indexOf(c), 1);
+    }
+  }
+
+  // ---- tall grass: whole corridors you have to wade through, and patches you may
+  const grass = s.grass ?? 0.6;
+  const fillCell = (c: Cell, withGapBelow: boolean): void => {
+    for (let x = 0; x < 2; x++) {
+      for (let y = 0; y < 2; y++) if (get(ca(c.j) + y, cc(c.i) + x) === ground) put(ca(c.j) + y, cc(c.i) + x, T.TALL);
+      if (withGapBelow && get(ca(c.j) - 1, cc(c.i) + x) === ground) put(ca(c.j) - 1, cc(c.i) + x, T.TALL);
+    }
+    c.grass = true;
+  };
+  // the first cell of a section is the only way on: grass there cannot be walked round
+  const firsts = gaps.map((g) => cell(g.i, g.j + 1)!).filter((c) => c.clearing === undefined);
+  rng.shuffle(firsts);
+  const mustGrass = Math.min(firsts.length, Math.max(2, Math.round(firsts.length * Math.min(1, grass))));
+  for (const c of firsts.slice(0, mustGrass)) fillCell(c, true);
+  for (const c of cells.flat()) if (!c.grass && c.clearing === undefined && c.j > 0 && rng.chance(0.18 * grass)) fillCell(c, false);
+
+  // ---- clearings: a door, a pond, or a meadow of grass
+  const doors = [...(s.doors ?? [])];
+  let ponds = s.water ?? 0;
+  for (const [id, [i, j]] of clearings) {
+    const a0 = ca(j);
+    const c0 = cc(i);
+    const d = id <= (s.doors?.length ?? 0) ? doors.shift() : undefined;
+    if (d) {
+      const kind = d.kind ?? 'cavedoor';
+      const k = BUILDINGS[kind];
+      const bw = k?.w ?? 2;
+      const bh = k?.h ?? 2;
+      // in the middle of the far side of the clearing, door toward the near side
+      const xs = [X(a0, c0), X(a0 + 5, c0 + 5)];
+      const ys = [Y(a0, c0), Y(a0 + 5, c0 + 5)];
+      const minX = Math.min(...xs);
+      const minY = Math.min(...ys);
+      const bx = minX + Math.max(1, Math.floor((6 - bw) / 2));
+      const by = minY;
+      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) setTile(m, bx + x, by + y, ground);
+      m.buildings.push({ kind, x: bx, y: by, to: d.to, script: d.script });
+      continue;
+    }
+    if (ponds > 0) {
+      ponds--;
+      for (let y = 2; y < 4; y++) for (let x = 1; x < 5; x++) put(a0 + y, c0 + x, T.WATER);
+      continue;
+    }
+    if (rng.chance(Math.min(0.9, grass))) for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) if (get(a0 + y, c0 + x) === ground && rng.chance(0.85)) put(a0 + y, c0 + x, T.TALL);
+  }
+
+  // ---- ledges: one-way hops back toward the start, through a wall between two cells (only on north-south routes)
+  if (v) {
+    const walls = cells.flat().filter((c) => c.j + 1 < R && !c.open[1] && c.clearing === undefined);
+    rng.shuffle(walls);
+    for (const c of walls.slice(0, s.ledges ?? 0))
+      for (let x = 0; x < 2; x++) {
+        put(ca(c.j) + 3, cc(c.i) + x, T.LEDGE);
+        put(ca(c.j) + 2, cc(c.i) + x, get(ca(c.j), cc(c.i) + x) === T.TALL ? T.TALL : ground);
+      }
+  }
+
+  // ---- the way through, for the people and gift bags placed below
+  const startX = X(0, startC);
+  const startY = Y(0, startC);
+  const isPath = new Uint8Array(len * wid);
+  {
+    const through: number[] = [T.BAMBOO, T.BOULDER, T.TALL];
+    const prev = new Int32Array(m.w * m.h).fill(-1);
+    const q = [startY * m.w + startX];
+    prev[q[0]!] = q[0]!;
+    const goal = Y(len - 1, endC) * m.w + X(len - 1, endC);
+    for (let h2 = 0; h2 < q.length; h2++) {
+      const p = q[h2]!;
+      if (p === goal) break;
+      const px = p % m.w;
+      const py = Math.floor(p / m.w);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as [number, number][]) {
+        const nx = px + dx;
+        const ny = py + dy;
+        if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue;
+        const k2 = ny * m.w + nx;
+        if (prev[k2] !== -1) continue;
+        const t = tileAt(m, nx, ny);
+        if ((INFO[t]!.solid || INFO[t]!.water || INFO[t]!.ledge) && !through.includes(t)) continue;
+        prev[k2] = p;
+        q.push(k2);
+      }
+    }
+    for (let p = goal; prev[p] !== -1 && prev[p] !== p; p = prev[p]!) {
+      const x = p % m.w;
+      const y = Math.floor(p / m.w);
+      const a = v ? len - 1 - y : x;
+      const c = v ? x : y;
+      isPath[a * wid + c] = 1;
+    }
+  }
+  const nearPath = (aa: number, c: number, d: number): boolean => {
+    for (let i = -d; i <= d; i++)
+      for (let j = -d; j <= d; j++) {
+        const pa = aa + i;
+        const pc = c + j;
+        if (pa >= 0 && pa < len && pc >= 0 && pc < wid && isPath[pa * wid + pc]) return true;
+      }
+    return false;
+  };
+  const open = reach(m, startX, startY, [T.BAMBOO, T.BOULDER, T.WATER]);
+  const free = (aa: number, c: number): boolean => {
+    const t = get(aa, c);
+    return (t === ground || t === T.FLOWER) && !isPath[aa * wid + c] && !!open[Y(aa, c) * m.w + X(aa, c)] && !m.npcs.some((n) => n.x === X(aa, c) && n.y === Y(aa, c));
+  };
+  // a few flowers on open ground
+  for (let i = 0; i < (len * wid) / 90; i++) {
+    const fa = rng.range(1, len - 2);
+    const fc = rng.range(2, wid - 3);
+    if (ground === T.GRASS && get(fa, fc) === T.GRASS && !isPath[fa * wid + fc]) put(fa, fc, T.FLOWER);
+  }
+  // people who just stand around, beside the way through
+  (s.npcs ?? []).forEach((n, i) => {
+    for (let tries = 0; tries < 300; tries++) {
+      const pa = Math.max(2, Math.min(len - 3, Math.round(((i + 0.5) / (s.npcs!.length + 0.5)) * len) + rng.range(-6, 6)));
+      const pc = rng.range(2, wid - 3);
+      if (!free(pa, pc) || !nearPath(pa, pc, tries < 200 ? 2 : 6) || !claim(pa, pc)) continue;
+      m.npcs.push({ ...n, x: X(pa, pc), y: Y(pa, pc) });
+      return;
+    }
+  });
+  // gift bags at the ends of dead ends, as far from the way through as they come
+  const deadEnds = cells.flat().filter((c) => c.clearing === undefined && c.open.filter(Boolean).length === 1);
+  deadEnds.sort((p, q2) => Number(nearPath(ca(p.j), cc(p.i), 2)) - Number(nearPath(ca(q2.j), cc(q2.i), 2)));
+  (s.pickups ?? []).forEach(([item, n], i) => {
+    const spots: [number, number][] = [];
+    for (const c of deadEnds) for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) spots.push([ca(c.j) + y, cc(c.i) + x]);
+    for (let tries = 0; tries < 400; tries++) spots.push([rng.range(2, len - 3), rng.range(2, wid - 3)]);
+    for (const [pa, pc] of spots) {
+      if (!free(pa, pc) || !claim(pa, pc)) continue;
+      m.pickups.push({ id: `${s.id}_p${i}`, x: X(pa, pc), y: Y(pa, pc), item, n });
+      return;
+    }
+  });
+  if (s.sign) {
+    // in the wall beside the way in
+    const sc = startC - 1 >= 2 ? startC - 1 : startC + 2;
+    put(1, sc, T.SIGN);
+    m.signs.push({ x: X(1, sc), y: Y(1, sc), text: s.sign });
+  }
+  return m;
+}
+
 export function genRoute(s: RouteSpec): MapDef {
+  // every road between two towns is a labyrinth now; only the lake (Route 6) is laid out the old way
+  if (!s.lake) return genMazeRoute(s);
   const wid = s.wid ?? 24;
   const len = s.len;
   const v = s.orient === 'v';

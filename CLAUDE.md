@@ -66,6 +66,11 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   Club's again (`MapDef.nuz`, laid over the tiles by `Overworld.load` like the Soullocke grass), and a sign or a
   person who mentions either says something else (`SignDef.nuz`, `NpcDef.nuzTalk`; `tests/unit/breed.test.ts`
   checks that they do). Trade-only evolutions are then the shady trader's in Saltlick City.
+- The roads between towns are labyrinths (2026-12-04), like a forest you work your way through: corridors two tiles
+  wide between walls two thick, cut into sections that join at one gap each (`genMazeRoute` in world/gen.ts; the lake
+  of Route 6 stays open water). Most of a route's tamers stand in a nook beside a gap, backs to the wall, so nobody
+  gets past unseen, and at least two patches of tall grass fill the corridor where you have to go;
+  `tests/unit/world.test.ts` checks both on every route. Routes are about 30% longer than the open fields were.
 - No road onward before its Master Tamer (2026-12-02). Brenda's katana cuts the bamboo on Route 2 and Fern's flamingo
   crosses the lake; on the other six roads two people stand in the town's gate until you have that stamp, then one
   waits beside the road and says why they moved (`ROADBLOCKS` in `world/maps.ts`). A new town with a Master Tamer

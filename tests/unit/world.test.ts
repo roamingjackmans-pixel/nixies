@@ -263,3 +263,56 @@ describe('shops', () => {
     for (let s = 0; s <= 8; s++) for (const id of [...shopStock(s), ...tapeStock(s)]) expect(ITEMS[id], id).toBeTruthy();
   });
 });
+
+describe('the roads between towns are labyrinths (the owner, 2026-12-04)', () => {
+  const ROUTES = ['route1', 'route2', 'mulchwood', 'route3', 'route4', 'route5', 'route7', 'route8', 'route9'];
+  /** can you get from one end of the route to the other, with some tiles walled off? */
+  const through = (m: MapDef, wall: (x: number, y: number) => boolean): boolean => {
+    const tiles = m.tiles.slice();
+    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (wall(x, y)) tiles[y * m.w + x] = T.TREE;
+    const copy = { ...m, tiles } as MapDef;
+    const v = m.gates.s !== undefined;
+    const [sx, sy] = v ? [m.gates.s!, m.h - 1] : [0, m.gates.w!];
+    const [ex, ey] = v ? [m.gates.n!, 0] : [m.w - 1, m.gates.e!];
+    return !!reach(copy, sx, sy, THROUGH)[ey * m.w + ex];
+  };
+  const DX = [0, 0, -1, 1];
+  const DY = [1, -1, 0, 0];
+
+  for (const id of ROUTES)
+    it(`${id}: most of its tamers cannot be walked past unseen, and its grass cannot all be walked round`, () => {
+      const m = getMap(id);
+      expect(through(m, () => false), 'the way through').toBe(true);
+      const tamers = m.npcs.filter((n) => n.trainer);
+      // a tamer is in the way when the tiles it can see (and its own) close the road
+      const inTheWay = tamers.filter((n) => {
+        const seen = new Set<number>([n.y * m.w + n.x]);
+        for (let d = 1; d <= (n.sight ?? 0); d++) seen.add((n.y + DY[n.dir]! * d) * m.w + n.x + DX[n.dir]! * d);
+        return !through(m, (x, y) => seen.has(y * m.w + x));
+      });
+      expect(inTheWay.length, `${inTheWay.length} of ${tamers.length}`).toBeGreaterThanOrEqual(Math.ceil(tamers.length / 2));
+      // at least two patches of tall grass that the road has to cross
+      const patch = new Int32Array(m.w * m.h).fill(-1);
+      let n = 0;
+      for (let i = 0; i < patch.length; i++) {
+        if (patch[i] !== -1 || m.tiles[i] !== T.TALL) continue;
+        const q = [i];
+        patch[i] = n;
+        while (q.length) {
+          const p = q.pop()!;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as [number, number][]) {
+            const x = (p % m.w) + dx;
+            const y = Math.floor(p / m.w) + dy;
+            const k = y * m.w + x;
+            if (x < 0 || y < 0 || x >= m.w || y >= m.h || patch[k] !== -1 || m.tiles[k] !== T.TALL) continue;
+            patch[k] = n;
+            q.push(k);
+          }
+        }
+        n++;
+      }
+      let must = 0;
+      for (let k = 0; k < n; k++) if (!through(m, (x, y) => patch[y * m.w + x] === k)) must++;
+      expect(must, 'patches of grass on the way').toBeGreaterThanOrEqual(2);
+    });
+});

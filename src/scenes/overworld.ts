@@ -104,9 +104,44 @@ export class Overworld implements Layer {
     for (const n of roadsBehind(m.zone)) if (!flag(`stamp${n}`) && !flag(`past${n}`)) setFlag(`past${n}`);
     this.buildBase();
     this.spawnNpcs();
+    this.unstick();
     this.banner = { text: m.name, t: 0 };
     music(m.music);
     this.grace = 4;
+  }
+
+  /**
+   * A save from before a map changed can open where nobody can stand now (1.1.0 made every road a labyrinth, and put
+   * Jerry and his clock in a corner of every Care Club): step to the nearest place that is free.
+   */
+  unstick(): void {
+    const p = this.pl;
+    if (this.free(p.x, p.y) || (p.surf && INFO[this.tile(p.x, p.y)]?.water)) return;
+    const m = this.map;
+    const seen = new Uint8Array(m.w * m.h);
+    const q: number[] = [p.x, p.y];
+    seen[p.y * m.w + p.x] = 1;
+    for (let i = 0; i < q.length; i += 2) {
+      const x = q[i]!;
+      const y = q[i + 1]!;
+      if (this.free(x, y) && !INFO[this.tile(x, y)]?.water) {
+        p.x = x;
+        p.y = y;
+        p.px = x * TS;
+        p.py = y * TS;
+        p.surf = false;
+        G.save.x = x;
+        G.save.y = y;
+        return;
+      }
+      for (let d = 0; d < 4; d++) {
+        const nx = x + DX[d]!;
+        const ny = y + DY[d]!;
+        if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h || seen[ny * m.w + nx]) continue;
+        seen[ny * m.w + nx] = 1;
+        q.push(nx, ny);
+      }
+    }
   }
 
   tile(x: number, y: number): number {
