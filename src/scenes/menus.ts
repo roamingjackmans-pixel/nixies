@@ -7,18 +7,20 @@ import { SPECIES, species } from '../data/species';
 import { GLOSSARY } from '../data/glossary';
 import { STYLES, STYLE_IDS } from '../data/styles';
 import { setVolume, sfx } from '../engine/audio';
+import { pointer } from '../engine/input';
 import { FULLSCREEN_TEXT, fullscreenSupported, isFullscreen, toggleFullscreen } from '../engine/fullscreen';
 import { promptText } from '../engine/dom';
 import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { measure } from '../engine/font';
-import { ask, choose, hint, para, pickScreen, say, TAPPED, uiOpts } from '../engine/ui';
+import { ask, choose, hint, para, pickScreen, say, TAPPED, toast, uiOpts } from '../engine/ui';
 import { EV_MAX, addBond, allStats, evolvesInto, gainXp, maxHp, nameOf, xpFor } from '../game/calc';
 import { STAT_COLUMNS, count, favouriteMove, grouped, statValue } from '../game/records';
-import { G, PARTY_MAX, dexCounts, have, stamps, take } from '../game/state';
+import { G, PARTY_MAX, dexCounts, flag, give, have, setFlag, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie } from '../game/types';
 import { INSTALL_TEXT, installOffer, promptInstall } from '../net/install';
 import { UPDATE_TEXT, switchNow, updateWaiting } from '../net/update';
 import { REGION, growsFrom, habitats, placeOf, type Habitat } from '../world/habitat';
+import { trainer } from '../world/trainers';
 import { areaName, levelCap, nuzlocke, wildAreas, soulPeer, xpTimes } from '../world/rules';
 import { checkEvolutions, evolutionScene, learnMove, resonanceText } from './progress';
 import { drawRegion } from './regionmap';
@@ -719,17 +721,72 @@ async function glossaryTab(): Promise<TabGo> {
   }
 }
 
+/** which stamp slot (1 to 8) on the Tamer Card is at this point, or 0 (they are drawn at x = 16 + 26 (i - 1), y = 85, 22 x 22) */
+function stampAt(x: number, y: number): number {
+  if (y < 85 || y >= 85 + 22) return 0;
+  const i = Math.floor((x - 16) / 26);
+  return i >= 0 && i < 8 && x - 16 - i * 26 < 22 ? i + 1 : 0;
+}
+/** the item that raises a Nixie one level, which the 8th stamp hands out */
+const SECRET_ITEM = 'birthdaycake';
+/** how long a stamp slot is held down to bring its Master Tamer back for a rematch */
+const REMATCH_HOLD = 10_000;
+
+/** a secret on the Tamer Card: stamp n's Master Tamer can be fought again (their stamp, and what came with it, stay) */
+function rematch(n: number): void {
+  const t = trainer(`tamer${n}`);
+  if (!flag(`t_tamer${n}`)) {
+    sfx('nope');
+    toast(`${t.name} hasn't even met you yet.`, 2000);
+    return;
+  }
+  setFlag(`t_tamer${n}`, 0);
+  sfx('stamp');
+  G.onChange();
+  toast(`${t.name} wants a rematch. Stretch first.`, 2400);
+}
+
 /** your Tamer Loyalty Card: name, coins, time, Nixipedia, wins, stamps and what is Resonating */
 async function cardTab(): Promise<TabGo> {
   const s = G.save;
   const mins = Math.floor(s.playMs / 60000);
   const res = resonanceText(s.party);
+  // Two secrets, neither in FlashGames mode. Five taps in a row on the 8th stamp (earned or not), with no tap
+  // anywhere else in between, give 99 Birthday Cakes (and five more taps, 99 more). Holding any stamp slot down for
+  // ten seconds lets that stamp's Master Tamer be fought again.
+  let licks = 0;
+  const onTap = (x: number, y: number): void => {
+    if (G.flash || stampAt(x, y) !== 8) {
+      licks = 0;
+      return;
+    }
+    if (++licks < 5) return;
+    licks = 0;
+    give(SECRET_ITEM, 99);
+    sfx('coin');
+    G.onChange();
+    toast('99 Birthday Cakes. Lick responsibly.', 2400);
+  };
+  let held = 0;
+  let heldMs = 0;
+  const tick = (dt: number): void => {
+    const k = pointer.down && !G.flash ? stampAt(pointer.x, pointer.y) : 0;
+    if (k !== held) {
+      held = k;
+      heldMs = 0;
+    }
+    if (!k || heldMs >= REMATCH_HOLD) return;
+    heldMs += dt;
+    if (heldMs >= REMATCH_HOLD) rematch(k);
+  };
   for (;;) {
     const r = await pickScreen({
       count: 1,
       lr: true,
       menuCode: NEXT_TAB,
       taps: tabTaps(),
+      onTap,
+      tick,
       draw(c) {
         tabPage(c, 2);
         box(c, 6, 18, 228, 128, 'warm');
