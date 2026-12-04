@@ -6,19 +6,21 @@ import { Rng, hash } from './rng';
 import { STARTER, cleanSoul, type Soul } from './soul';
 import type { Daycare, Egg, Nixie } from './types';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const PARTY_MAX = 4;
 export const PEN_MAX = 240;
 
 /**
  * Challenge rules, chosen at New game and never changed afterwards. cap: Nixies stop gaining experience at the top
  * level of the next Master Tamer's team (src/game/rules.ts). hard: Hardcore, stronger tamers who play better
- * (src/world/trainers.ts). nuz: Nuzlocke, one Nixie per area and death on fainting (src/game/rules.ts). xp2: Double
+ * (src/world/trainers.ts). easy: Cakewalk, the other end: lower foes who play sloppier and are worth more experience
+ * (world/trainers.ts CAKE); never with hard. Neither is Normy, the game as it was made. nuz: Nuzlocke, one Nixie per area and death on fainting (src/game/rules.ts). xp2: Double
  * XP, every source of experience gives twice as much (offered when a Soullocke is started, for both players).
  */
 export interface Rules {
   cap: boolean;
   hard: boolean;
+  easy?: boolean;
   nuz: boolean;
   xp2?: boolean;
 }
@@ -56,6 +58,7 @@ export interface Memorial {
   partner?: string;
   cap: boolean;
   hard: boolean;
+  easy?: boolean;
   fallen: Fallen[];
   stamps: number;
   caught: number;
@@ -71,7 +74,7 @@ export function memorialOf(s: Save, where: string, ended: number): Memorial {
   return {
     id: `${s.id}-${s.started}`, name: s.name, look: s.look, kind: s.soul ? 'soul' : 'nuz',
     ...(s.soul?.partner ? { partner: s.soul.partner.name } : {}),
-    cap: !!s.rules?.cap, hard: !!s.rules?.hard,
+    cap: !!s.rules?.cap, hard: !!s.rules?.hard, ...(s.rules?.easy && !s.rules.hard ? { easy: true } : {}),
     fallen: s.fallen.slice(), stamps: Object.keys(s.flags).filter((k) => /^stamp\d$/.test(k)).length, caught: s.caught.length,
     playMs: s.playMs, started: s.started, ended, where,
   };
@@ -90,7 +93,7 @@ export function cleanMemorial(raw: unknown): Memorial | null {
   }
   return {
     id: r.id.slice(0, 40), name: str(r.name, 12) || 'Tamer', look: r.look === 1 ? 1 : 0, kind: r.kind === 'soul' ? 'soul' : 'nuz',
-    ...(r.partner ? { partner: str(r.partner, 12) } : {}), cap: !!r.cap, hard: !!r.hard, fallen,
+    ...(r.partner ? { partner: str(r.partner, 12) } : {}), cap: !!r.cap, hard: !!r.hard, ...(r.easy && !r.hard ? { easy: true } : {}), fallen,
     stamps: Math.min(8, num(r.stamps)), caught: num(r.caught), playMs: num(r.playMs), started: num(r.started), ended: num(r.ended), where: str(r.where, 24),
   };
 }
@@ -185,6 +188,8 @@ export function migrate(raw: unknown): Save | null {
   // version 2: challenge rules (off for every save from before them) and the Nuzlocke log
   s.rules = { ...NO_RULES, ...(s.rules ?? {}) };
   if (!s.rules.xp2) delete s.rules.xp2;
+  // version 6: the Cakewalk difficulty (a save without it has no such key, and Hardcore wins over it)
+  if (!s.rules.easy || s.rules.hard) delete s.rules.easy;
   s.areas ??= {};
   s.fallen ??= [];
   // version 3: the Daycare, the eggs you carry, and every Nixie female or male (but for the Four Good Boys)

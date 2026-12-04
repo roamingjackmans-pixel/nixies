@@ -2,6 +2,7 @@
 // class with its own look, names and one-liners; the Master Tamers, your rival, Synergy's management and the World
 // Tamer League are written out by hand.
 import { SPECIES, movesAt, sid, species } from '../data/species';
+import { EASIER } from '../game/ai';
 import type { AiLevel } from '../game/battle';
 import { Rng, hash } from '../game/rng';
 import { G } from '../game/state';
@@ -530,19 +531,35 @@ function harden(t: TrainerDef): TrainerDef {
 }
 const hardMade = new Map<string, TrainerDef>();
 
-/** a tamer as the player meets them: with Hardcore on, made harder */
+/**
+ * Cakewalk (Rules.easy), the easiest of the three difficulties: every foe, wild or a tamer's, is met a fifth lower in
+ * level (never below 2) and plays one notch sloppier (game/ai.ts EASIER), and every Nixie beaten gives experience as
+ * if it were `xp` levels higher (scenes/progress.ts awardBattle).
+ */
+export const CAKE = { lv: 0.8, xp: 5 };
+export const cakewalk = (): boolean => !!G.save.rules?.easy && !G.save.rules.hard;
+/** Cakewalk: the level a foe is met at */
+export const lowerLevel = (lv: number): number => (lv <= 2 ? lv : Math.max(2, Math.round(lv * CAKE.lv)));
+function soften(t: TrainerDef): TrainerDef {
+  return { ...t, team: t.team.map((s) => ({ ...s, lv: lowerLevel(s.lv) })), ai: EASIER[t.ai] };
+}
+const softMade = new Map<string, TrainerDef>();
+
+/** a tamer as the player meets them: made harder with Hardcore on, easier with Cakewalk */
 export function trainer(id: string): TrainerDef {
   const t = baseTrainer(id);
-  if (!G.save.rules?.hard) return t;
-  let h = hardMade.get(id);
-  if (!h) hardMade.set(id, (h = harden(t)));
+  const made = G.save.rules?.hard ? hardMade : cakewalk() ? softMade : null;
+  if (!made) return t;
+  let h = made.get(id);
+  if (!h) made.set(id, (h = made === hardMade ? harden(t) : soften(t)));
   return h;
 }
 
 /** Trent picks the starter that beats yours, and it grows with him */
 export function setRivalStarter(playerStarter: number): void {
-  // Hardcore copies are made from these, so they are made again
+  // Hardcore and Cakewalk copies are made from these, so they are made again
   hardMade.clear();
+  softMade.clear();
   // Flurry (1) loses to Bulwark (4); Bulwark loses to Mystic (7); Mystic loses to Flurry (1)
   const counter = playerStarter === 1 ? 4 : playerStarter === 4 ? 7 : 1;
   const stages: Record<string, number> = { rival1: 0, rival2: 0, rival3: 1, rival4: 1, rival5: 2 };

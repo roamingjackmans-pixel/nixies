@@ -22,14 +22,16 @@ function tempMult(n: Nixie, i: number): number {
 
 /** stat index: 0 HP, 1 Atk, 2 Def, 3 SpA, 4 SpD, 5 Spe */
 export function statOf(n: Nixie, i: number, sp: Species = species(n.sp)): number {
-  const core = 2 * sp.base[i]! + (n.iv[i] ?? 0) + Math.floor((n.ev[i] ?? 0) / 4);
+  const born = 2 * sp.base[i]! + (n.iv[i] ?? 0);
+  const effort = Math.floor((n.ev[i] ?? 0) / 4);
   // everything grows in step with level, so a hit is worth the same share of a defense at level 5 and level 50
-  const u = (core * (n.lv + 4)) / 100;
+  const per = (n.lv + 4) / 100;
   // battles get longer as Nixies grow: a level 5 goes down in four or five hits, a level 50 takes real work
-  if (i === 0) return Math.floor(u * (HP_BASE + HP_PER_LEVEL * Math.min(n.lv, 55))) + 6;
-  // Defense and Sp. Def run lower than attacking stats: they are subtracted from every hit
+  if (i === 0) return Math.floor((born + effort) * per * (HP_BASE + HP_PER_LEVEL * Math.min(n.lv, 55))) + 6;
+  // Defense and Sp. Def run lower than attacking stats: they are subtracted from every hit. The effort put into them
+  // does not: it counts in full, as it does for every other stat (2026-12-04)
   const k = i === 2 || i === 4 ? DEF_SCALE : 1;
-  return Math.max(1, Math.floor(u * k * tempMult(n, i)));
+  return Math.max(1, Math.floor((born * k + effort) * per * tempMult(n, i)));
 }
 
 export function maxHp(n: Nixie): number {
@@ -66,6 +68,33 @@ export function xpShares(st: BattleState, me: number): Map<number, { foe: Battle
     out.get(b.i)!.push({ foe: foe.team[k.idx]!, out: b.out });
   }
   return new Map([...out].sort((a, b) => a[0] - b[0]));
+}
+
+/**
+ * The foes beaten in a battle, for effort: every one of side `1 - me` that was knocked out, and a caught one. Effort is
+ * not shared out like experience: every Nixie of the party that is not dead earns the full effort of each, whether it
+ * was out, whether it was knocked out itself, and at the level cap too (scenes/progress.ts awardBattle).
+ */
+export function beatenFoes(st: BattleState, me: number): Battler[] {
+  const foe = st.sides[1 - me]!;
+  const idx = (st.kos ?? []).filter((k) => k.s === 1 - me).map((k) => k.idx);
+  if (st.result === 'caught' && me === 0) idx.push(foe.active);
+  return idx.map((i) => foe.team[i]!).filter(Boolean);
+}
+
+/** every Nixie of the party but the dead earns the full effort of every foe beaten (see beatenFoes) */
+export function shareEffort(party: Nixie[], st: BattleState, me: number): void {
+  const beaten = beatenFoes(st, me);
+  for (const n of party) if (!n.dead) for (const f of beaten) addEffort(n, species(f.sp).yield);
+}
+
+/** set a foe's level as if it had been made at that level: its moves and health too (Cakewalk's lower foes) */
+export function relevel(n: Nixie, lv: number): void {
+  if (lv === n.lv) return;
+  n.lv = n.metLv = lv;
+  n.xp = xpFor(lv);
+  n.moves = movesAt(species(n.sp), lv);
+  n.hp = maxHp(n);
 }
 
 /** experience one Nixie earns for beating another */

@@ -55,7 +55,10 @@ function score(st: BattleState, s: number, a: Action): number {
   return v;
 }
 
-const NOISE: Record<AiLevel, number> = { wild: 45, basic: 18, smart: 7, ace: 1.5 };
+const NOISE: Record<AiLevel, number> = { easy: 90, wild: 45, basic: 18, smart: 7, ace: 1.5 };
+
+/** one notch sloppier (Cakewalk) */
+export const EASIER: Record<AiLevel, AiLevel> = { ace: 'smart', smart: 'basic', basic: 'wild', wild: 'easy', easy: 'easy' };
 
 /** every sensible way to play the hand: single moves, and Quick moves chained into a finisher */
 function cardPlays(side: Side): number[][] {
@@ -111,7 +114,7 @@ export function chooseReplacement(st: BattleState, s: number): number {
   const side = st.sides[s]!;
   const foe = st.sides[1 - s]!;
   const options = canSwap(side);
-  if (side.ai === 'wild' || side.ai === 'basic' || !alive(act(foe))) return options[0] ?? side.active;
+  if (side.ai === 'easy' || side.ai === 'wild' || side.ai === 'basic' || !alive(act(foe))) return options[0] ?? side.active;
   const foeSpe = statNow(foe, act(foe), 'spe');
   let best = options[0] ?? side.active;
   let bestV = -Infinity;

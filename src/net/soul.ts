@@ -28,6 +28,8 @@ export interface Hello {
   /** the challenges the host chose (the joining player of a new run plays by them) */
   cap: boolean;
   hard: boolean;
+  /** Cakewalk (a game from before it has no such key: Normy) */
+  easy?: boolean;
   xp2: boolean;
   /** the account's friend code, so the two can find each other's rooms later */
   fc: string;
@@ -59,6 +61,7 @@ export interface SoulSelf {
   name: string;
   cap: boolean;
   hard: boolean;
+  easy?: boolean;
   xp2: boolean;
 }
 
@@ -379,13 +382,13 @@ export class SoulLink {
   // ---------------------------------------------------------------- agreeing which run this is
 
   private sayHello(): void {
-    this.send({ t: 'soul', v: 1, id: this.me.id, fresh: this.me.fresh, name: this.me.name, cap: this.me.cap, hard: this.me.hard, xp2: this.me.xp2, fc: this.fc });
+    this.send({ t: 'soul', v: 1, id: this.me.id, fresh: this.me.fresh, name: this.me.name, cap: this.me.cap, hard: this.me.hard, easy: !!this.me.easy, xp2: this.me.xp2, fc: this.fc });
   }
 
   private hear(m: Msg): void {
     if (!m || typeof m !== 'object' || this.closed) return;
     if (m.t === 'soul') {
-      const h: Hello = { t: 'soul', v: 1, id: typeof m.id === 'string' && m.id ? m.id.slice(0, 24) : null, fresh: !!m.fresh, name: text(m.name, 12) || 'Partner', cap: !!m.cap, hard: !!m.hard, xp2: !!m.xp2, fc: text(m.fc, 12) };
+      const h: Hello = { t: 'soul', v: 1, id: typeof m.id === 'string' && m.id ? m.id.slice(0, 24) : null, fresh: !!m.fresh, name: text(m.name, 12) || 'Partner', cap: !!m.cap, hard: !!m.hard, easy: !!m.easy && !m.hard, xp2: !!m.xp2, fc: text(m.fc, 12) };
       this.hello = h;
       this.peerHere = true;
       if (this.asking) return;
@@ -466,7 +469,7 @@ export class SoulLink {
     this.asking = null;
     if (!h || this.closed || !this.inRoom) return this.changed();
     if (!yes) return this.refuse('You said no.', `${this.me.name} said no.`);
-    this.me = { ...this.me, id: h.id, cap: h.cap, hard: h.hard, xp2: h.xp2 };
+    this.me = { ...this.me, id: h.id, cap: h.cap, hard: h.hard, easy: !!h.easy, xp2: h.xp2 };
     this.send({ t: 'agree', yes: true });
     this.linked();
   }

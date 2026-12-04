@@ -34,6 +34,8 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
   you have befriended one.
 - **Seven stats, plus genes, effort and temperament.** HP, Attack, Defense, Sp. Atk, Sp. Def, Speed, Constitution.
   Every Nixie is born with genes (graded D to S), earns effort from what it beats, and has one of 25 Temperaments.
+  Every foe beaten gives its full effort to everyone in the party (but the dead): the one that was out, the ones that
+  were not, the ones knocked out, and the ones at the level cap. Effort counts in full in Defense and Sp. Def too.
 - **Care Clubs** heal your Nixies with treats and playtime, hold the Play Pen (storage and team changes), and (from
   the second on) have a Friend Desk for trading and battling. If your whole team is knocked out, the local Nixies
   carry you back.
@@ -55,10 +57,13 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
 - **Info** in the pause menu has five tabs: **Playstyles**, a **Glossary** of every word the game uses (HP,
   Constitution, Momentum, Poison and the rest, with the real numbers), your **Tamer Card**, **Options**, and **Stats**:
   fun numbers for the whole save slot (biggest hit, longest combo, times fainted, favourite move and more).
-- **Challenges** at New game, each on or off for good once the game starts (the slot shows them, and so does the
-  Tamer Card):
+- **Challenges** at New game, chosen for good once the game starts (the slot shows them, and so does the Tamer Card):
   - **Level cap**: Nixies stop gaining experience at the level of the next Master Tamer's strongest Nixie; after eight
     stamps the cap is the Champion's best, and once you are Champion there is none.
+  - **Difficulty**, a dropdown of three: **Cakewalk**, **Normy** (the game as it was made) and **Hardcore**.
+  - **Cakewalk**: every wild Nixie and every tamer's Nixie is a fifth lower in level (never below 2), everyone plays a
+    notch sloppier (wild Nixies sloppiest of all), and every Nixie you beat gives experience as if it were five levels
+    higher. The Level cap follows the lower Master Tamers.
   - **Hardcore**: every tamer fields a tougher, better-trained team (Master Tamers and the League about 6% higher,
     the League Four more) and plays the best moves it can find. Each Master Tamer still has a few playstyles that beat
     it; a team that just mixes everything does not get far (docs/balance/counters-hardcore.md).
@@ -72,8 +77,8 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
     and the Friend Desk are not in any Care Club.
 - **Soullocke** on the title screen: a Nuzlocke two friends play together, each on their own save, both signed in.
   One picks **Host**, the other **Join**; each chooses a free save slot (or their Soullocke save, to carry on). The
-  host sets three toggles for both, **Level cap**, **Hardcore** and **Double XP** (every battle and Birthday Cake
-  gives twice the experience), then gets a room code and a list of friends to invite; the joining player types the
+  host sets three challenges for both, **Level cap**, the **Difficulty** and **Double XP** (every battle and Birthday
+  Cake gives twice the experience), then gets a room code and a list of friends to invite; the joining player types the
   code, is shown the toggles and says yes or no. From then on the two are friends on their accounts, and picking the
   save again finds the other with no code. The Nuzlocke rules all hold, and three more:
   - **Only together.** The game runs while both are in it. When one leaves or drops out, the other's game stops under

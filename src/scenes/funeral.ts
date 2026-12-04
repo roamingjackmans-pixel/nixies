@@ -138,7 +138,7 @@ const played = (ms: number): string => {
 };
 
 /** what kind of run it was, in small capitals */
-export const memorialKind = (m: Memorial): string => [m.kind === 'soul' ? (m.partner ? `SOULLOCKE WITH ${m.partner.toUpperCase()}` : 'SOULLOCKE') : 'NUZLOCKE', m.hard ? 'HARD' : '', m.cap ? 'CAP' : ''].filter(Boolean).join(' ');
+export const memorialKind = (m: Memorial): string => [m.kind === 'soul' ? (m.partner ? `SOULLOCKE WITH ${m.partner.toUpperCase()}` : 'SOULLOCKE') : 'NUZLOCKE', m.hard ? 'HARD' : m.easy ? 'CAKEWALK' : '', m.cap ? 'CAP' : ''].filter(Boolean).join(' ');
 
 /**
  * Title screen > Memorial: every Nuzlocke and Soullocke run that ended, newest first. A opens one (everyone who fell,

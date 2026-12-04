@@ -9,7 +9,8 @@ import { Input, pop, push, tween, wait, type Layer } from '../engine/core';
 import { H, W, box, ink, lit, rect, tiny, type Ctx } from '../engine/gfx';
 import { ask, choose, fadeIn, fadeLevel, fadeOut, para, say } from '../engine/ui';
 import type { BattleState } from '../game/battle';
-import { addBond, addEffort, allStats, evolve, evolvesInto, gainXp, nameOf, teach, xpGain, xpShares, type EvoContext } from '../game/calc';
+import { addBond, allStats, evolve, evolvesInto, gainXp, nameOf, shareEffort, teach, xpGain, xpShares, type EvoContext } from '../game/calc';
+import { CAKE, cakewalk } from '../world/trainers';
 import { count } from '../game/records';
 import { capSetter, levelCap, xpTimes } from '../world/rules';
 import { G, registerCaught, stat } from '../game/state';
@@ -165,6 +166,11 @@ class GainBox implements Layer {
  */
 export async function awardBattle(state: BattleState, me: number, trainer: boolean): Promise<void> {
   const mine = state.sides[me]!;
+  // effort: everyone in the party but the dead earns the full effort of every foe beaten, out or not, knocked out or
+  // not, and at the level cap too (calc.ts shareEffort)
+  shareEffort(G.save.party, state, me);
+  // Cakewalk: every Nixie beaten is worth as much experience as one five levels higher (world/trainers.ts CAKE)
+  const up = cakewalk() ? CAKE.xp : 0;
   const shares = xpShares(state, me);
   if (!shares.size) return;
   // the Level cap rule: nobody grows past the next Master Tamer's strongest Nixie (src/world/rules.ts)
@@ -182,9 +188,7 @@ export async function awardBattle(state: BattleState, me: number, trainer: boole
     let total = 0;
     for (const { foe: f, out } of foes) {
       const fs = species(f.sp);
-      total += xpGain(fs, f.lv, n.lv, trainer, out);
-      if (out) addEffort(n, fs.yield);
-      else addEffort(n, fs.yield.map(([s, p]) => [s, Math.max(1, Math.floor(p / 2))] as [number, number]));
+      total += xpGain(fs, f.lv + up, n.lv, trainer, out);
     }
     addBond(n, foes.some((f) => f.out) ? 3 : 1);
     // the Double XP rule (src/world/rules.ts)

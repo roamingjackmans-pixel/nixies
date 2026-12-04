@@ -801,8 +801,8 @@ async function cardTab(): Promise<TabGo> {
         const cap = levelCap();
         // (a Soullocke can have four things to say here, so it says them shortly)
         const rules = s.soul
-          ? [s.rules?.cap ? (cap ? `CAP ${cap}` : 'CAP') : '', s.rules?.hard ? 'HARDCORE' : '', s.rules?.xp2 ? 'DOUBLE XP' : '', 'SOULLOCKE'].filter(Boolean).join('  ')
-          : [s.rules?.cap ? (cap ? `LEVEL CAP ${cap}` : 'LEVEL CAP') : '', s.rules?.hard ? 'HARDCORE' : '', s.rules?.nuz ? 'NUZLOCKE' : ''].filter(Boolean).join('  ');
+          ? [s.rules?.cap ? (cap ? `CAP ${cap}` : 'CAP') : '', s.rules?.hard ? 'HARDCORE' : s.rules?.easy ? 'CAKEWALK' : '', s.rules?.xp2 ? 'DOUBLE XP' : '', 'SOULLOCKE'].filter(Boolean).join('  ')
+          : [s.rules?.cap ? (cap ? `LEVEL CAP ${cap}` : 'LEVEL CAP') : '', s.rules?.hard ? 'HARDCORE' : s.rules?.easy ? 'CAKEWALK' : '', s.rules?.nuz ? 'NUZLOCKE' : ''].filter(Boolean).join('  ');
         if (rules) tiny(c, rules, 224, 39, '#c03030', 'right');
         tiny(c, `MEMBER NO. ${s.id}`, 16, 39, '#606878');
         ink(c, `Coins: ${s.money}`, 16, 50);

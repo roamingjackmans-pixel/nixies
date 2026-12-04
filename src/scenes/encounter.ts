@@ -4,7 +4,8 @@ import { sfx } from '../engine/audio';
 import { promptText } from '../engine/dom';
 import { ask, say } from '../engine/ui';
 import type { BattlerInit, Result } from '../game/battle';
-import { addBond, makeNixie, maxHp, nameOf, toBattler } from '../game/calc';
+import { EASIER } from '../game/ai';
+import { addBond, makeNixie, maxHp, nameOf, relevel, toBattler } from '../game/calc';
 import { soloSession } from '../game/session';
 import { count } from '../game/records';
 import { legendArea, linked } from '../game/soul';
@@ -12,7 +13,7 @@ import { G, PARTY_MAX, addNixie, see, setFlag, stat } from '../game/state';
 import type { Nixie } from '../game/types';
 import { soul } from '../net/soul';
 import { areaOf, chanceText, markDead, recordArea, soulAreaName, soulPeer, whyNot, wildChance, wildTable } from '../world/rules';
-import { slotMoves, trainer, type TrainerDef } from '../world/trainers';
+import { cakewalk, lowerLevel, slotMoves, trainer, type TrainerDef } from '../world/trainers';
 import type { MapDef } from '../world/types';
 import { battleScene } from './battle';
 import { awardBattle, checkEvolutions } from './progress';
@@ -57,7 +58,9 @@ export async function fightWild(wild: Nixie, map: MapDef, opts: { legend?: boole
   const bound = G.save.soul;
   const area = bound && opts.legend ? legendArea(wild.sp) : areaOf(map.id);
   const chance = wildChance(map.id, wild.sp, opts.legend, area);
-  const session = soloSession('wild', G.rng.int(1e9), { name: G.save.name, team: myTeam() }, { name: 'Wild', team: [toBattler(wild)], handSize: opts.legend ? 4 : 2, ai: opts.legend ? 'ace' : 'wild' });
+  // Cakewalk: met a fifth lower, and sloppier (world/trainers.ts CAKE)
+  if (cakewalk()) relevel(wild, lowerLevel(wild.lv));
+  const session = soloSession('wild', G.rng.int(1e9), { name: G.save.name, team: myTeam() }, { name: 'Wild', team: [toBattler(wild)], handSize: opts.legend ? 4 : 2, ai: cakewalk() ? EASIER[opts.legend ? 'ace' : 'wild'] : opts.legend ? 'ace' : 'wild' });
   const end = await battle({
     session, kind: 'wild', backdrop: opts.water ? 'lake' : map.backdrop, tune: opts.legend ? 'league' : 'battle', foeTitle: '', canCatch: chance === 'free' || chance === 'first', canRun: !opts.legend, canItems: true, dark: isDark(map),
     // a Soullocke only says so for an area's one chance: the rest would be said at nearly every wild Nixie, and

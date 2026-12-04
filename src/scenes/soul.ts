@@ -54,7 +54,7 @@ export const SOUL_TEXT = {
   typeCode: 'Type a room code',
   bound: (peer: string): string => `Your souls are bound. Where ${peer} goes, you go. It seemed like a good idea at the time.`,
   unreachable: 'Soullocke can\'t reach the server right now. Try again in a bit.',
-  offer: (h: Hello): string => `${h.name}'s Soullocke. Level cap: ${h.cap ? 'on' : 'off'}. Hardcore: ${h.hard ? 'on' : 'off'}. Double XP: ${h.xp2 ? 'on' : 'off'}. Bind your soul to theirs? It can never be undone.`,
+  offer: (h: Hello): string => `${h.name}'s Soullocke. Level cap: ${h.cap ? 'on' : 'off'}. Difficulty: ${h.hard ? 'Hardcore' : h.easy ? 'Cakewalk' : 'Normy'}. Double XP: ${h.xp2 ? 'on' : 'off'}. Bind your soul to theirs? It can never be undone.`,
   fellAlone: (peer: string): string => `Your party fell last time, and ${peer} has not heard. Wait for them here, so the run ends for you both?`,
   waitFor: (peer: string): string => `Wait for ${peer}`,
   endAlone: 'End the run alone',
@@ -105,9 +105,9 @@ async function soulNew(host: boolean, slot: number): Promise<SoulStart | null> {
   // the host chooses the challenges for both; the joining player is shown them and says yes or no
   let rules: Rules = { cap: false, hard: false, nuz: true };
   if (host) {
-    const r = await rulesScreen(['cap', 'hard', 'xp2'], SOUL_TEXT.rulesTitle, SOUL_TEXT.rulesNote);
+    const r = await rulesScreen(['cap', 'diff', 'xp2'], SOUL_TEXT.rulesTitle, SOUL_TEXT.rulesNote);
     if (!r) return null;
-    rules = { cap: r.cap, hard: r.hard, nuz: true, ...(r.xp2 ? { xp2: true } : {}) };
+    rules = { cap: r.cap, hard: r.hard, ...(r.easy ? { easy: true } : {}), nuz: true, ...(r.xp2 ? { xp2: true } : {}) };
   }
   const save = newSave(who.name, who.look, rules);
   save.soul = newSoul(host, host ? newId() : '');
@@ -141,7 +141,7 @@ async function linkUp(save: Save): Promise<boolean> {
   const s = save.soul!;
   closeSoul();
   const fresh = !s.partner;
-  const link = new SoulLink(s.host, { id: s.id || null, fresh, name: save.name, cap: save.rules.cap, hard: save.rules.hard, xp2: !!save.rules.xp2 }, s.partner?.id ?? null);
+  const link = new SoulLink(s.host, { id: s.id || null, fresh, name: save.name, cap: save.rules.cap, hard: save.rules.hard, easy: !!save.rules.easy, xp2: !!save.rules.xp2 }, s.partner?.id ?? null);
   soul.link = link;
   const reached = await waiting('Connecting', link.connect());
   if (!reached) {
@@ -159,6 +159,8 @@ async function linkUp(save: Save): Promise<boolean> {
     s.id = link.me.id ?? s.id;
     save.rules.cap = link.me.cap;
     save.rules.hard = link.me.hard;
+    if (link.me.easy && !link.me.hard) save.rules.easy = true;
+    else delete save.rules.easy;
     if (link.me.xp2) save.rules.xp2 = true;
     else delete save.rules.xp2;
   }

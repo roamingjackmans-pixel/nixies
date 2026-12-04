@@ -1,9 +1,10 @@
-// The challenge rules chosen at New game (src/world/rules.ts): Level cap, Hardcore and Nuzlocke, played by the bot.
+// The challenge rules chosen at New game (src/world/rules.ts): Level cap, the Difficulty (Cakewalk, Normy, Hardcore)
+// and Nuzlocke, played by the bot.
 // SHOTS=<folder> also saves pictures of the new screens there.
 import { expect, test, type Page } from '@playwright/test';
 
-type Rules = { cap?: boolean; hard?: boolean; nuz?: boolean };
-type Nixie = { sp: number; lv: number; hp: number; xp: number; dead?: string; nick?: string };
+type Rules = { cap?: boolean; hard?: boolean; easy?: boolean; nuz?: boolean };
+type Nixie = { sp: number; lv: number; hp: number; xp: number; ev: number[]; dead?: string; nick?: string };
 type Save = {
   rules: { cap: boolean; hard: boolean; nuz: boolean };
   party: Nixie[];
@@ -72,14 +73,21 @@ async function newGameWith(page: Page, rules: Rules, name = 'Joe'): Promise<stri
   await expect.poll(() => title<string>('t.top().kind')).toBe('other');
   await page.waitForTimeout(300);
   for (let i = 0; i < 3; i++) await key(page, 'ArrowUp');
+  // (the middle row is Difficulty, a dropdown on Normy: right is Hardcore, and A opens the list of all three)
   for (const k of ['cap', 'hard', 'nuz'] as const) {
-    if (rules[k]) await key(page, 'ArrowRight');
+    if (k === 'hard' && rules.easy) {
+      await key(page, 'z', 400);
+      expect(await title<string[]>('t.top().labels || []')).toEqual(['Cakewalk', 'Normy', 'Hardcore']);
+      await key(page, 'ArrowUp');
+      await shot(page, 'challenges-dropdown');
+      await key(page, 'z', 400);
+    } else if (rules[k]) await key(page, 'ArrowRight');
     await key(page, 'ArrowDown');
   }
-  await shot(page, `challenges${rules.cap ? '-cap' : ''}${rules.hard ? '-hard' : ''}${rules.nuz ? '-nuz' : ''}`);
+  await shot(page, `challenges${rules.cap ? '-cap' : ''}${rules.hard ? '-hard' : ''}${rules.easy ? '-cakewalk' : ''}${rules.nuz ? '-nuz' : ''}`);
   await key(page, 'z', 400);
   // anything switched on is asked about once more (No first): read the question, then Yes
-  if (rules.cap || rules.hard || rules.nuz) {
+  if (rules.cap || rules.hard || rules.easy || rules.nuz) {
     for (let i = 0; i < 30 && !((await title<string[]>('t.top().labels || []')).includes('Yes')); i++) {
       if ((await title<string>('t.top().kind')) === 'text') await page.keyboard.press('z');
       await page.waitForTimeout(250);
@@ -226,5 +234,25 @@ test('Hardcore Nuzlocke: losing the whole party ends the run, which goes to the 
 test('no challenges: straight through the Challenges screen is a normal game', async ({ page }) => {
   const errors = await newGameWith(page, {});
   expect(await bot(page, 'b.G.save.rules')).toEqual({ cap: false, hard: false, nuz: false });
+  expect(errors).toEqual([]);
+});
+
+test('Cakewalk, from the Difficulty dropdown: a wild Nixie is met lower and plays sloppier, and the whole party earns its effort', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await newGameWith(page, { easy: true }, 'Comfy');
+  const save = (): Promise<Save> => bot<Save>(page, 'b.G.save');
+  expect(await bot(page, 'b.G.save.rules')).toEqual({ cap: false, hard: false, easy: true, nuz: false });
+  // one to fight, and one who never comes out
+  await bot(page, `(() => { b.give('Shrimpact', 30); b.give('Knuckub', 30); b.G.save.flags.starter = 1; })()`);
+  const ev0 = (await save()).party.map((n) => n.ev.reduce((a, b) => a + b, 0));
+  void bot(page, 'b.wild("Peepsqueak", 10)').catch(() => undefined);
+  const foe = (): Promise<{ lv: number; ai: string } | null> => bot(page, `(() => { const v = b.battleView(); const s = v && v.s && v.s.state.sides[1]; return s ? { lv: s.team[0].lv, ai: s.ai } : null; })()`);
+  await expect.poll(foe, { timeout: 20_000 }).toEqual({ lv: 8, ai: 'easy' });
+  await bot(page, 'b.auto(true)');
+  await bot(page, 'b.waitIdle(60000)');
+  const after = (await save()).party.map((n) => n.ev.reduce((a, b) => a + b, 0));
+  // both got the same, full effort: the one out and the one that never was
+  expect(after[0]! - ev0[0]!).toBeGreaterThan(0);
+  expect(after[1]! - ev0[1]!).toBe(after[0]! - ev0[0]!);
   expect(errors).toEqual([]);
 });

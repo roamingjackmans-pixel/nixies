@@ -15,7 +15,7 @@ import { SLOTS, cloud, deleteSlot, describeSave, lastSlot, newer, readAllLocal, 
 import { INSTALL_TEXT, installChanged, installOffer, promptInstall } from '../net/install';
 import { setTitleIdle } from '../net/update';
 import { getMap, hasMap } from '../world/maps';
-import { RULE_TEXT } from '../world/rules';
+import { DIFFS, RULE_TEXT } from '../world/rules';
 import { memorialList } from './funeral';
 import { SOUL_TEXT, soulResume, soulTitle } from './soul';
 
@@ -263,7 +263,7 @@ export async function slotScreen(mode: 'load' | 'new' | 'soul', saves: (Save | n
           ink(c, where[i]!, 224, y + 3, { align: 'right', color: '#3868b0', ...dim });
           tiny(c, `${st} STAMP${st === 1 ? '' : 'S'}   ${s.caught.length} NIXIES   ${Math.floor(mins / 60)}H ${String(mins % 60).padStart(2, '0')}M`, 34, y + 15, fits(s) ? '#606878' : '#a0a0a8');
           // the challenge rules it was started with: a Soullocke (and which side of it), or a Nuzlocke
-          const tags = [s.soul ? (mode !== 'soul' ? 'SOUL' : s.soul.host ? 'HOST' : 'JOIN') : s.rules?.nuz ? 'NUZ' : '', s.rules?.hard ? 'HARD' : '', s.rules?.cap ? 'CAP' : '', s.rules?.xp2 ? '2XP' : ''].filter(Boolean).join(' ');
+          const tags = [s.soul ? (mode !== 'soul' ? 'SOUL' : s.soul.host ? 'HOST' : 'JOIN') : s.rules?.nuz ? 'NUZ' : '', s.rules?.hard ? 'HARD' : s.rules?.easy ? 'CAKE' : '', s.rules?.cap ? 'CAP' : '', s.rules?.xp2 ? '2XP' : ''].filter(Boolean).join(' ');
           if (tags) tiny(c, tags, 224, y + 15, fits(s) ? '#c03030' : '#a0a0a8', 'right');
         }
         hint(c, mode === 'load' ? SLOT_TEXT.loadHint : mode === 'soul' ? SOUL_TEXT.slotHint : SLOT_TEXT.newHint);
@@ -472,10 +472,43 @@ function lookPreview(c: Ctx, i: number): void {
  * (src/world/rules.ts). Resolves null if the player backs out. A Soullocke offers two of them (`keys`), under its
  * own title, with `note` on Start: it is a Nuzlocke already.
  */
-export async function rulesScreen(keys: readonly ('cap' | 'hard' | 'nuz' | 'xp2')[] = ['cap', 'hard', 'nuz'], title = 'NEW GAME: CHALLENGES', note = 'These cannot be changed once the game starts. Choose carefully.'): Promise<Rules | null> {
+/**
+ * A new game's challenges: on / off toggles, and Difficulty, a dropdown of three (Cakewalk, Normy, Hardcore: A opens
+ * the list, left and right step through it). `keys` are the rows, in order; null if B backs out.
+ */
+export async function rulesScreen(keys: readonly ('cap' | 'diff' | 'nuz' | 'xp2')[] = ['cap', 'diff', 'nuz'], title = 'NEW GAME: CHALLENGES', note = 'These cannot be changed once the game starts. Choose carefully.'): Promise<Rules | null> {
   const on: Rules = { ...NO_RULES };
+  // Normy unless changed
+  let diff = 1;
   const soul = !keys.includes('nuz');
   const last = keys.length;
+  const rowY = (row: number): number => 28 + row * 18;
+  // the whole screen, with the cursor on row `i` and difficulty `d` shown (the dropdown previews what it is on)
+  const paint = (c: Ctx, i: number, d: number, open = false): void => {
+    rect(c, 0, 0, W, H, soul ? '#4a3868' : '#3a6ea5');
+    for (let y = 0; y < H; y += 8) rect(c, 0, y, W, 1, soul ? '#3e2e5a' : '#2c5888');
+    rect(c, 0, 0, W, 14, soul ? '#241c40' : '#283848');
+    lit(c, title, 6, 3);
+    box(c, 6, 18, 228, 76, 'plain');
+    keys.forEach((k, row) => {
+      const y = rowY(row);
+      if (row === i) text(c, '▶', 14, y + 1, { color: '#e04848' });
+      if (k === 'diff') {
+        ink(c, 'Difficulty', 24, y);
+        if (!open) ink(c, `${RULE_TEXT[DIFFS[d]!].name} ▼`, 222, y, { align: 'right', color: d === 1 ? '#3868b0' : '#c03030' });
+        return;
+      }
+      ink(c, RULE_TEXT[k].name, 24, y);
+      ink(c, `◀ ${on[k] ? 'On' : 'Off'} ▶`, 222, y, { align: 'right', color: on[k] ? '#c03030' : '#3868b0' });
+    });
+    const y = rowY(last);
+    if (i === last) text(c, '▶', 14, y + 1, { color: '#e04848' });
+    ink(c, 'Start', 24, y, { color: '#2868b0' });
+    box(c, 6, 98, 228, 48, 'warm');
+    const k = keys[i];
+    para(c, i >= last || !k ? note : k === 'diff' ? RULE_TEXT[DIFFS[d]!].text : RULE_TEXT[k].text, 14, 104, 212, { small: true });
+    hint(c, i >= last ? 'A: START   B: BACK' : k === 'diff' ? (open ? 'A: CHOOSE   B: KEEP IT' : 'A: CHOOSE   ◀▶ CHANGE   B: BACK') : '◀▶ ON / OFF   B: BACK');
+  };
   // on Start: A straight through is a normal game; the rules are one step up
   let cur = last;
   for (;;) {
@@ -485,38 +518,36 @@ export async function rulesScreen(keys: readonly ('cap' | 'hard' | 'nuz' | 'xp2'
       lr: true,
       onMove: (i) => (cur = i),
       rect: (i) => [10, 24 + i * 18, 220, 16],
-      draw(c, i) {
-        rect(c, 0, 0, W, H, soul ? '#4a3868' : '#3a6ea5');
-        for (let y = 0; y < H; y += 8) rect(c, 0, y, W, 1, soul ? '#3e2e5a' : '#2c5888');
-        rect(c, 0, 0, W, 14, soul ? '#241c40' : '#283848');
-        lit(c, title, 6, 3);
-        box(c, 6, 18, 228, 76, 'plain');
-        keys.forEach((k, row) => {
-          const y = 28 + row * 18;
-          if (row === i) text(c, '▶', 14, y + 1, { color: '#e04848' });
-          ink(c, RULE_TEXT[k].name, 24, y);
-          ink(c, `◀ ${on[k] ? 'On' : 'Off'} ▶`, 222, y, { align: 'right', color: on[k] ? '#c03030' : '#3868b0' });
-        });
-        const y = 28 + last * 18;
-        if (i === last) text(c, '▶', 14, y + 1, { color: '#e04848' });
-        ink(c, 'Start', 24, y, { color: '#2868b0' });
-        box(c, 6, 98, 228, 48, 'warm');
-        const text0 = i < last ? RULE_TEXT[keys[i]!].text : note;
-        para(c, text0, 14, 104, 212, { small: true });
-        hint(c, i < last ? '◀▶ ON / OFF   B: BACK' : 'A: START   B: BACK');
-      },
+      draw: (c, i) => paint(c, i, diff),
     });
     if (r === -1) return null;
     if (cur < last) {
+      const k = keys[cur]!;
+      if (k === 'diff') {
+        if (r === -10 || r === -11) {
+          const to = Math.max(0, Math.min(DIFFS.length - 1, diff + (r === -10 ? -1 : 1)));
+          if (to !== diff) sfx('move');
+          diff = to;
+        } else if (r >= 0) {
+          // the dropdown, opened where the choice is shown
+          const row = cur;
+          const k2 = await choose(DIFFS.map((d) => RULE_TEXT[d].name), { x: 230, right: true, y: rowY(row) - 4, start: diff, cancel: diff, under: (c, j) => paint(c, row, j, true) });
+          if (k2 >= 0) diff = k2;
+        }
+        continue;
+      }
       if (r === -10 || r === -11 || r >= 0) {
-        const k = keys[cur]!;
         on[k] = !on[k];
         sfx('move');
       }
       continue;
     }
     if (r < 0) continue;
-    const picked = keys.filter((k) => on[k]).map((k) => RULE_TEXT[k].name);
+    if (diff === 2) on.hard = true;
+    else on.hard = false;
+    if (diff === 0) on.easy = true;
+    else delete on.easy;
+    const picked = keys.filter((k) => (k === 'diff' ? diff !== 1 : on[k])).map((k) => RULE_TEXT[k === 'diff' ? DIFFS[diff]! : k].name);
     if (picked.length && !(await ask(`Start with ${picked.join(', ')}? It can never be changed for this game.`, {}, false))) continue;
     return on;
   }

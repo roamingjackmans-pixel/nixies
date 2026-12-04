@@ -56,7 +56,8 @@ export interface Card {
   o: number;
 }
 
-export type AiLevel = 'wild' | 'basic' | 'smart' | 'ace';
+/** how well a computer side plays, worst first ('easy': a Cakewalk game's wild Nixies) */
+export type AiLevel = 'easy' | 'wild' | 'basic' | 'smart' | 'ace';
 
 export interface Side {
   name: string;

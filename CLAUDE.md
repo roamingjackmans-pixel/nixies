@@ -57,7 +57,7 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   battle (2026-12-02; `Overworld.begin`). In a Nuzlocke the run is over.
 - Soullocke (2026-12-02): a Nuzlocke two friends play together, each on their own save (title screen > Soullocke >
   Host or Join > a free slot or their Soullocke save). The owner's answers, all binding:
-  - The host sets Level cap, Hardcore and Double XP for both; the joined player is shown them and says yes or no.
+  - The host sets Level cap, the Difficulty and Double XP for both; the joined player is shown them and says yes or no.
     There is no Nuzlocke toggle: it always is one. Both must be signed in.
   - You only play while the partner is playing: otherwise the game stops under a "Waiting for" box and carries on by
     itself (a battle under way is finished first). After the first link the two are account friends and find each
@@ -79,6 +79,13 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
     are `Soul.called` (by area, synced in `SoulState.called`; if both named one before hearing, the host's stands);
     `soulName` (scenes/soul.ts) asks, `shareNames` (game/soul.ts) applies the partner's. Older runs keep the
     nicknames they had as their pairs' names.
+- Difficulty is a dropdown of three (2026-12-04): Cakewalk (`Rules.easy`), Normy (neither) and Hardcore
+  (`Rules.hard`, which wins should a save have both). Cakewalk: every foe, wild or a tamer's, a fifth lower in level
+  (never below 2), one notch sloppier (`EASIER` in game/ai.ts; wild Nixies get `'easy'`), and worth experience as if
+  five levels higher (`CAKE` and `soften` in world/trainers.ts, `relevel` for wild ones in `fightWild`).
+- Effort (2026-12-04): every foe beaten gives its full effort to every Nixie in the party but the dead, out or not,
+  knocked out or not, at the level cap or not (`shareEffort` in calc.ts). Experience is still shared as before. Effort
+  counts in full in Defense and Sp. Def: `DEF_SCALE` (0.7) lowers only the base and genes part of those two.
 - A run that ends (Nuzlocke or Soullocke) goes to the title screen's Memorial and its save slot is emptied; the Load
   screen can delete a slot (2026-12-02).
 
