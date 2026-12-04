@@ -157,7 +157,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - Soullocke: whatever puts a Nixie into a save must give it its `area` (`areaOf(map)`, `STARTER`, `giftArea`,
   `legendArea`) and then its pair's name (`soulName`, or `World.name` from a script), and whatever changes a
   party, a death or an area's outcome must call `soulTouch()` so the partner hears. A partner's dead or lost mark
-  never goes back (`take`). The joined player's party is only ever changed by `reconcile`, never by a menu. Nixies must not leave a Soullocke save any other way (no trades, no letting go).
+  never goes back (`take`). The joined player's party is only ever changed by `reconcile`, never by a menu.
+  Nixies must not leave a Soullocke save any other way (no trades, no letting go).
 - The engine's `gate` layer (core.ts) is drawn over everything and takes all input while the layers under it get
   none: only the Soullocke waiting box uses it. It is never raised over a battle (`SoulLink.battle`).
 - A save whose run ended has `over` set and is swept into the Memorial by the title screen; nothing may write a
