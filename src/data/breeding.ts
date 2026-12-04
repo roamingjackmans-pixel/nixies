@@ -22,15 +22,24 @@ export const GROUPS: Record<BreedGroup, { name: string; blurb: string }> = {
 export const BREED_GROUPS = (Object.keys(GROUPS) as BreedGroup[]).filter((g) => g !== 'unique');
 
 const MEMBERS: Record<Exclude<BreedGroup, 'unique'>, string[]> = {
-  fuzz: ['Chipmunch', 'Nibblit', 'Jabbit', 'Cosmole', 'Hedgehug', 'Capybuddy', 'Hamgry', 'Wheeasel', 'Ingrat'],
-  prowl: ['Ocelattle', 'Sparkit', 'Meowlice', 'Chihuahuh', 'Wolverwhine', 'Rascoon', 'Odorable', 'Ottermatic'],
-  herd: ['Lambam', 'Sheepish', 'Alpacuddle', 'Scapegoat', 'Fawnd'],
-  big: ['Knuckub', 'Joeyjab', 'Haymoose', 'Hippowham', 'Tantrumpet'],
-  flap: ['Peepsqueak', 'Owlchemist', 'Chickpea', 'Casserowl', 'Goosebump', 'Cockadoodoom', 'Peckpocket', 'Squabble', 'Dingbat'],
-  crawl: ['Larvalous', 'Tarantapper', 'Scarabble', 'Bookwurm', 'Scornpion', 'Mothball', 'Weevilish', 'Redtapeworm'],
-  scale: ['Dillow', 'Axolittle', 'Polliwart', 'Hisskid', 'Geckouch', 'Camoleon', 'Pangopine'],
-  splash: ['Piranhappy', 'Pinchkin', 'Shrimpact', 'Jellybeam', 'Huffenpuff', 'Urchild', 'Mocktopus'],
-  slow: ['Shyell', 'Sluggish', 'Tortea', 'Vaultoise', 'Sloothe', 'Purrloaf', 'Koalaby'],
+  fuzz: ['Chipmunch', 'Nibblit', 'Jabbit', 'Cosmole', 'Hedgehug', 'Capybuddy', 'Hamgry', 'Wheeasel', 'Ingrat',
+    'Duneskip', 'Bristlepup', 'Rimeburr', 'Wispferret'],
+  prowl: ['Ocelattle', 'Sparkit', 'Meowlice', 'Chihuahuh', 'Wolverwhine', 'Rascoon', 'Odorable', 'Ottermatic',
+    'Glimkit', 'Sootwhelp', 'Spitekit', 'Glaciersaber', 'Shadekit', 'Hazepup', 'Eclipsehyena'],
+  herd: ['Lambam', 'Sheepish', 'Alpacuddle', 'Scapegoat', 'Fawnd',
+    'Thunderyak', 'Oreling', 'Briarhart'],
+  big: ['Knuckub', 'Joeyjab', 'Haymoose', 'Hippowham', 'Tantrumpet',
+    'Rumblecalf', 'Basalthorn', 'Mosscub', 'Ashmandrill'],
+  flap: ['Peepsqueak', 'Owlchemist', 'Chickpea', 'Casserowl', 'Goosebump', 'Cockadoodoom', 'Peckpocket', 'Squabble', 'Dingbat',
+    'Gustlet', 'Sunflit', 'Meteorhawk', 'Lunette', 'Lumicygnet', 'Hearthdove', 'Raincrane', 'Glintfisher', 'Omenling', 'Parchick'],
+  crawl: ['Larvalous', 'Tarantapper', 'Scarabble', 'Bookwurm', 'Scornpion', 'Mothball', 'Weevilish', 'Redtapeworm',
+    'Zapnymph', 'Galemantis', 'Lodebeetle', 'Etchling', 'Chillspin'],
+  scale: ['Dillow', 'Axolittle', 'Polliwart', 'Hisskid', 'Geckouch', 'Camoleon', 'Pangopine',
+    'Cindersnap', 'Gravelback', 'Sporeling', 'Mirekomodo', 'Barblet'],
+  splash: ['Piranhappy', 'Pinchkin', 'Shrimpact', 'Jellybeam', 'Huffenpuff', 'Urchild', 'Mocktopus',
+    'Floepup', 'Reefwarden', 'Glowray', 'Aeonautilus', 'Reveriekoi', 'Barbfry', 'Crownstar', 'Dewcalf', 'Riptooth', 'Huelet', 'Abyssangler'],
+  slow: ['Shyell', 'Sluggish', 'Tortea', 'Vaultoise', 'Sloothe', 'Purrloaf', 'Koalaby',
+    'Gloamloris'],
   odd: ['Cactuddle', 'Rosebuddy', 'Burrito', 'Pebbuddy', 'Wickid'],
 };
 
@@ -78,6 +87,15 @@ export const FEMALE_CHANCE: Record<string, number> = {
   // nine in ten male
   Cockadoodoom: 0.1, // a rooster
   Sloothe: 0.1, // Slothario
+  // version 1.1.0
+  Lumicygnet: 0.7,
+  Hearthdove: 0.7,
+  Dewcalf: 0.7, // Brookcow
+  Chillspin: 0.9, // Winterwidow
+  Rumblecalf: 0.3, // the bull
+  Lodebeetle: 0.3, // Magnestag: the horns
+  Glaciersaber: 0.3,
+  Briarhart: 0.1, // a hart is a stag
 };
 
 /** the chance a family's Nixies are female; null for the Four Good Boys, who are neither */

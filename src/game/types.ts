@@ -101,7 +101,7 @@ export interface Move {
 
 export interface EvoRule {
   to: number;
-  how: 'level' | 'item' | 'bond' | 'trade' | 'tradeItem' | 'night' | 'move';
+  how: 'level' | 'item' | 'bond' | 'trade' | 'tradeItem' | 'night' | 'day' | 'move';
   lv?: number;
   item?: string;
   move?: string;

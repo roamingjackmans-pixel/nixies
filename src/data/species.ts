@@ -1,4 +1,4 @@
-// All 153 Nixies, built from the family lines in lines*.ts. A line gives the final form's base stats; earlier
+// All 253 Nixies, built from the family lines in lines*.ts. A line gives the final form's base stats; earlier
 // forms are scaled down from them. Final forms are deliberately uneven: a line's stat total says how good it is.
 import type { EvoRule, Species } from '../game/types';
 import { femaleChance, groupOfLine } from './breeding';
@@ -8,6 +8,7 @@ import { GROWTH_TUNE, STYLE_TUNE } from './styles';
 import { LINES_A } from './lines1';
 export type { EvoSpec, FormDef, LineDef } from './linedef';
 import { LINES_B } from './lines2';
+import { LINES_C } from './lines3';
 
 export const ITEM_NAMES_FOR_HINT: Record<string, string> = {
   glowstick: 'Glow Stick', plantfood: 'Plant Food', scentedcandle: 'Scented Candle', oldsweater: 'Old Sweater', blueprints: 'Blueprints',
@@ -22,6 +23,7 @@ function hintFor(evo: EvoRule | undefined, last: boolean, single: boolean): stri
     case 'trade': return 'It gets restless around other tamers. Maybe it wants to see the world with someone new.';
     case 'tradeItem': return 'It gets restless around other tamers, and it keeps eyeing a certain item.';
     case 'night': return `A night owl. Something should happen around level ${evo.lv}, after dark or underground.`;
+    case 'day': return `A sun lover. Something should happen around level ${evo.lv}, out in the open in the middle of the day.`;
     case 'move': return 'It keeps practicing one move over and over.';
   }
 }
@@ -30,7 +32,8 @@ const SCALE: Record<number, number[]> = { 1: [1], 2: [0.68, 1], 3: [0.55, 0.77, 
 
 function build(): Species[] {
   const out: Species[] = [];
-  const lines = [...LINES_A, ...LINES_B];
+  // new families are only ever added at the end: a Nixie's number is its place in this list, and saves hold numbers
+  const lines = [...LINES_A, ...LINES_B, ...LINES_C];
   lines.forEach((line, li) => {
     const n = line.forms.length as 1 | 2 | 3;
     const kit = KITS[line.kit];

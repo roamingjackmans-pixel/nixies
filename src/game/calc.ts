@@ -218,6 +218,8 @@ export function addEffort(n: Nixie, yields: [number, number][]): void {
 export interface EvoContext {
   /** it is night, or the Nixie is underground */
   dark?: boolean;
+  /** the sun is up and the Nixie is under it (9 am to 5 pm on the game's clock, not in a cave) */
+  sunny?: boolean;
   /** it has just been traded */
   traded?: boolean;
   /** an item is being used on it */
@@ -231,6 +233,7 @@ export function evolvesInto(n: Nixie, ctx: EvoContext = {}): number | null {
   switch (e.how) {
     case 'level': return n.lv >= (e.lv ?? 999) && !ctx.item && !ctx.traded ? e.to : n.lv >= (e.lv ?? 999) ? e.to : null;
     case 'night': return n.lv >= (e.lv ?? 999) && !!ctx.dark ? e.to : null;
+    case 'day': return n.lv >= (e.lv ?? 999) && !!ctx.sunny ? e.to : null;
     case 'bond': return n.bond >= 200 ? e.to : null;
     case 'item': return ctx.item === e.item ? e.to : null;
     case 'trade': return ctx.traded ? e.to : null;

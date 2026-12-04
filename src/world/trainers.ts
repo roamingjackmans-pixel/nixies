@@ -322,7 +322,7 @@ export function formAt(base: Species, lv: number): Species {
   for (;;) {
     const e = s.evo;
     if (!e) return s;
-    const need = e.how === 'level' || e.how === 'night' ? e.lv ?? 99 : s.stages === 2 ? 26 : s.stage === 1 ? 22 : 40;
+    const need = e.how === 'level' || e.how === 'night' || e.how === 'day' ? e.lv ?? 99 : s.stages === 2 ? 26 : s.stage === 1 ? 22 : 40;
     if (lv < need) return s;
     s = species(e.to);
   }

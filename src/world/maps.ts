@@ -11,7 +11,7 @@ import type { MapDef, NpcDef, WildSlot } from './types';
 /** a wild table; a Nixie listed well above the level it evolves at shows up as its grown form instead */
 const W = (...rows: [string, number, number, number][]): WildSlot[] => rows.map(([n, lo, hi, w]) => {
   let sp = species(sid(n));
-  while (sp.evo && (sp.evo.how === 'level' || sp.evo.how === 'night') && lo >= (sp.evo.lv ?? 99) + 3) sp = species(sp.evo.to);
+  while (sp.evo && (sp.evo.how === 'level' || sp.evo.how === 'night' || sp.evo.how === 'day') && lo >= (sp.evo.lv ?? 99) + 3) sp = species(sp.evo.to);
   return { sp: sp.id, lo, hi, w };
 });
 const tr = (prefix: string, n: number, zone: number, levels?: [number, number]): string[] => registerTrainers(Array.from({ length: n }, (_, i) => `${prefix}_${i + 1}`), zone, levels);
