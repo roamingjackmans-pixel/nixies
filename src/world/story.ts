@@ -10,6 +10,7 @@ import { nameOf } from '../game/calc';
 import type { Result } from '../game/battle';
 import type { Nixie } from '../game/types';
 import { count } from '../game/records';
+import { BAND_NAME, REST_TO, bandAt, clockText } from '../game/clock';
 import { setRivalStarter, trainer } from './trainers';
 import type { NpcDef } from './types';
 
@@ -28,6 +29,8 @@ export interface World {
   npc: NpcDef | null;
   mapId: string;
   heal(): Promise<void>;
+  /** the screen goes dark and the game's clock moves on to `to` (minutes past midnight) */
+  rest(to: number): Promise<void>;
   pen(): Promise<void>;
   link(): Promise<void>;
   shop(): Promise<void>;
@@ -324,6 +327,31 @@ export const SCRIPTS: Record<string, Script> = {
     w.save();
   },
 
+  /** Jerry Timemaster, in front of his clock in every Care Club: he moves the game's clock on */
+  async clock(w) {
+    const who = 'Jerry Timemaster';
+    const now = G.save.time;
+    if (!flag('metJerry')) {
+      setFlag('metJerry');
+      await w.say('Jerry Timemaster. Yes, it is my real name. No, I will not be taking questions about it.', who);
+      await w.say('Some Nixies only come out by day, some at dawn and dusk, and some only at night. The night ones are worth staying up for. Mostly.', who);
+    }
+    await w.say(`It is ${clockText(now)}. ${BAND_NAME[bandAt(now)]}${bandAt(now) === 'low' ? ', the good light' : ''}. Pull up a chair and let it pass.`, who);
+    const pick = await w.choose([...REST_TO.map((r) => `${r.name} (${clockText(r.at)})`), 'Not now']);
+    if (pick < 0 || pick >= REST_TO.length) {
+      await w.say('Suit yourself. Time waits for no one. Except me.', who);
+      return;
+    }
+    const to = REST_TO[pick]!;
+    await w.rest(to.at);
+    await w.say([
+      `${clockText(to.at)}. Rise and shine, or at least rise.`,
+      `${clockText(to.at)}. That was a good sit. One of my best.`,
+      `${clockText(to.at)}. Dusk already. Lovely. My favourite light. Flatters everybody.`,
+      `${clockText(to.at)}. Off you go. The night ones bite, and not in the fun way.`,
+    ][pick]!, who);
+  },
+
   link: (w) => w.link(),
   shop: (w) => w.shop(),
   tapes: (w) => w.tapes(),
@@ -339,6 +367,7 @@ export const SCRIPTS: Record<string, Script> = {
     await w.say('Constitution is how many hits of one attack get your full Defense. After that it drops to 40 percent.', who);
     await w.say('60 Defense, 1 Constitution, three hits of 50: you take 10, then 26, then 26. With 3 Constitution: 10, 10, 10. Sp. Def works the same for special moves.', who);
     await w.say('That\'s why little multi-hit Nixies wreck a wall with no Constitution, and tickle one that has it. I have a chart. Nobody wants the chart.', who);
+    await w.say('Then there is luck. Every hit rolls 90 to 105 percent of itself before Defense, and one in twenty is a critical hit: half as much again. Some moves miss, too. The big ones, mostly. Like my marriage.', who);
   },
 
   async hallDoor(w, arg) {

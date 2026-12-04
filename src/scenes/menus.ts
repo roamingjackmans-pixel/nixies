@@ -20,7 +20,7 @@ import { INSTALL_TEXT, installOffer, promptInstall } from '../net/install';
 import { UPDATE_TEXT, switchNow, updateWaiting } from '../net/update';
 import { REGION, growsFrom, habitats, placeOf, type Habitat } from '../world/habitat';
 import { trainer } from '../world/trainers';
-import { areaName, levelCap, nuzlocke, wildAreas, soulPeer, xpTimes } from '../world/rules';
+import { areaName, levelCap, lightHere, nuzlocke, wildAreas, soulPeer, xpTimes } from '../world/rules';
 import { checkEvolutions, evolutionScene, learnMove, resonanceText } from './progress';
 import { drawRegion } from './regionmap';
 import { SEX_COLOR, SEX_WORD, drawSex } from './sexmark';
@@ -310,7 +310,7 @@ export async function useItem(id: string): Promise<boolean> {
     await say(`${nameOf(n)} grew to level ${n.lv}!`);
     for (const u of ups) for (const m of u.moves) await learnMove(n, m);
     take(id);
-    await checkEvolutions({ dark: false }, n);
+    await checkEvolutions(lightHere(), n);
     return true;
   } else if (it.evoItem) {
     const to = evolvesInto(n, { item: id });
@@ -324,7 +324,7 @@ export async function useItem(id: string): Promise<boolean> {
     sfx('heal');
     await say(`${nameOf(n)} played with it for an hour. It likes you more now.`);
     take(id);
-    await checkEvolutions({}, n);
+    await checkEvolutions(lightHere(), n);
     return true;
   }
   take(id);

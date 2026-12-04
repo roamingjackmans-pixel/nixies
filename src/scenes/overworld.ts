@@ -4,10 +4,11 @@ import { CH_TOP, alertSprite, buildingSprite, charSprite, flamingoSprite, giftSp
 import { ITEMS } from '../data/items';
 import { music, sfx } from '../engine/audio';
 import { Input, now, pop, push, tween, wait, type Layer } from '../engine/core';
-import { H, W, box, ctxOf, ink, lit, makeCanvas, rect, type Ctx } from '../engine/gfx';
-import { measure } from '../engine/font';
+import { H, W, box, ctxOf, ink, lit, makeCanvas, rect, tiny, type Ctx } from '../engine/gfx';
+import { TINY, measure } from '../engine/font';
 import { ask, choose, fadeIn, fadeOut, say, toast } from '../engine/ui';
 import { readyEgg, stepDaycare } from '../game/breed';
+import { advance, bandAt, clockText } from '../game/clock';
 import { reconcile } from '../game/soul';
 import { G, flag, give, have, healParty, memorialOf, partyAlive, setFlag, wipedOut, type Memorial } from '../game/state';
 import { getMap, hasMap, roadsBehind, townOfRoom } from '../world/maps';
@@ -205,6 +206,13 @@ export class Overworld implements Layer {
       stepBack: () => ow.walkPlayer(OPP[ow.pl.dir]!, true),
       refresh: () => ow.spawnNpcs(),
       heal: () => careHeal(npc?.name ?? 'Dale').then(() => music(ow.map.music)),
+      rest: async (to) => {
+        await fadeOut(400);
+        G.save.time = to;
+        sfx('heal');
+        await wait(500);
+        await fadeIn(400);
+      },
       pen: () => (G.save.soul ? soulPen(ow) : playPen()),
       link: () => ow.hooks.link(),
       shop: () => shop(),
@@ -686,6 +694,8 @@ export class Overworld implements Layer {
     this.t += dt;
     this.banner.t += dt;
     if (top) G.save.playMs += dt;
+    // the game's own clock: it runs while you walk about, and stands still for talk, menus and battles
+    if (top && !this.busy) G.save.time = advance(G.save.time ?? 0, dt);
     const p = this.pl;
     // one tile is one step: the leading foot is out for the first part of it, then the walker passes through standing,
     // and the next tile leads with the other foot
@@ -748,6 +758,49 @@ export class Overworld implements Layer {
     }
     const dir = Input.held('down') ? 0 : Input.held('up') ? 1 : Input.held('left') ? 2 : Input.held('right') ? 3 : -1;
     if (dir >= 0) this.tryMove(dir);
+  }
+
+  /** outdoors the light follows the clock: warm and low at dawn and dusk, blue at night */
+  drawLight(c: Ctx): void {
+    const m = this.map;
+    if (m.indoor || m.biome === 'cave' || m.biome === 'icecave' || m.dark) return;
+    const min = G.save.time ?? 0;
+    const band = bandAt(min);
+    if (band === 'day') return;
+    if (band === 'night') {
+      rect(c, 0, 0, W, H, 'rgba(16,24,72,0.42)');
+      return;
+    }
+    // low light deepens toward night and thins toward day: 5 am is darkest of the morning, 9 pm of the evening
+    const h = min / 60;
+    const k = h < 12 ? (9 - h) / 4 : (h - 17) / 4;
+    const a = 0.1 + 0.22 * Math.max(0, Math.min(1, k));
+    rect(c, 0, 0, W, H, `rgba(232,112,48,${(a * 0.6).toFixed(3)})`);
+    rect(c, 0, 0, W, H, `rgba(48,32,96,${(a * 0.55).toFixed(3)})`);
+  }
+
+  /** the time, in the top left corner under the place-name banner */
+  drawClock(c: Ctx): void {
+    if (this.banner.t < 2600) return;
+    const str = clockText(G.save.time ?? 0);
+    const w = measure(str, TINY) + 14;
+    rect(c, 2, 2, w, 10, 'rgba(24,32,48,0.55)');
+    const band = bandAt(G.save.time ?? 0);
+    // a sun, a half sun on the horizon, or a moon
+    if (band === 'day') {
+      rect(c, 4, 5, 4, 4, '#f8d040');
+      rect(c, 5, 4, 2, 6, '#f8d040');
+      rect(c, 3, 6, 6, 2, '#f8d040');
+    } else if (band === 'low') {
+      rect(c, 4, 6, 5, 2, '#f89040');
+      rect(c, 5, 5, 3, 1, '#f89040');
+      rect(c, 3, 8, 7, 1, '#f8d8a0');
+    } else {
+      rect(c, 4, 4, 4, 6, '#e8e8f8');
+      rect(c, 3, 5, 1, 4, '#e8e8f8');
+      rect(c, 6, 5, 2, 4, 'rgba(24,32,48,1)');
+    }
+    tiny(c, str, 12, 4, '#f8f8f8');
   }
 
   mask(big: boolean): HTMLCanvasElement {
@@ -844,6 +897,7 @@ export class Overworld implements Layer {
     });
     items.sort((a, b) => a.key - b.key);
     for (const it of items) it.fn();
+    this.drawLight(c);
     if (m.dark) c.drawImage(this.mask(have('headlamp') > 0), Math.round(p.px - camX + 8 - W), Math.round(p.py - camY + 6 - H));
     if (this.banner.t < 2600) {
       const k = this.banner.t < 300 ? this.banner.t / 300 : this.banner.t > 2300 ? (2600 - this.banner.t) / 300 : 1;
@@ -852,6 +906,7 @@ export class Overworld implements Layer {
       box(c, 4, y, w, 17, 'warm');
       ink(c, this.banner.text, 12, y + 4);
     }
+    this.drawClock(c);
     // a small menu button for touch and mouse
     rect(c, W - 22, 2, 20, 10, 'rgba(24,32,48,0.55)');
     lit(c, 'MENU'.slice(0, 0), 0, 0);

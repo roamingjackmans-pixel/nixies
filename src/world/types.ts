@@ -1,5 +1,6 @@
 // What a map is made of.
 import type { TuneId } from '../engine/audio';
+import type { Band } from '../game/clock';
 
 export interface NpcDef {
   id: string;
@@ -79,6 +80,8 @@ export interface BuildingDef {
 
 export interface WildSlot {
   sp: number;
+  /** the light it comes out in (src/game/clock.ts); every light when missing */
+  when?: Band[];
   /** level range */
   lo: number;
   hi: number;

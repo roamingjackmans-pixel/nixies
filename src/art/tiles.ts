@@ -10,8 +10,9 @@ export const T = {
   WALL: 13, CAVE: 14, FLOOR: 15, TILE: 16, IWALL: 17, COUNTER: 18, TABLE: 19, RUG: 20, MAT: 21, BED: 22, PLANT: 23, SHELF: 24, TV: 25,
   PEN: 26, HEALER: 27, SNOW: 28, ICE: 29, LAVA: 30, BRIDGE: 31, PAVE: 32, MUD: 33, STAIRS: 34, CRATE: 35, CHAIR: 36, WINDOW: 37, DESK: 38,
   MACHINE: 39, STATUE: 40, BLOCK: 41, VOID: 42, CARPET: 43, STOOL: 44, LAMP: 45, PODIUM: 46, GRAVE: 47, CACTUS: 48, STUMP: 49, HOLE: 50, NEST: 51,
+  CLOCK: 52,
 } as const;
-export const TILE_COUNT = 52;
+export const TILE_COUNT = 53;
 
 export interface TileInfo {
   solid?: boolean;
@@ -71,6 +72,7 @@ set(T.GRAVE, { solid: true, on: -1 });
 set(T.CACTUS, { solid: true, tall: true, on: -1 });
 set(T.HOLE, { solid: true });
 set(T.NEST, { solid: true, on: -2 });
+set(T.CLOCK, { solid: true, tall: true, on: -2 });
 
 export interface Biome {
   id: string;
@@ -626,6 +628,24 @@ function draw(b: Biome, id: number, frame: number): Raster {
       r.oval(8, 8, 6.5, 4.5, hex('#302838'));
       return r;
     }
+    case T.CLOCK: {
+      // Jerry Timemaster's grandfather clock: the pendulum swings from one frame to the other
+      const w = ramp('#8a5a34');
+      r.rect(3, 1, 10, 21, w.m);
+      r.rect(3, 1, 10, 2, w.l);
+      r.rect(12, 3, 1, 19, w.d);
+      r.rect(2, 21, 12, 2, w.d);
+      r.oval(8, 7, 3.8, 3.8, hex('#f4ecd8'));
+      r.set(8, 4, hex('#282830'));
+      r.line(8, 7, 8, 5, hex('#282830'));
+      r.line(8, 7, 10, 8, hex('#282830'));
+      r.rect(5, 12, 6, 8, hex('#40281c'));
+      const px = frame ? 9 : 7;
+      r.line(8, 12, px, 17, hex('#d8b040'));
+      r.oval(px, 18, 1.4, 1.4, hex('#f8d040'));
+      r.outline(w.o);
+      return r;
+    }
     case T.LAMP: {
       r.rect(7, 8, 2, 14, hex('#585868'));
       r.rect(5, 21, 6, 2, hex('#383848'));
@@ -686,7 +706,7 @@ export function buildTiles(biomeId: string): Raster[][] {
   const out: Raster[][] = [];
   for (let id = 0; id < TILE_COUNT; id++) {
     const frames = [draw(b, id, 0)];
-    if (INFO[id]!.anim || id === T.TALL || id === T.TV || id === T.HEALER || id === T.MACHINE || id === T.LAMP) frames.push(draw(b, id, 1));
+    if (INFO[id]!.anim || id === T.TALL || id === T.TV || id === T.HEALER || id === T.MACHINE || id === T.LAMP || id === T.CLOCK) frames.push(draw(b, id, 1));
     out.push(frames);
   }
   return out;

@@ -500,8 +500,8 @@ class BattleView implements Layer {
       if (it.treat) {
         const foe = act(this.side(this.foe));
         let mult = it.treat;
-        const hour = new Date().getHours();
-        if (it.treatRule === 'night') mult = this.setup.dark || hour >= 19 || hour < 6 ? 3 : 1;
+        // night by the game's clock, or underground (encounter.ts works it out for the battle)
+        if (it.treatRule === 'night') mult = this.setup.dark ? 3 : 1;
         if (it.treatRule === 'low') mult = foe.hp < foe.maxHp * 0.25 ? 3.5 : 1;
         if (it.treatRule === 'quick') mult = this.st.turn === 1 ? 4 : 1;
         if (it.treatRule === 'repeat') mult = G.save.caught.includes(foe.sp) ? 3 : 1;

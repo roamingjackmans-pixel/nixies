@@ -13,6 +13,7 @@
 import { species } from '../data/species';
 import { nameOf } from '../game/calc';
 import { STARTER, shut } from '../game/soul';
+import { bandAt, type Band } from '../game/clock';
 import { G, flag, type AreaOutcome, type Fallen, type Rules } from '../game/state';
 import type { Nixie } from '../game/types';
 import { allMapIds, getMap, hasMap } from './maps';
@@ -97,9 +98,38 @@ export function soulAreaName(area: string): string {
   return area.startsWith('legend') ? 'the wilds' : 'a gift';
 }
 
-/** what lives in this map's tall grass or water (a town's tall grass is only there in a Soullocke: MapDef.soul) */
-export function wildTable(map: MapDef, water: boolean): WildSlot[] | undefined {
-  return water ? map.waterWild : map.wild ?? (G.save.soul ? map.soul?.wild : undefined);
+/** the light right now, by the game's clock */
+export const bandNow = (): Band => bandAt(G.save.time ?? 0);
+
+/** underground, or somewhere the sun never gets to */
+export function underground(map: MapDef): boolean {
+  return !!map.dark || map.biome === 'cave' || map.biome === 'icecave';
+}
+
+/** night by the game's clock, or underground: when night evolutions happen and Midnight Snacks work */
+export function isDark(map: MapDef): boolean {
+  return underground(map) || bandNow() === 'night';
+}
+
+/** out under the sun in the middle of the day: when day evolutions happen */
+export function isSunny(map: MapDef): boolean {
+  return !map.indoor && !underground(map) && bandNow() === 'day';
+}
+
+/** the light where the player is standing, for evolutions that care (a level-up from the Bag, a Care Club) */
+export function lightHere(): { dark: boolean; sunny: boolean } {
+  if (!hasMap(G.save.map)) return { dark: bandNow() === 'night', sunny: false };
+  const m = getMap(G.save.map);
+  return { dark: isDark(m), sunny: isSunny(m) };
+}
+
+/**
+ * What lives in this map's tall grass or water right now (a town's tall grass is only there in a Soullocke:
+ * MapDef.soul). Each slot says which light it comes out in; `band` picks one (the clock's, when left out).
+ */
+export function wildTable(map: MapDef, water: boolean, band: Band = bandNow()): WildSlot[] | undefined {
+  const all = water ? map.waterWild : map.wild ?? (G.save.soul ? map.soul?.wild : undefined);
+  return all?.filter((s) => !s.when || s.when.includes(band));
 }
 
 export type WildChance = 'free' | 'first' | 'dupe' | 'done' | 'shut';

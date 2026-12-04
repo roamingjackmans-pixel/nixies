@@ -13,7 +13,7 @@ import { count } from '../game/records';
 import { G, PARTY_MAX, PEN_MAX, give, have, healParty, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie, type StyleId } from '../game/types';
 import { shopStock, tapeStock } from '../world/maps';
-import { layToRest } from '../world/rules';
+import { layToRest, lightHere } from '../world/rules';
 import { funeral } from './funeral';
 import { pickParty, summary } from './menus';
 import { drawSex } from './sexmark';
@@ -59,7 +59,7 @@ export async function careHeal(who = 'Dale'): Promise<void> {
   await wait(300);
   pop(l);
   await say('All better! They have been fed, brushed, and told they are very special.', { who });
-  await checkEvolutions({});
+  await checkEvolutions(lightHere());
 }
 
 // ------------------------------------------------------------------ the Play Pen
@@ -503,7 +503,7 @@ export async function bondCheck(): Promise<void> {
   const line = b >= 200 ? 'adores you. It would help you move. It would help you move a body.' : b >= 150 ? 'likes you a lot. You\'re its emergency contact.' : b >= 100 ? 'thinks you\'re fine. Solid "would wave at you" energy.' : b >= 50 ? 'is still deciding about you.' : 'is here for the snacks. Only the snacks.';
   await say(`${nameOf(n)} ${line}`, { who });
   if (species(n.sp).evo?.how === 'bond') await say(b >= 200 ? 'It looks like it\'s about to change. Give it a level, or a visit to the Care Club.' : 'This kind grows up when it truly loves its tamer. Treats, playtime, battles together. Keep at it.', { who });
-  await checkEvolutions({}, n);
+  await checkEvolutions(lightHere(), n);
 }
 
 /** after the League: a man who takes a Nixie "on a little trip" so trade evolutions are possible alone */

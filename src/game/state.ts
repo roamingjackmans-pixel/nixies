@@ -2,11 +2,12 @@
 import { ITEMS } from '../data/items';
 import { species } from '../data/species';
 import { heal, makeNixie, maxHp, sexFor, type MakeOpts } from './calc';
+import { START_TIME } from './clock';
 import { Rng, hash } from './rng';
 import { STARTER, cleanSoul, type Soul } from './soul';
 import type { Daycare, Egg, Nixie } from './types';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 export const PARTY_MAX = 4;
 export const PEN_MAX = 240;
 
@@ -151,6 +152,8 @@ export interface Save {
   eggs: Egg[];
   /** Soullocke: this save is one half of a run two friends play together (version 4; src/game/soul.ts) */
   soul?: Soul;
+  /** the game's own clock: minutes past midnight, 0 to 1440 (version 7; src/game/clock.ts) */
+  time: number;
 }
 
 /** an empty Daycare (the rules are in src/game/breed.ts) */
@@ -167,6 +170,7 @@ export function newSave(name: string, look = 0, rules: Rules = NO_RULES): Save {
     updated: Date.now(), started: Date.now(),
     rules: { ...rules }, areas: {}, fallen: [],
     daycare: newDaycare(), eggs: [],
+    time: START_TIME,
   };
 }
 
@@ -210,6 +214,8 @@ export function migrate(raw: unknown): Save | null {
     s.soul = soul;
     s.rules.nuz = true;
   } else delete s.soul;
+  // version 7: the game's own clock. A save from before it opens at two in the afternoon, like a new game
+  s.time = Number.isFinite(s.time) ? Math.max(0, Math.min(1439.99, s.time)) : START_TIME;
   s.v = SAVE_VERSION;
   for (const n of everyNixie(s)) {
     n.ev ??= [0, 0, 0, 0, 0, 0];

@@ -12,7 +12,7 @@ import { legendArea, linked } from '../game/soul';
 import { G, PARTY_MAX, addNixie, see, setFlag, stat } from '../game/state';
 import type { Nixie } from '../game/types';
 import { soul } from '../net/soul';
-import { areaOf, chanceText, markDead, recordArea, soulAreaName, soulPeer, whyNot, wildChance, wildTable } from '../world/rules';
+import { areaOf, chanceText, isDark, isSunny, markDead, recordArea, soulAreaName, soulPeer, whyNot, wildChance, wildTable } from '../world/rules';
 import { cakewalk, lowerLevel, slotMoves, trainer, type TrainerDef } from '../world/trainers';
 import type { MapDef } from '../world/types';
 import { battleScene } from './battle';
@@ -41,11 +41,6 @@ function writeBack(team: { uid: string; hp: number; seen: boolean }[]): void {
     n.hp = Math.max(0, Math.min(maxHp(n), b.hp));
     if (b.hp <= 0) addBond(n, -3);
   }
-}
-
-function isDark(map: MapDef): boolean {
-  const hr = new Date().getHours();
-  return !!map.dark || map.biome === 'cave' || map.biome === 'icecave' || hr >= 19 || hr < 6;
 }
 
 /** a wild Nixie. Returns how it ended. */
@@ -115,7 +110,7 @@ export async function fightWild(wild: Nixie, map: MapDef, opts: { legend?: boole
     stat('wins');
     await awardBattle(session.state, 0, false);
   }
-  if (end.result === 'win' || end.result === 'caught') await checkEvolutions({ dark: isDark(map) });
+  if (end.result === 'win' || end.result === 'caught') await checkEvolutions({ dark: isDark(map), sunny: isSunny(map) });
   G.onChange();
   return end.result;
 }
@@ -157,7 +152,7 @@ export async function fightTrainer(id: string, map: MapDef): Promise<boolean> {
   count('coinsEarned', t.money);
   sfx('coin');
   await say(`You got ${t.money} coins for winning!`);
-  await checkEvolutions({ dark: isDark(map) });
+  await checkEvolutions({ dark: isDark(map), sunny: isSunny(map) });
   G.onChange();
   return true;
 }

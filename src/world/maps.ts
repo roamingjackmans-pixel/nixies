@@ -8,12 +8,6 @@ import { genCave, genRoom, genRoute, genTown, type RoomSpec } from './gen';
 import { registerTrainers } from './trainers';
 import type { MapDef, NpcDef, WildSlot } from './types';
 
-/** a wild table; a Nixie listed well above the level it evolves at shows up as its grown form instead */
-const W = (...rows: [string, number, number, number][]): WildSlot[] => rows.map(([n, lo, hi, w]) => {
-  let sp = species(sid(n));
-  while (sp.evo && (sp.evo.how === 'level' || sp.evo.how === 'night' || sp.evo.how === 'day') && lo >= (sp.evo.lv ?? 99) + 3) sp = species(sp.evo.to);
-  return { sp: sp.id, lo, hi, w };
-});
 const tr = (prefix: string, n: number, zone: number, levels?: [number, number]): string[] => registerTrainers(Array.from({ length: n }, (_, i) => `${prefix}_${i + 1}`), zone, levels);
 const npc = (id: string, look: string, talk: string[], o: Partial<NpcDef> = {}): Omit<NpcDef, 'x' | 'y'> => ({ id, look, talk, dir: 0, ...o });
 
@@ -37,9 +31,127 @@ export function allMapIds(): string[] {
   return Object.keys(builders);
 }
 
+/** a wild Nixie listed well above the level it evolves at shows up as its grown form instead */
+function grown(name: string, lo: number): number {
+  let sp = species(sid(name));
+  while (sp.evo && (sp.evo.how === 'level' || sp.evo.how === 'night' || sp.evo.how === 'day') && lo >= (sp.evo.lv ?? 99) + 3) sp = species(sp.evo.to);
+  return sp.id;
+}
+
+/** how often a common Nixie turns up against the one rare kind in each light (the owner's rule: much rarer) */
+const COMMON = 30;
+const RARE = 4;
+
+/** a kind of Nixie in a wild table: its name ("~" in front: met on the water), and its own levels if it has them */
+type Row = string | [string, number, number];
+
+/**
+ * What lives in one area, by the light (src/game/clock.ts): four or five kinds of Nixie in each, counting the ones on
+ * the water, and the last of each list is rare. `lv` is the level range on land, `water` on the water.
+ */
+interface Wilds {
+  day: Row[];
+  low: Row[];
+  night: Row[];
+}
+
+function wilds(lv: [number, number], spec: Wilds, water: [number, number] = lv): { wild: WildSlot[]; waterWild?: WildSlot[] } {
+  const land: WildSlot[] = [];
+  const wet: WildSlot[] = [];
+  for (const band of ['day', 'low', 'night'] as const) {
+    const rows = spec[band];
+    rows.forEach((row, i) => {
+      const [raw, lo0, hi0] = typeof row === 'string' ? [row, undefined, undefined] : row;
+      const onWater = raw.startsWith('~');
+      const name = onWater ? raw.slice(1) : raw;
+      const [lo, hi] = lo0 !== undefined ? [lo0, hi0!] : onWater ? water : lv;
+      const slot: WildSlot = { sp: grown(name, lo), lo, hi, w: i === rows.length - 1 ? RARE : COMMON, when: [band] };
+      (onWater ? wet : land).push(slot);
+    });
+  }
+  return wet.length ? { wild: land, waterWild: wet } : { wild: land };
+}
+
+// ------------------------------------------------------------------ the wilds: who lives where, and when
+// In each light an area has four or five kinds (the water counts), and the last of them is rare. A cave of two floors
+// is one area: both floors have the same kinds, the lower floor a little higher.
+
+const ROUTE1: Wilds = {
+  day: ['Peepsqueak', 'Nibblit', 'Chickpea', 'Gustlet', 'Knuckub'],
+  low: ['Larvalous', 'Sheepish', 'Lumicygnet', 'Dewcalf', 'Glimkit'],
+  night: ['Bookwurm', 'Hisskid', 'Rascoon', 'Shadekit', 'Omenling'],
+};
+const ROUTE2: Wilds = {
+  day: ['Lambam', 'Alpacuddle', 'Squabble', 'Goosebump', 'Jabbit'],
+  low: ['Wheeasel', 'Hedgehug', 'Rumblecalf', 'Bristlepup', 'Lunette'],
+  night: ['Meowlice', 'Polliwart', 'Zapnymph', 'Mosscub', 'Spitekit'],
+};
+const MULCHWOOD: Wilds = {
+  day: ['Bumblebrat', 'Rosebuddy', 'Scarabble', 'Fawnd', 'Ocelattle'],
+  low: ['Weevilish', 'Wolverwhine', 'Burrito', 'Sootwhelp', 'Lodebeetle'],
+  night: ['Cocoonundrum', 'Mothball', 'Chillspin', 'Sporeling', 'Wispferret'],
+};
+const ROUTE3: Wilds = {
+  day: ['Pinchkin', 'Peckpocket', 'Joeyjab', '~Piranhappy', 'Crownstar'],
+  low: ['Urchild', 'Shrimpact', '~Jellybeam', '~Riptooth', 'Tortea'],
+  night: ['Odorable', 'Camoleon', '~Barbfry', '~Glowray', '~Reefwarden'],
+};
+const SEACAVE: Wilds = {
+  day: ['Shyell', 'Pebbuddy', 'Huelet', 'Gravelback', 'Mocktopus'],
+  low: ['Wickid', 'Etchling', 'Oreling', 'Floepup', 'Huffenpuff'],
+  night: ['Dingbat', 'Sluggish', 'Wickid', 'Rimeburr', 'Aeonautilus'],
+};
+const ROUTE4: Wilds = {
+  day: ['Cactuddle', 'Geckouch', 'Barblet', 'Parchick', 'Pangopine'],
+  low: ['Chihuahuh', 'Hamgry', 'Duneskip', 'Hazepup', 'Sparkit'],
+  night: ['Ingrat', 'Scornpion', 'Cindersnap', 'Etchling', 'Eclipsehyena'],
+};
+const ROUTE5: Wilds = {
+  day: ['Koalaby', 'Sloothe', 'Purrloaf', '~Polliwart', 'Raincrane'],
+  low: ['Hisskid', 'Redtapeworm', 'Sluggish', '~Dewcalf', 'Mirekomodo'],
+  night: ['Wickid', 'Casserowl', 'Sporeling', ['~Piranhappy', 25, 32], 'Gloamloris'],
+};
+const ROUTE6: Wilds = {
+  day: ['Hooligoose', 'Capybuddy', '~Piranhavoc', '~Ottermatic', 'Glintfisher'],
+  low: ['Crabrawl', 'Stoatally', 'Hippowham', '~Jellybeam', 'Vaultoise'],
+  night: ['Huelet', 'Magpilfer', '~Riptooth', '~Glowray', 'Reveriekoi'],
+};
+const GLOOMTUNNEL: Wilds = {
+  day: ['Pebbuddy', 'Scarabble', 'Shyell', 'Oreling', 'Cosmole'],
+  low: ['Etchling', 'Dingbat', 'Wickid', 'Gravelback', 'Tarantapper'],
+  night: ['Dingbat', 'Shadekit', 'Omenling', 'Mothball', 'Abyssangler'],
+};
+const ROUTE7: Wilds = {
+  day: ['Lambam', 'Hedgehug', 'Cindersnap', 'Chihuahuh', 'Sunflit'],
+  low: ['Wolverwhine', 'Hamgry', 'Cockadoodoom', 'Sootwhelp', 'Meteorhawk'],
+  night: ['Rumblecalf', 'Pebbuddy', 'Gravelback', 'Omenling', 'Tantrumpet'],
+};
+const MTREGRET: Wilds = {
+  day: ['Geckouch', 'Scarabble', 'Cindersnap', 'Sparkit', 'Basalthorn'],
+  low: ['Wolverwhine', 'Pebbuddy', 'Oreling', 'Sootwhelp', 'Ashmandrill'],
+  night: ['Wickid', 'Etchling', 'Dingbat', 'Gravelback', 'Magmagator'],
+};
+const ROUTE8: Wilds = {
+  day: ['Alpacuddle', 'Sheepish', ['Haymoose', 46, 52], 'Scapegoat', ['Briarhart', 46, 52]],
+  low: ['Deerest', 'Squabble', 'Wheeasel', 'Dawnswan', ['Hearthdove', 46, 52]],
+  night: ['Floepup', 'Rimeburr', 'Chillspin', 'Glimkit', ['Owlchemist', 46, 52]],
+};
+const ROUTE9: Wilds = {
+  day: ['Nibblit', 'Joeyjab', 'Geckouch', 'Weevilish', 'Thunderyak'],
+  low: ['Rascoon', 'Ingrat', ['Shyell', 52, 58], 'Lodebeetle', 'Galemantis'],
+  night: ['Dingbat', 'Chihuahuh', 'Spitekit', 'Omenling', 'Glaciersaber'],
+};
+const VICTORYROAD: Wilds = {
+  day: ['Scarabble', 'Sheepish', 'Sluggish', 'Pebbuddy', 'Escargoliath'],
+  low: ['Wickid', 'Cosmole', 'Floepup', 'Gravelback', 'Chillspin'],
+  night: ['Dingbat', 'Joeyjab', 'Geckouch', 'Etchling', 'Shadekit'],
+};
+
+const ROUTE1_WILD = wilds([2, 5], ROUTE1).wild;
+
 // ------------------------------------------------------------------ rooms that every town has
 
-const CARE = ['############', '#P..H...P..#', '#.CCCCC.CC.#', '#..........#', '#.T......GG#', '#.c..rr....#', '#....rr..o.#', '#....MM....#', '############'];
+const CARE = ['############', '#P..H...P..#', '#.CCCCC.CC.#', '#..........#', '#.T......GG#', '#Qc..rr....#', '#....rr..o.#', '#....MM....#', '############'];
 /** a Care Club with a Daycare desk: the Nanny stands where the table was, with her basket beside her */
 const CARE_NURSERY = CARE.map((row, y) => (y === 4 ? '#N.......GG#' : row));
 const SHOP = ['##########', '#SS.SS.SS#', '#........#', '#.CCC....#', '#........#', '#.K....K.#', '#...MM...#', '##########'];
@@ -51,6 +163,7 @@ const HALL = ['#############', '#U....p....U#', '#...........#', '#..kkkkkkk..#'
  * A town's Care Club. Every one has Dale, the Play Pen and the Old Timer. The Friend Desk is in all but the first
  * (Pebblebrook), and the Daycare desk (the Nanny and her basket: one nursery shared by them all) from the third
  * (Port Brine) on. In a Nuzlocke neither of those two is in, and the Nanny's corner is the plain room's again.
+ * Jerry Timemaster stands in front of his clock in the bottom left of every one (1.1.0): he moves the game's clock on.
  */
 function care(town: string, townName: string, o: { friendDesk?: boolean; nanny?: boolean } = {}): void {
   const friendDesk = o.friendDesk ?? true;
@@ -62,6 +175,7 @@ function care(town: string, townName: string, o: { friendDesk?: boolean; nanny?:
       { id: 'pen', x: 9, y: 1, dir: 0, look: 'ranger', name: 'Pen Pal', script: 'pen' },
       ...(friendDesk ? [{ id: 'link', x: 2, y: 1, dir: 0, look: 'girl', name: 'Friend Desk', script: 'link', notNuz: true }] : []),
       { id: 'judge', x: 9, y: 6, dir: 2, look: 'retiree', name: 'Old Timer', script: 'judge' },
+      { id: 'jerry', x: 1, y: 6, dir: 3, look: 'jerry', name: 'Jerry Timemaster', script: 'clock' },
       ...(nanny ? [{ id: 'nanny', x: 2, y: 4, dir: 3, look: 'nanny', name: 'Nanny', script: 'daycare', notNuz: true }] : []),
     ],
   }));
@@ -117,7 +231,6 @@ def('lab', () => genRoom({
 house('dz_house1', 'dozewater', 'Neighbor\'s House', 0, [{ id: 'n1', x: 5, y: 3, dir: 2, look: 'retiree', talk: ['You\'re the one who moved back in with your mother, aren\'t you?', 'No judgment. I\'m judging a little.'] }]);
 house('dz_house2', 'dozewater', 'Trent\'s House', 1, [{ id: 'n2', x: 5, y: 2, dir: 0, look: 'winemom', name: 'Trent\'s Mom', talk: ['Trent was class president, you know. Twice.', 'He mentions it every day. Every single day.'] }]);
 
-const ROUTE1_WILD = W(['Peepsqueak', 2, 4, 18], ['Larvalous', 2, 4, 14], ['Nibblit', 2, 5, 14], ['Bookwurm', 3, 5, 12], ['Knuckub', 3, 5, 8], ['Hisskid', 3, 5, 10], ['Sheepish', 3, 5, 8], ['Rascoon', 3, 5, 8], ['Chickpea', 2, 4, 8]);
 
 def('dozewater', () => {
   const m = genTown({
@@ -181,14 +294,14 @@ def('route2', () => genRoute({
   id: 'route2', name: 'Route 2', orient: 'h', len: 50, biome: 'meadow', grass: 0.7, water: 1, zone: 2,
   barrier: { at: 0.7, tile: T.BAMBOO }, trainers: [...tr('r2', 5, 2, [8, 11]), 'rival2'], pickups: [['juicebox', 2], ['goodsnack', 2], ['antacid', 2], ['chewtoy', 1]],
   sign: 'ROUTE 2. Bamboo thicket ahead. Bring something sharp.',
-  wild: W(['Peepsqueak', 7, 10, 10], ['Lambam', 7, 10, 12], ['Polliwart', 7, 10, 12], ['Hedgehug', 8, 10, 10], ['Squabble', 7, 10, 12], ['Jabbit', 9, 10, 6], ['Meowlice', 8, 10, 10], ['Wheeasel', 7, 10, 12], ['Alpacuddle', 8, 10, 10], ['Goosebump', 8, 10, 6]),
+  ...wilds([7, 10], ROUTE2),
   npcs: [npc('r2a', 'ranger', ['The bamboo grows back every time you leave. We\'ve stopped fighting it.'])],
 }));
 def('mulchwood', () => genRoute({
   id: 'mulchwood', name: 'Mulchwood', orient: 'h', len: 54, wid: 28, biome: 'forest', grass: 1.1, trees: 2.6, water: 2, zone: 2, music: 'cave',
   trainers: [...tr('mw', 5, 2, [10, 14]), ...tr('mws', 2, 10, [11, 14]), 'syn_admin1'], pickups: [['smoothie', 1], ['goodsnack', 2], ['plantfood', 1], ['tape_slaphappy', 1], ['shinyrock', 1]],
   sign: 'MULCHWOOD. Stay on the path. The path does not stay on you.',
-  wild: W(['Bumblebrat', 11, 13, 10], ['Larvalous', 10, 11, 8], ['Cocoonundrum', 11, 13, 8], ['Scarabble', 10, 13, 12], ['Fawnd', 10, 13, 8], ['Rosebuddy', 10, 13, 10], ['Weevilish', 10, 13, 10], ['Mothball', 10, 13, 10], ['Dingbat', 10, 13, 8], ['Wolverwhine', 10, 13, 5], ['Burrito', 10, 13, 8], ['Ocelattle', 10, 13, 3]),
+  ...wilds([10, 13], MULCHWOOD),
   npcs: [
     npc('mwa', 'intern', ['Hi! Have you considered a career in Nixie-based direct sales? No? Me neither. And yet.', 'They gave me a lanyard. And one for my Nixie. Hers has a little light on it. She hasn\'t chased a single moth since.']),
     { id: 'legend150', look: 'baby', dir: 0, nixie: sid('Melancollie'), script: 'legend:Melancollie', showIf: 'champion', hideIf: 'got_Melancollie' },
@@ -224,19 +337,18 @@ def('route3', () => genRoute({
   trainers: tr('r3', 6, 3, [14, 18]), pickups: [['smoothie', 2], ['fancysnack', 1], ['antacid', 3], ['tape_fester', 1], ['giftcard', 1]],
   sign: 'ROUTE 3. Coast Road. No lifeguard. No refunds.',
   doors: [{ at: 0.55, to: 'seacave1' }],
-  wild: W(['Pinchkin', 13, 17, 14], ['Shrimpact', 14, 17, 5], ['Goosebump', 13, 17, 8], ['Peckpocket', 13, 17, 12], ['Tortea', 13, 17, 8], ['Urchild', 13, 17, 10], ['Capybuddy', 14, 17, 8], ['Odorable', 13, 17, 10], ['Camoleon', 14, 17, 5], ['Joeyjab', 14, 17, 8]),
-  waterWild: W(['Piranhappy', 13, 18, 30], ['Jellybeam', 13, 18, 20], ['Polliwart', 13, 17, 20]),
+  ...wilds([13, 17], ROUTE3, [13, 18]),
   npcs: [npc('r3a', 'angler', ['There\'s a cave in the cliff. Men in lanyards keep going in with crates. The crates come out squeaking.', 'Then they come out quiet.'])],
 }));
 def('seacave1', () => genCave({
   id: 'seacave1', name: 'Sea Cave', w: 34, h: 30, gates: { s: 0.5 }, links: [{ to: 'seacave2', tx: -1, ty: -1 }], zone: 3, pools: 5,
   trainers: [...tr('sc', 3, 3, [16, 19]), ...tr('scs', 3, 10, [16, 19])], pickups: [['smoothie', 1], ['smellingsalts', 1], ['shinyrock', 2], ['midnightsnack', 3]],
-  wild: W(['Shyell', 15, 19, 14], ['Pebbuddy', 15, 19, 14], ['Jellybeam', 15, 19, 10], ['Sluggish', 15, 19, 12], ['Dingbat', 15, 19, 12], ['Huffenpuff', 16, 19, 5], ['Mocktopus', 17, 20, 4], ['Wickid', 15, 19, 10]),
+  ...wilds([15, 19], SEACAVE),
 }));
 def('seacave2', () => genCave({
   id: 'seacave2', name: 'Sea Cave Depths', w: 30, h: 26, links: [{ to: 'seacave1', tx: -1, ty: -1 }], zone: 3, pools: 4,
   trainers: [...tr('sc2s', 3, 10, [17, 20]), 'syn_admin2'], pickups: [['proteinshake', 1], ['tape_miasma', 1], ['blueprints', 1], ['giftcard', 1]],
-  wild: W(['Shyell', 16, 20, 12], ['Pebbuddy', 16, 20, 12], ['Sluggish', 16, 20, 10], ['Huffenpuff', 17, 20, 8], ['Mocktopus', 17, 20, 6], ['Dingbat', 16, 20, 10]),
+  ...wilds([16, 20], SEACAVE),
   npcs: [{ id: 'legend151', look: 'baby', dir: 0, nixie: sid('Dozerman'), script: 'legend:Dozerman', showIf: 'champion', hideIf: 'got_Dozerman' }],
 }));
 care('portbrine', 'Port Brine');
@@ -268,7 +380,7 @@ def('route4', () => genRoute({
   id: 'route4', name: 'Route 4', orient: 'h', len: 56, biome: 'desert', grass: 0.7, zone: 4, trees: 0.7,
   barrier: { at: 0.2, tile: T.BOULDER }, trainers: [...tr('r4', 6, 4, [26, 30]), 'rival3'], pickups: [['smoothie', 2], ['fancysnack', 2], ['smellingsalts', 1], ['tape_canopener', 1], ['glowstick', 1], ['gummyatk', 1]],
   sign: 'ROUTE 4. The Dry Road. Next water: no.',
-  wild: W(['Cactuddle', 23, 29, 14], ['Geckouch', 23, 29, 14], ['Scornpion', 26, 30, 5], ['Joeyjab', 23, 29, 10], ['Chihuahuh', 23, 29, 12], ['Sparkit', 25, 29, 6], ['Ingrat', 23, 29, 12], ['Hamgry', 23, 29, 12], ['Pangopine', 26, 30, 4], ['Lambam', 23, 28, 8]),
+  ...wilds([23, 29], ROUTE4),
   npcs: [npc('r4a', 'biker', ['Gulch folk are prickly. So are their Nixies. Every little hit you land costs you.', 'One big swing. That\'s how you get through thorns.'])],
 }));
 care('grumblegulch', 'Grumble Gulch');
@@ -299,8 +411,7 @@ def('route5', () => genRoute({
   id: 'route5', name: 'Route 5', orient: 'v', len: 56, biome: 'swamp', grass: 1, water: 5, trees: 1.4, zone: 5,
   trainers: tr('r5', 7, 5, [29, 34]), pickups: [['proteinshake', 1], ['fancysnack', 2], ['scentedcandle', 1], ['tape_cozyblanket', 1], ['comfortfood', 3], ['gummyhp', 1]],
   sign: 'ROUTE 5. Fogbottom Wetlands. Please Enjoy The Smell.',
-  wild: W(['Toadstool', 27, 33, 12], ['Hissyfit', 27, 33, 10], ['Sloothe', 27, 33, 10], ['Koalaby', 27, 33, 10], ['Sluggish', 27, 32, 10], ['Redtapeworm', 28, 33, 8], ['Casserowl', 29, 34, 5], ['Waxwitch', 28, 33, 8], ['Purrloaf', 28, 33, 5], ['Hippowham', 30, 34, 3]),
-  waterWild: W(['Polliwart', 25, 29, 30], ['Toadstool', 27, 33, 30], ['Piranhappy', 26, 32, 30]),
+  ...wilds([27, 33], ROUTE5, [25, 33]),
   npcs: [npc('r5a', 'monk', ['Fern\'s Nixies heal faster than most things can hurt them.', 'You need a big burst, or Poison, or something that just keeps getting stronger. Or all three.'])],
 }));
 care('fogbottom', 'Fogbottom');
@@ -330,8 +441,7 @@ def('fogbottom', () => genTown({
 def('route6', () => genRoute({
   id: 'route6', name: 'Route 6', orient: 'h', len: 54, biome: 'beach', lake: true, zone: 6,
   trainers: tr('r6', 5, 6, [36, 40]), pickups: [['proteinshake', 2], ['fancysnack', 2], ['tape_tagyoureit', 1], ['oldsweater', 1], ['gummyspe', 1]],
-  wild: W(['Hooligoose', 34, 39, 14], ['Magpilfer', 34, 39, 12], ['Crabrawl', 34, 39, 12], ['Stoatally', 34, 39, 10], ['Vaultoise', 36, 40, 4], ['Capybuddy', 34, 38, 8]),
-  waterWild: W(['Piranhavoc', 34, 40, 30], ['Jellybeam', 33, 38, 20], ['Ottermatic', 36, 40, 8], ['Piranhappy', 33, 37, 20]),
+  ...wilds([34, 39], ROUTE6, [33, 40]),
 }));
 care('saltlick', 'Saltlick City');
 shop('saltlick', 'Saltlick City');
@@ -394,13 +504,13 @@ def('saltlick', () => genTown({
 def('gloomtunnel', () => genCave({
   id: 'gloomtunnel', name: 'Gloom Tunnel', w: 30, h: 44, gates: { s: 0.5, n: 0.5 }, zone: 7, dark: true,
   trainers: tr('gt', 5, 7, [39, 43]), pickups: [['proteinshake', 2], ['smellingsalts', 2], ['midnightsnack', 4], ['tape_nottoday', 1]],
-  wild: W(['Cobblestoned', 36, 41, 12], ['Scarabulk', 36, 41, 10], ['Dingbat', 34, 38, 10], ['Cosmole', 36, 41, 10], ['Shellter', 36, 41, 8], ['Tarantapper', 37, 42, 5], ['Waxwitch', 36, 41, 8]),
+  ...wilds([34, 42], GLOOMTUNNEL),
 }));
 def('route7', () => genRoute({
   id: 'route7', name: 'Route 7', orient: 'v', len: 50, biome: 'volcano', grass: 0.9, trees: 1.2, zone: 7,
   trainers: [...tr('r7', 6, 7, [41, 45]), 'rival4'], pickups: [['proteinshake', 2], ['fancysnack', 3], ['tape_allin', 1], ['gummydef', 1], ['espresso', 1]],
   sign: 'ROUTE 7. Ash Road. Mount Regret ahead. You will.',
-  wild: W(['Wolvermean', 38, 43, 12], ['Hamageddon', 38, 43, 10], ['Ramshackle', 38, 43, 10], ['Tantrumpet', 40, 44, 4], ['Cockadoodoom', 39, 44, 6], ['Chihuahorror', 38, 43, 10], ['Hedgehurt', 38, 42, 8], ['Cobblestoned', 38, 42, 8]),
+  ...wilds([38, 44], ROUTE7),
 }));
 care('cinderhaven', 'Cinderhaven');
 shop('cinderhaven', 'Cinderhaven');
@@ -410,12 +520,12 @@ house('ch_house2', 'cinderhaven', 'A House', 1, [{ id: 'a', x: 2, y: 3, dir: 3, 
 def('mtregret1', () => genCave({
   id: 'mtregret1', name: 'Mount Regret', w: 34, h: 32, biome: 'cave', gates: { s: 0.5 }, links: [{ to: 'mtregret2', tx: -1, ty: -1 }], zone: 7, pools: 6, poolTile: T.LAVA, backdrop: 'volcano',
   trainers: tr('mr', 5, 7, [43, 47]), pickups: [['brunch', 1], ['espresso', 1], ['tape_adrenaline', 1], ['gummyatk', 1]],
-  wild: W(['Wolvermean', 41, 46, 10], ['Cobblestoned', 41, 46, 10], ['Waxwitch', 41, 46, 10], ['Scarabulk', 41, 46, 10], ['Tantrumpet', 42, 46, 5], ['Sparkit', 40, 44, 6], ['Geckouch', 40, 44, 8]),
+  ...wilds([40, 46], MTREGRET),
 }));
 def('mtregret2', () => genCave({
   id: 'mtregret2', name: 'Mount Regret Summit', w: 26, h: 24, biome: 'cave', links: [{ to: 'mtregret1', tx: -1, ty: -1 }], zone: 7, pools: 5, poolTile: T.LAVA, backdrop: 'volcano',
   trainers: tr('mr2', 3, 7, [45, 48]), pickups: [['brunch', 1], ['tape_showstopper', 1], ['birthdaycake', 1]],
-  wild: W(['Wolvermean', 43, 47, 10], ['Waxwitch', 43, 47, 10], ['Tantrumpet', 43, 47, 6], ['Cockadoodoom', 43, 47, 8]),
+  ...wilds([43, 47], MTREGRET),
   npcs: [{ id: 'legend152', look: 'baby', dir: 0, nixie: sid('Hangryhound'), script: 'legend:Hangryhound', showIf: 'champion', hideIf: 'got_Hangryhound' }],
 }));
 def('cinderhaven', () => {
@@ -445,7 +555,7 @@ def('route8', () => genRoute({
   id: 'route8', name: 'Route 8', orient: 'h', len: 58, biome: 'snow', grass: 0.9, trees: 1.3, water: 2, zone: 8,
   trainers: tr('r8', 7, 8, [49, 54]), pickups: [['brunch', 1], ['fancysnack', 3], ['tape_ward', 1], ['gummyspd', 1], ['gummyspa', 1], ['giftcard', 2]],
   sign: 'ROUTE 8. Black Diamond. Hot Chocolate: 2 Miles.',
-  wild: W(['Llamaste', 44, 50, 12], ['Baalwark', 45, 50, 8], ['Owlchemist', 46, 52, 5], ['Haymoose', 46, 52, 5], ['Polecatapult', 45, 50, 6], ['Deerest', 44, 50, 8], ['Coodetat', 44, 50, 10], ['Scapegoat', 45, 52, 6], ['Stoatally', 43, 48, 8]),
+  ...wilds([44, 50], ROUTE8),
 }));
 care('chillington', 'Chillington');
 shop('chillington', 'Chillington');
@@ -475,17 +585,17 @@ def('route9', () => genRoute({
   id: 'route9', name: 'Route 9', orient: 'v', len: 48, biome: 'snow', grass: 1, trees: 1.2, ledges: 3, zone: 9,
   trainers: [...tr('r9', 6, 9, [58, 62]), 'rival5'], pickups: [['brunch', 2], ['espresso', 1], ['tape_lightshow', 1], ['birthdaycake', 1]],
   sign: 'ROUTE 9. Last Chance For Snacks. Last Chance, Generally.',
-  wild: W(['Gnawty', 52, 59, 10], ['Kangaruin', 52, 59, 8], ['Iguanope', 52, 59, 8], ['Acrobat', 52, 59, 8], ['Chihuahorror', 52, 59, 8], ['Weevildoer', 52, 59, 8], ['Shellter', 52, 58, 6], ['Racketoon', 52, 59, 8], ['Ratchet', 52, 59, 6], ['Haymoose', 53, 59, 5]),
+  ...wilds([52, 59], ROUTE9),
 }));
 def('victoryroad1', () => genCave({
   id: 'victoryroad1', name: 'Victory Road', w: 36, h: 40, biome: 'icecave', gates: { s: 0.5 }, links: [{ to: 'victoryroad2', tx: -1, ty: -1 }], zone: 9, pools: 4,
   trainers: tr('vr', 6, 9, [60, 65]), pickups: [['brunch', 2], ['espresso', 2], ['forbiddensnack', 1], ['gummyhp', 1]],
-  wild: W(['Escargoliath', 57, 62, 4], ['Scarabulk', 56, 62, 10], ['Baalwark', 56, 62, 8], ['Cosmole', 56, 62, 8], ['Acrobat', 56, 62, 10], ['Waxwitch', 56, 62, 8], ['Slimeball', 56, 62, 8], ['Cobblestoned', 56, 62, 8]),
+  ...wilds([56, 62], VICTORYROAD),
 }));
 def('victoryroad2', () => genCave({
   id: 'victoryroad2', name: 'Victory Road Heights', w: 34, h: 36, biome: 'icecave', gates: { n: 0.5 }, links: [{ to: 'victoryroad1', tx: -1, ty: -1 }], zone: 9, pools: 3,
   trainers: tr('vr2', 6, 9, [61, 66]), pickups: [['brunch', 2], ['tape_showstopper', 1], ['birthdaycake', 1]],
-  wild: W(['Scarabulk', 57, 64, 10], ['Baalwark', 57, 64, 8], ['Acrobat', 57, 64, 10], ['Waxwitch', 57, 64, 8], ['Slimeball', 57, 64, 8], ['Kangaruin', 57, 64, 8], ['Iguanope', 57, 64, 8]),
+  ...wilds([57, 64], VICTORYROAD),
   npcs: [{ id: 'legend153', look: 'baby', dir: 0, nixie: sid('Corgiggle'), script: 'legend:Corgiggle', showIf: 'champion', hideIf: 'got_Corgiggle' }],
 }));
 care('plateau', 'Tamer Plateau');
