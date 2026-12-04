@@ -7,14 +7,14 @@ import { STYLE_IDS } from '../../src/data/styles';
 import { hasGlyph } from '../../src/engine/font';
 
 describe('the Nixies', () => {
-  it('there are 153: 27 lines of three, 25 of two, 22 alone, 4 legendary', () => {
-    expect(SPECIES.length).toBe(153);
+  it('there are 253: 47 lines of three, 35 of two, 42 alone, 4 legendary', () => {
+    expect(SPECIES.length).toBe(253);
     const lines = new Map<number, number>();
     for (const s of SPECIES) lines.set(s.line, s.stages);
     const count = (n: number): number => [...lines.values()].filter((v) => v === n).length;
-    expect(count(3)).toBe(27);
-    expect(count(2)).toBe(25);
-    expect(count(1)).toBe(22);
+    expect(count(3)).toBe(47);
+    expect(count(2)).toBe(35);
+    expect(count(1)).toBe(42);
     expect(SPECIES.filter((s) => s.legendary).length).toBe(4);
   });
 

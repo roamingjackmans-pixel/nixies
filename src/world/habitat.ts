@@ -2,6 +2,7 @@
 // "Where" page (src/scenes/regionmap.ts draws it). Worked out once from the maps themselves, so a Nixie moved to
 // another route shows up there without anything here changing.
 import { sid, species } from '../data/species';
+import { BANDS, type Band } from '../game/clock';
 import { allMapIds, getMap, hasMap } from './maps';
 import { areaName, areaOf, wildAreas } from './rules';
 
@@ -49,6 +50,8 @@ export interface Habitat {
   lo: number;
   hi: number;
   how: HabitatHow;
+  /** the light it comes out in there (src/game/clock.ts): all three for a gift or a Good Boy */
+  when: Band[];
 }
 
 const STARTERS = [1, 4, 7];
@@ -56,13 +59,14 @@ let table: Map<number, Habitat[]> | null = null;
 
 function build(): Map<number, Habitat[]> {
   const by = new Map<number, Map<string, Habitat & { land: boolean }>>();
-  const add = (sp: number, area: string, lo: number, hi: number, how: HabitatHow): void => {
+  const add = (sp: number, area: string, lo: number, hi: number, how: HabitatHow, when: readonly Band[] = BANDS): void => {
     let places = by.get(sp);
     if (!places) by.set(sp, (places = new Map()));
     const h = places.get(area);
-    if (!h) return void places.set(area, { area, name: areaName(area), lo, hi, how, land: how !== 'water' });
+    if (!h) return void places.set(area, { area, name: areaName(area), lo, hi, how, when: [...when], land: how !== 'water' });
     h.lo = Math.min(h.lo, lo);
     h.hi = Math.max(h.hi, hi);
+    h.when = BANDS.filter((b) => h.when.includes(b) || when.includes(b));
     // on land anywhere in the area counts as on land
     if (how !== 'water') {
       h.land = true;
@@ -72,8 +76,8 @@ function build(): Map<number, Habitat[]> {
   for (const id of allMapIds()) {
     const m = getMap(id);
     const area = areaOf(id);
-    for (const w of m.wild ?? []) add(w.sp, area, w.lo, w.hi, 'wild');
-    for (const w of m.waterWild ?? []) add(w.sp, area, w.lo, w.hi, 'water');
+    for (const w of m.wild ?? []) add(w.sp, area, w.lo, w.hi, 'wild', w.when);
+    for (const w of m.waterWild ?? []) add(w.sp, area, w.lo, w.hi, 'water', w.when);
     // the Four Good Boys wait where they stand, once you are Champion
     for (const n of m.npcs) if (n.script?.startsWith('legend:')) add(sid(n.script.slice(7)), area, 60, 60, 'legend');
   }

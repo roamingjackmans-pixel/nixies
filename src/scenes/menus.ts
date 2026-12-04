@@ -20,7 +20,8 @@ import { INSTALL_TEXT, installOffer, promptInstall } from '../net/install';
 import { UPDATE_TEXT, switchNow, updateWaiting } from '../net/update';
 import { REGION, growsFrom, habitats, placeOf, type Habitat } from '../world/habitat';
 import { trainer } from '../world/trainers';
-import { areaName, levelCap, lightHere, nuzlocke, wildAreas, soulPeer, xpTimes } from '../world/rules';
+import { areaName, bandNow, levelCap, lightHere, nuzlocke, wildAreas, soulPeer, xpTimes } from '../world/rules';
+import { whenText } from '../game/clock';
 import { checkEvolutions, evolutionScene, learnMove, resonanceText } from './progress';
 import { drawRegion } from './regionmap';
 import { SEX_COLOR, SEX_WORD, drawSex } from './sexmark';
@@ -469,12 +470,17 @@ function dexWhere(c: Ctx, id: number, caught: boolean, homes: Habitat[], cur: nu
     const sel = top + k === cur;
     if (sel) tiny(c, '▶', 142, y, '#e04848');
     tiny(c, h.name.toUpperCase(), 148, y, sel ? '#c03030' : '#283040');
+    // out right now, by the game's clock: a little sun (or moon) beside the place
+    if ((h.how === 'wild' || h.how === 'water') && h.when.includes(bandNow())) rect(c, 144, y + 5, 2, 2, '#e8a020');
     tiny(c, h.lo === h.hi ? `L${h.lo}` : `L${h.lo}-${h.hi}`, 234, y, h.how === 'water' ? '#3070c8' : '#806040', 'right');
   }
   if (picked) {
     rect(c, 143, 126, 90, 1, '#e0c898');
     const cave = REGION[picked.area]?.kind === 'cave';
-    para(c, picked.how === 'wild' ? (cave ? WHERE_TEXT.cave : WHERE_TEXT.wild) : WHERE_TEXT[picked.how], 144, 130, 88, { small: true, max: 2, color: picked.how === 'water' ? '#3070c8' : '#806040' });
+    // where, and when: by day, at dawn and dusk, at night (the game's clock)
+    const how = picked.how === 'wild' ? (cave ? WHERE_TEXT.cave : WHERE_TEXT.wild) : WHERE_TEXT[picked.how];
+    const when = picked.how === 'wild' || picked.how === 'water' ? `, ${whenText(picked.when).toUpperCase()}` : '';
+    para(c, `${how}${when}`, 144, 129, 88, { small: true, max: 3, color: picked.how === 'water' ? '#3070c8' : '#806040' });
   }
 }
 

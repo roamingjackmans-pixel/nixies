@@ -159,6 +159,106 @@ Every Nixie's base stats as the game uses them. Written by `npm run stats` from 
 | 151 | Dozerman (legendary) | Nurturer | single | 153 | 104 | 117 | 128 | 135 | 60 | **697** | 3 |
 | 152 | Hangryhound (legendary) | Berserker | single | 120 | 152 | 85 | 80 | 85 | 120 | **642** | 2 |
 | 153 | Corgiggle (legendary) | Trickster | single | 103 | 121 | 94 | 121 | 99 | 169 | **707** | 2 |
+| 154 | Gustlet | Flurry | 1 of 3 | 56 | 45 | 35 | 70 | 51 | 86 | **343** | 1 |
+| 155 | Squallwing | Flurry | 2 of 3 | 69 | 55 | 43 | 87 | 63 | 91 | **408** | 1 |
+| 156 | Tempestrel | Flurry | 3 of 3 | 93 | 74 | 58 | 116 | 84 | 111 | **536** | 2 |
+| 157 | Zapnymph | Flurry | 1 of 3 | 39 | 74 | 36 | 42 | 37 | 107 | **335** | 1 |
+| 158 | Arcdarter | Flurry | 2 of 3 | 48 | 91 | 45 | 52 | 46 | 114 | **396** | 1 |
+| 159 | Fulgurfly | Flurry | 3 of 3 | 64 | 122 | 60 | 70 | 62 | 138 | **516** | 1 |
+| 160 | Duneskip | Flurry | 1 of 2 | 38 | 86 | 45 | 22 | 60 | 88 | **339** | 1 |
+| 161 | Sandspinner | Flurry | 2 of 2 | 58 | 130 | 68 | 34 | 91 | 114 | **495** | 1 |
+| 162 | Sunflit | Flurry | single | 49 | 64 | 49 | 112 | 80 | 146 | **500** | 1 |
+| 163 | Galemantis | Flurry | single | 74 | 132 | 78 | 44 | 64 | 116 | **508** | 2 |
+| 164 | Rumblecalf | Slugger | 1 of 3 | 74 | 78 | 57 | 17 | 36 | 46 | **308** | 1 |
+| 165 | Tremorox | Slugger | 2 of 3 | 101 | 107 | 77 | 24 | 49 | 54 | **412** | 2 |
+| 166 | Seismobison | Slugger | 3 of 3 | 128 | 136 | 98 | 30 | 62 | 62 | **516** | 2 |
+| 167 | Cindersnap | Slugger | 1 of 3 | 57 | 84 | 64 | 35 | 29 | 36 | **305** | 1 |
+| 168 | Lavajaw | Slugger | 2 of 3 | 77 | 114 | 86 | 47 | 39 | 42 | **405** | 2 |
+| 169 | Magmagator | Slugger | 3 of 3 | 98 | 146 | 110 | 60 | 50 | 48 | **512** | 2 |
+| 170 | Lodebeetle | Slugger | 1 of 2 | 43 | 86 | 75 | 49 | 62 | 36 | **351** | 1 |
+| 171 | Magnestag | Slugger | 2 of 2 | 62 | 124 | 108 | 70 | 90 | 44 | **498** | 2 |
+| 172 | Meteorhawk | Slugger | single | 68 | 141 | 58 | 62 | 60 | 128 | **517** | 1 |
+| 173 | Thunderyak | Slugger | single | 125 | 109 | 85 | 88 | 78 | 40 | **525** | 2 |
+| 174 | Gravelback | Bulwark | 1 of 3 | 62 | 59 | 92 | 23 | 45 | 28 | **309** | 2 |
+| 175 | Boulderhide | Bulwark | 2 of 3 | 85 | 82 | 126 | 31 | 61 | 33 | **418** | 3 |
+| 176 | Cragodon | Bulwark | 3 of 3 | 108 | 104 | 160 | 40 | 78 | 38 | **528** | 4 |
+| 177 | Floepup | Bulwark | 1 of 3 | 87 | 55 | 66 | 23 | 59 | 16 | **306** | 2 |
+| 178 | Frostusk | Bulwark | 2 of 3 | 119 | 75 | 91 | 31 | 82 | 19 | **417** | 3 |
+| 179 | Bergwalrus | Bulwark | 3 of 3 | 152 | 96 | 116 | 40 | 104 | 22 | **530** | 4 |
+| 180 | Oreling | Bulwark | 1 of 2 | 62 | 83 | 97 | 21 | 49 | 48 | **360** | 2 |
+| 181 | Ferroboar | Bulwark | 2 of 2 | 90 | 120 | 140 | 30 | 70 | 60 | **510** | 3 |
+| 182 | Reefwarden | Bulwark | single | 78 | 40 | 125 | 100 | 130 | 42 | **515** | 3 |
+| 183 | Basalthorn | Bulwark | single | 132 | 110 | 128 | 25 | 95 | 35 | **525** | 4 |
+| 184 | Glimkit | Mystic | 1 of 3 | 44 | 39 | 32 | 77 | 40 | 81 | **313** | 1 |
+| 185 | Astrafox | Mystic | 2 of 3 | 62 | 54 | 45 | 109 | 56 | 99 | **425** | 1 |
+| 186 | Nebulafox | Mystic | 3 of 3 | 80 | 70 | 58 | 141 | 72 | 115 | **536** | 1 |
+| 187 | Glowray | Mystic | 1 of 3 | 65 | 22 | 55 | 69 | 55 | 34 | **300** | 1 |
+| 188 | Auroray | Mystic | 2 of 3 | 92 | 31 | 78 | 98 | 78 | 41 | **418** | 1 |
+| 189 | Borealmanta | Mystic | 3 of 3 | 118 | 40 | 100 | 126 | 100 | 48 | **532** | 2 |
+| 190 | Lunette | Mystic | 1 of 2 | 60 | 31 | 49 | 75 | 81 | 60 | **356** | 1 |
+| 191 | Lunibis | Mystic | 2 of 2 | 88 | 45 | 72 | 109 | 118 | 75 | **507** | 1 |
+| 192 | Aeonautilus | Mystic | single | 100 | 35 | 120 | 131 | 85 | 30 | **501** | 2 |
+| 193 | Reveriekoi | Mystic | single | 120 | 65 | 60 | 105 | 80 | 72 | **502** | 1 |
+| 194 | Barbfry | Venom | 1 of 3 | 50 | 42 | 53 | 69 | 56 | 50 | **320** | 1 |
+| 195 | Venomfin | Venom | 2 of 3 | 72 | 61 | 76 | 99 | 81 | 61 | **450** | 2 |
+| 196 | Scourgefin | Venom | 3 of 3 | 90 | 76 | 96 | 125 | 102 | 70 | **559** | 2 |
+| 197 | Sporeling | Venom | 1 of 3 | 59 | 30 | 62 | 60 | 65 | 32 | **308** | 1 |
+| 198 | Blightnewt | Venom | 2 of 3 | 85 | 43 | 90 | 86 | 94 | 39 | **437** | 2 |
+| 199 | Miasmanewt | Venom | 3 of 3 | 107 | 55 | 113 | 109 | 119 | 45 | **548** | 2 |
+| 200 | Etchling | Venom | 1 of 2 | 54 | 86 | 73 | 38 | 46 | 86 | **383** | 1 |
+| 201 | Vitriopede | Venom | 2 of 2 | 77 | 122 | 104 | 55 | 66 | 105 | **529** | 2 |
+| 202 | Mirekomodo | Venom | single | 133 | 129 | 99 | 49 | 79 | 56 | **545** | 2 |
+| 203 | Gloamloris | Venom | single | 104 | 52 | 66 | 140 | 118 | 45 | **525** | 1 |
+| 204 | Bristlepup | Spiker | 1 of 3 | 43 | 46 | 66 | 62 | 38 | 48 | **303** | 1 |
+| 205 | Sparkquill | Spiker | 2 of 3 | 64 | 69 | 99 | 93 | 57 | 61 | **443** | 2 |
+| 206 | Thunderquill | Spiker | 3 of 3 | 81 | 87 | 125 | 118 | 72 | 70 | **553** | 3 |
+| 207 | Barblet | Spiker | 1 of 3 | 56 | 66 | 72 | 23 | 51 | 33 | **301** | 1 |
+| 208 | Dunespine | Spiker | 2 of 3 | 85 | 99 | 109 | 34 | 76 | 42 | **445** | 2 |
+| 209 | Sunthorn | Spiker | 3 of 3 | 107 | 125 | 137 | 43 | 96 | 48 | **556** | 3 |
+| 210 | Rimeburr | Spiker | 1 of 2 | 66 | 55 | 91 | 45 | 90 | 28 | **375** | 2 |
+| 211 | Hoarspine | Spiker | 2 of 2 | 94 | 78 | 130 | 64 | 129 | 34 | **529** | 3 |
+| 212 | Briarhart | Spiker | single | 98 | 137 | 98 | 60 | 76 | 96 | **565** | 3 |
+| 213 | Crownstar | Spiker | single | 118 | 67 | 146 | 75 | 109 | 20 | **535** | 3 |
+| 214 | Dewcalf | Nurturer | 1 of 3 | 88 | 40 | 55 | 57 | 66 | 21 | **327** | 2 |
+| 215 | Brookcow | Nurturer | 2 of 3 | 121 | 55 | 76 | 78 | 91 | 25 | **446** | 2 |
+| 216 | Wellmanatee | Nurturer | 3 of 3 | 153 | 70 | 95 | 99 | 114 | 28 | **559** | 3 |
+| 217 | Lumicygnet | Nurturer | 1 of 3 | 54 | 37 | 43 | 79 | 63 | 63 | **339** | 2 |
+| 218 | Dawnswan | Nurturer | 2 of 3 | 74 | 51 | 59 | 109 | 87 | 74 | **454** | 2 |
+| 219 | Solaceswan | Nurturer | 3 of 3 | 94 | 64 | 74 | 137 | 109 | 85 | **563** | 3 |
+| 220 | Mosscub | Nurturer | 1 of 2 | 100 | 89 | 74 | 32 | 47 | 41 | **383** | 2 |
+| 221 | Grovebear | Nurturer | 2 of 2 | 143 | 128 | 106 | 46 | 68 | 50 | **541** | 3 |
+| 222 | Hearthdove | Nurturer | single | 69 | 46 | 64 | 148 | 87 | 110 | **524** | 2 |
+| 223 | Raincrane | Nurturer | single | 102 | 84 | 83 | 116 | 104 | 62 | **551** | 3 |
+| 224 | Riptooth | Berserker | 1 of 3 | 71 | 77 | 35 | 41 | 31 | 68 | **323** | 1 |
+| 225 | Frenzyfin | Berserker | 2 of 3 | 93 | 102 | 47 | 54 | 40 | 77 | **413** | 1 |
+| 226 | Maelshark | Berserker | 3 of 3 | 120 | 131 | 60 | 70 | 52 | 90 | **523** | 2 |
+| 227 | Sootwhelp | Berserker | 1 of 3 | 56 | 66 | 35 | 66 | 41 | 57 | **321** | 1 |
+| 228 | Blazedevil | Berserker | 2 of 3 | 74 | 87 | 47 | 87 | 54 | 64 | **413** | 1 |
+| 229 | Infernodevil | Berserker | 3 of 3 | 95 | 112 | 60 | 112 | 70 | 75 | **524** | 2 |
+| 230 | Spitekit | Berserker | 1 of 2 | 63 | 84 | 72 | 21 | 65 | 40 | **345** | 1 |
+| 231 | Wrathbadger | Berserker | 2 of 2 | 92 | 122 | 105 | 30 | 95 | 50 | **494** | 2 |
+| 232 | Ashmandrill | Berserker | single | 88 | 125 | 80 | 55 | 50 | 112 | **510** | 2 |
+| 233 | Glaciersaber | Berserker | single | 115 | 147 | 75 | 30 | 45 | 85 | **497** | 2 |
+| 234 | Shadekit | Trickster | 1 of 3 | 54 | 69 | 36 | 22 | 46 | 90 | **317** | 1 |
+| 235 | Duskprowl | Trickster | 2 of 3 | 79 | 101 | 53 | 32 | 68 | 113 | **446** | 1 |
+| 236 | Umbralynx | Trickster | 3 of 3 | 103 | 131 | 68 | 42 | 88 | 133 | **565** | 1 |
+| 237 | Huelet | Trickster | 1 of 3 | 44 | 27 | 46 | 66 | 55 | 74 | **312** | 1 |
+| 238 | Prismcuttle | Trickster | 2 of 3 | 65 | 40 | 68 | 97 | 80 | 93 | **443** | 1 |
+| 239 | Mirrorcuttle | Trickster | 3 of 3 | 84 | 53 | 88 | 126 | 105 | 110 | **566** | 1 |
+| 240 | Hazepup | Trickster | 1 of 2 | 53 | 68 | 43 | 68 | 46 | 115 | **393** | 1 |
+| 241 | Miragejackal | Trickster | 2 of 2 | 78 | 100 | 64 | 100 | 68 | 145 | **555** | 1 |
+| 242 | Glintfisher | Trickster | single | 59 | 131 | 50 | 95 | 50 | 158 | **543** | 1 |
+| 243 | Wispferret | Trickster | single | 108 | 74 | 66 | 105 | 77 | 130 | **560** | 1 |
+| 244 | Omenling | Saboteur | 1 of 3 | 46 | 45 | 40 | 76 | 49 | 67 | **323** | 1 |
+| 245 | Hexcrow | Saboteur | 2 of 3 | 64 | 64 | 56 | 106 | 68 | 81 | **439** | 2 |
+| 246 | Dirgeraven | Saboteur | 3 of 3 | 83 | 83 | 73 | 138 | 88 | 95 | **560** | 2 |
+| 247 | Chillspin | Saboteur | 1 of 3 | 43 | 67 | 54 | 54 | 46 | 53 | **317** | 1 |
+| 248 | Frostweaver | Saboteur | 2 of 3 | 60 | 93 | 76 | 76 | 64 | 64 | **433** | 2 |
+| 249 | Winterwidow | Saboteur | 3 of 3 | 78 | 121 | 99 | 99 | 83 | 75 | **555** | 2 |
+| 250 | Parchick | Saboteur | 1 of 2 | 74 | 81 | 51 | 45 | 53 | 63 | **367** | 1 |
+| 251 | Droughtwing | Saboteur | 2 of 2 | 109 | 119 | 75 | 66 | 78 | 80 | **527** | 2 |
+| 252 | Abyssangler | Saboteur | single | 114 | 66 | 94 | 132 | 83 | 35 | **524** | 2 |
+| 253 | Eclipsehyena | Saboteur | single | 94 | 138 | 78 | 77 | 62 | 95 | **544** | 2 |
 
 ## Highest in each stat
 
@@ -176,8 +276,10 @@ Ties share a place, so a list can run past ten.
 | 6 | #67 Jaguarattle | 575 | Venom | 3 of 3 |
 | 7 | #132 Shameleon | 569 | Trickster | 2 of 2 |
 | 8 | #99 Endeerment | 566 | Nurturer | 3 of 3 |
-| 9 | #124 Kleptocoon | 565 | Trickster | 3 of 3 |
-| 10 | #82 Quillotine | 557 | Spiker | 3 of 3 |
+| 8 | #239 Mirrorcuttle | 566 | Trickster | 3 of 3 |
+| 10 | #124 Kleptocoon | 565 | Trickster | 3 of 3 |
+| 10 | #212 Briarhart | 565 | Spiker | single |
+| 10 | #236 Umbralynx | 565 | Trickster | 3 of 3 |
 
 ### HP
 
@@ -185,14 +287,15 @@ Ties share a place, so a list can run past ten.
 | -: | :- | -: | :- | :- |
 | 1 | #106 Capybarista | 172 | Nurturer | 2 of 2 |
 | 2 | #151 Dozerman | 153 | Nurturer | single |
-| 3 | #38 Hippowham | 150 | Slugger | single |
-| 4 | #70 Bufoon | 146 | Venom | 3 of 3 |
-| 5 | #26 Unbearable | 142 | Slugger | 3 of 3 |
-| 6 | #51 Purrloaf | 140 | Bulwark | single |
-| 6 | #85 Cactastrophe | 140 | Spiker | 3 of 3 |
-| 6 | #148 Redtapeworm | 140 | Saboteur | single |
-| 9 | #119 Hamageddon | 137 | Berserker | 2 of 2 |
-| 10 | #60 Medusage | 135 | Mystic | 2 of 2 |
+| 2 | #216 Wellmanatee | 153 | Nurturer | 3 of 3 |
+| 4 | #179 Bergwalrus | 152 | Bulwark | 3 of 3 |
+| 5 | #38 Hippowham | 150 | Slugger | single |
+| 6 | #70 Bufoon | 146 | Venom | 3 of 3 |
+| 7 | #221 Grovebear | 143 | Nurturer | 2 of 2 |
+| 8 | #26 Unbearable | 142 | Slugger | 3 of 3 |
+| 9 | #51 Purrloaf | 140 | Bulwark | single |
+| 9 | #85 Cactastrophe | 140 | Spiker | 3 of 3 |
+| 9 | #148 Redtapeworm | 140 | Saboteur | single |
 
 ### Attack
 
@@ -203,12 +306,12 @@ Ties share a place, so a list can run past ten.
 | 2 | #152 Hangryhound | 152 | Berserker | single |
 | 4 | #21 Piranhavoc | 147 | Flurry | 2 of 2 |
 | 4 | #121 Cockadoodoom | 147 | Berserker | single |
-| 6 | #120 Tantrumpet | 143 | Berserker | single |
-| 7 | #147 Weevildoer | 138 | Saboteur | 2 of 2 |
-| 8 | #67 Jaguarattle | 137 | Venom | 3 of 3 |
-| 9 | #112 Wolverrage | 133 | Berserker | 3 of 3 |
-| 10 | #26 Unbearable | 132 | Slugger | 3 of 3 |
-| 10 | #44 Boulderdash | 132 | Bulwark | 3 of 3 |
+| 4 | #233 Glaciersaber | 147 | Berserker | single |
+| 7 | #169 Magmagator | 146 | Slugger | 3 of 3 |
+| 8 | #120 Tantrumpet | 143 | Berserker | single |
+| 9 | #172 Meteorhawk | 141 | Slugger | single |
+| 10 | #147 Weevildoer | 138 | Saboteur | 2 of 2 |
+| 10 | #253 Eclipsehyena | 138 | Saboteur | single |
 
 ### Defense
 
@@ -216,14 +319,14 @@ Ties share a place, so a list can run past ten.
 | -: | :- | -: | :- | :- |
 | 1 | #87 Urchitect | 175 | Spiker | 2 of 2 |
 | 2 | #41 Escargoliath | 167 | Bulwark | 3 of 3 |
-| 3 | #44 Boulderdash | 156 | Bulwark | 3 of 3 |
-| 3 | #93 Pangopine | 156 | Spiker | single |
-| 5 | #52 Vaultoise | 150 | Bulwark | single |
-| 6 | #79 Huffenpuff | 147 | Venom | single |
-| 7 | #78 Scornpion | 141 | Venom | single |
-| 8 | #6 Armadillord | 137 | Bulwark | 3 of 3 |
-| 9 | #29 Clobster | 136 | Slugger | 3 of 3 |
-| 10 | #40 Shellter | 131 | Bulwark | 2 of 3 |
+| 3 | #176 Cragodon | 160 | Bulwark | 3 of 3 |
+| 4 | #44 Boulderdash | 156 | Bulwark | 3 of 3 |
+| 4 | #93 Pangopine | 156 | Spiker | single |
+| 6 | #52 Vaultoise | 150 | Bulwark | single |
+| 7 | #79 Huffenpuff | 147 | Venom | single |
+| 8 | #213 Crownstar | 146 | Spiker | single |
+| 9 | #78 Scornpion | 141 | Venom | single |
+| 10 | #181 Ferroboar | 140 | Bulwark | 2 of 2 |
 
 ### Sp. Atk
 
@@ -231,14 +334,14 @@ Ties share a place, so a list can run past ten.
 | -: | :- | -: | :- | :- |
 | 1 | #55 Chandelich | 155 | Mystic | 3 of 3 |
 | 2 | #143 Motheaten | 152 | Saboteur | 2 of 2 |
-| 3 | #150 Melancollie | 146 | Mystic | single |
-| 4 | #109 Casserowl | 145 | Nurturer | single |
-| 5 | #96 Llamazing | 139 | Nurturer | 3 of 3 |
-| 6 | #127 Corvillain | 131 | Trickster | 3 of 3 |
-| 7 | #73 Hisstrionic | 130 | Venom | 3 of 3 |
-| 8 | #99 Endeerment | 129 | Nurturer | 3 of 3 |
-| 9 | #151 Dozerman | 128 | Nurturer | single |
-| 10 | #58 Mothematics | 127 | Mystic | 3 of 3 |
+| 3 | #222 Hearthdove | 148 | Nurturer | single |
+| 4 | #150 Melancollie | 146 | Mystic | single |
+| 5 | #109 Casserowl | 145 | Nurturer | single |
+| 6 | #186 Nebulafox | 141 | Mystic | 3 of 3 |
+| 7 | #203 Gloamloris | 140 | Venom | single |
+| 8 | #96 Llamazing | 139 | Nurturer | 3 of 3 |
+| 9 | #246 Dirgeraven | 138 | Saboteur | 3 of 3 |
+| 10 | #219 Solaceswan | 137 | Nurturer | 3 of 3 |
 
 ### Sp. Def
 
@@ -248,12 +351,12 @@ Ties share a place, so a list can run past ten.
 | 2 | #46 Kettleback | 139 | Bulwark | 2 of 2 |
 | 3 | #96 Llamazing | 135 | Nurturer | 3 of 3 |
 | 3 | #151 Dozerman | 135 | Nurturer | single |
-| 5 | #60 Medusage | 125 | Mystic | 2 of 2 |
-| 5 | #77 Slimeball | 125 | Venom | 2 of 2 |
-| 5 | #92 Burrito | 125 | Spiker | single |
-| 8 | #93 Pangopine | 120 | Spiker | single |
-| 9 | #141 Bureaucrat | 119 | Saboteur | 3 of 3 |
-| 10 | #41 Escargoliath | 111 | Bulwark | 3 of 3 |
+| 5 | #182 Reefwarden | 130 | Bulwark | single |
+| 6 | #211 Hoarspine | 129 | Spiker | 2 of 2 |
+| 7 | #60 Medusage | 125 | Mystic | 2 of 2 |
+| 7 | #77 Slimeball | 125 | Venom | 2 of 2 |
+| 7 | #92 Burrito | 125 | Spiker | single |
+| 10 | #93 Pangopine | 120 | Spiker | single |
 
 ### Speed
 
@@ -262,25 +365,26 @@ Ties share a place, so a list can run past ten.
 | 1 | #130 Polecatapult | 188 | Trickster | 3 of 3 |
 | 2 | #153 Corgiggle | 169 | Trickster | single |
 | 3 | #129 Stoatally | 160 | Trickster | 2 of 3 |
-| 4 | #134 Acrobat | 154 | Trickster | 2 of 2 |
-| 5 | #12 Pecktacular | 147 | Flurry | 3 of 3 |
-| 6 | #117 Chihuahorror | 146 | Berserker | 2 of 2 |
-| 7 | #138 Catastrophe | 138 | Saboteur | 3 of 3 |
-| 8 | #127 Corvillain | 137 | Trickster | 3 of 3 |
-| 9 | #19 Hareicane | 133 | Flurry | 2 of 2 |
-| 10 | #21 Piranhavoc | 130 | Flurry | 2 of 2 |
+| 4 | #242 Glintfisher | 158 | Trickster | single |
+| 5 | #134 Acrobat | 154 | Trickster | 2 of 2 |
+| 6 | #12 Pecktacular | 147 | Flurry | 3 of 3 |
+| 7 | #117 Chihuahorror | 146 | Berserker | 2 of 2 |
+| 7 | #162 Sunflit | 146 | Flurry | single |
+| 9 | #241 Miragejackal | 145 | Trickster | 2 of 2 |
+| 10 | #138 Catastrophe | 138 | Saboteur | 3 of 3 |
+| 10 | #159 Fulgurfly | 138 | Flurry | 3 of 3 |
 
 ## Playstyle averages (fully grown forms, legendaries included)
 
 | Playstyle | Nixies | HP | Atk | Def | SpA | SpD | Spe | Total |
 | :- | -: | -: | -: | -: | -: | -: | -: | -: |
-| Flurry | 8 | 78 | 107 | 70 | 55 | 72 | 114 | 495 |
-| Slugger | 7 | 104 | 127 | 88 | 47 | 76 | 67 | 509 |
-| Bulwark | 8 | 106 | 78 | 129 | 54 | 98 | 40 | 505 |
-| Mystic | 8 | 100 | 56 | 74 | 124 | 84 | 82 | 520 |
-| Venom | 7 | 97 | 92 | 103 | 97 | 85 | 62 | 535 |
-| Spiker | 7 | 89 | 99 | 127 | 60 | 99 | 53 | 526 |
-| Nurturer | 8 | 120 | 84 | 88 | 104 | 105 | 52 | 553 |
-| Berserker | 7 | 99 | 133 | 69 | 54 | 60 | 95 | 510 |
-| Trickster | 7 | 86 | 99 | 75 | 92 | 82 | 134 | 569 |
-| Saboteur | 7 | 98 | 95 | 79 | 87 | 89 | 78 | 527 |
+| Flurry | 13 | 74 | 106 | 67 | 62 | 73 | 118 | 501 |
+| Slugger | 12 | 101 | 129 | 89 | 53 | 73 | 66 | 511 |
+| Bulwark | 13 | 108 | 84 | 131 | 51 | 97 | 40 | 511 |
+| Mystic | 13 | 100 | 54 | 77 | 124 | 86 | 77 | 518 |
+| Venom | 12 | 99 | 90 | 100 | 96 | 90 | 63 | 538 |
+| Spiker | 12 | 93 | 99 | 127 | 65 | 98 | 53 | 535 |
+| Nurturer | 13 | 117 | 82 | 87 | 106 | 101 | 58 | 551 |
+| Berserker | 12 | 100 | 131 | 72 | 56 | 61 | 90 | 510 |
+| Trickster | 12 | 86 | 99 | 72 | 93 | 80 | 135 | 564 |
+| Saboteur | 12 | 97 | 99 | 81 | 94 | 85 | 77 | 533 |

@@ -286,7 +286,7 @@ describe('tall grass in the first two towns', () => {
   it('is there in a Soullocke only, and each town is an area of its own', () => {
     for (const id of ['dozewater', 'pebblebrook']) {
       G.save = host;
-      expect(wildTable(getMap(id), false)).toEqual(getMap('route1').wild);
+      expect(wildTable(getMap(id), false)).toEqual(wildTable(getMap('route1'), false));
       expect(wildTable(getMap(id), true)).toBeUndefined();
       expect(wildChance(id, 19)).toBe('first');
       expect(soulAreaName(id)).toBe(getMap(id).name);

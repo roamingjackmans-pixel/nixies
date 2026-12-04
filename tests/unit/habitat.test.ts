@@ -82,10 +82,11 @@ describe('where Nixies live', () => {
 
   it('matches the wild tables: grass, water, gifts and the Good Boys', () => {
     const at = (name: string): Record<string, string> => Object.fromEntries(habitats(sid(name)).map((h) => [h.area, h.how]));
-    expect(at('Peepsqueak')).toEqual({ route1: 'wild', route2: 'wild' });
-    // in the grass on Route 2, only on the water on Route 3 (by Route 5 they have grown into Toadstool)
-    expect(at('Polliwart')).toEqual({ route2: 'wild', route3: 'water' });
-    expect(at('Toadstool').route5).toBe('wild');
+    expect(at('Peepsqueak')).toEqual({ route1: 'wild' });
+    // in the grass on Route 2; by Route 5 they have grown into Toadstool, and are out on the water
+    expect(at('Polliwart')).toEqual({ route2: 'wild' });
+    expect(at('Toadstool')).toEqual({ route5: 'water' });
+    expect(at('Piranhappy')).toEqual({ route3: 'water', route5: 'water' });
     expect(at('Chipmunch')).toEqual({ dozewater: 'gift' });
     expect(at('Dozerman')).toEqual({ seacave1: 'legend' });
     expect(at('Corgiggle')).toEqual({ victoryroad1: 'legend' });
@@ -93,7 +94,11 @@ describe('where Nixies live', () => {
     const shy = habitats(sid('Shyell')).find((h) => h.area === 'seacave1')!;
     expect([shy.lo, shy.hi]).toEqual([15, 20]);
     // in the order you travel
-    expect(habitats(sid('Dingbat')).map((h) => h.area)).toEqual(['mulchwood', 'seacave1']);
+    expect(habitats(sid('Dingbat')).map((h) => h.area)).toEqual(['seacave1']);
+    // and when: the light it comes out in, all of them for a gift
+    expect(habitats(sid('Shadekit')).map((h) => [h.area, h.when])).toEqual([['route1', ['night']]]);
+    expect(shy.when).toEqual(['day']);
+    expect(habitats(sid('Chipmunch'))[0]!.when).toEqual(['day', 'low', 'night']);
     // a form that only comes from evolving has no place of its own
     expect(habitats(sid('Squirrage'))).toEqual([]);
     expect(growsFrom(sid('Squirrage'))).toBe(sid('Squirmish'));
