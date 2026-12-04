@@ -6,6 +6,10 @@
 //    and the rest go to the discard pile; the deck reshuffles when it runs out.
 //  - Defense is a flat reduction: a hit loses the target's Defense (or Sp. Def), but always does at least 20%.
 //  - Constitution is how many hits per attack get full defense. Later hits face only 40% of it.
+//  - Luck (1.1.0): a move can miss (one roll for the whole move), every hit rolls 90% to 105% of its damage before
+//    defense, and one hit in twenty is a critical hit: half as much again, after defense. All of it comes from the
+//    state's seed, so a battle replays the same on both ends. The computer never rolls when it thinks ahead
+//    (`calm`): it sees what a move does on average.
 import { MOVES } from '../data/moves';
 import { rngStep } from './rng';
 import type { Counter, Fx, Move, StageStat, StyleId } from './types';
@@ -33,7 +37,7 @@ export interface BattlerInit {
 }
 
 export interface Timed {
-  stat: StageStat | 'con' | 'thorns';
+  stat: StageStat | 'con' | 'thorns' | 'acc';
   n: number;
   turns: number;
 }
@@ -41,6 +45,8 @@ export interface Timed {
 export interface Battler extends BattlerInit {
   stage: Record<StageStat, number>;
   conMod: number;
+  /** accuracy stage, -6..6: its own moves land less or more often (there is no stage for being hard to hit) */
+  acc: number;
   timed: Timed[];
   c: Partial<Record<Counter, number>>;
   /** damage taken this turn */
@@ -101,6 +107,8 @@ export interface BattleState {
   phase: 'choose' | 'replace' | 'over';
   /** every Nixie knocked out so far, and who on the other side was still standing then (they earn experience from it) */
   kos?: Ko[];
+  /** a copy the computer is thinking on: nothing is rolled, misses, rolls and crits count at their average */
+  calm?: boolean;
 }
 
 /** side `s` lost its `idx`-th Nixie; `by`: the other side's Nixies standing at that moment, and whether each had been out */
@@ -118,12 +126,17 @@ export interface Snap {
   con: number;
   c: Partial<Record<Counter, number>>;
   thorns: number;
+  acc: number;
 }
 
 export type Ev = (
   | { e: 'turn'; n: number }
   | { e: 'use'; s: number; move: string; owner: number }
-  | { e: 'hit'; s: number; dmg: number; block: number; i: number; n: number; soft: boolean; floor: boolean; spec: boolean }
+  | { e: 'hit'; s: number; dmg: number; block: number; i: number; n: number; soft: boolean; floor: boolean; spec: boolean; crit?: boolean }
+  /** side s's move missed */
+  | { e: 'miss'; s: number }
+  /** side s's accuracy changed by n stages */
+  | { e: 'acc'; s: number; n: number }
   | { e: 'dodge'; s: number }
   | { e: 'thorn'; s: number; dmg: number }
   | { e: 'hp'; s: number; idx: number; d: number; why: 'heal' | 'poison' | 'regen' | 'cost' | 'recoil' | 'drain' | 'item' | 'revive' }
@@ -152,6 +165,17 @@ export const MOMENTUM_BONUS = 0.03;
 export const REGEN_PCT = 8;
 /** share of max HP each Poison stack takes at the end of a turn */
 export const POISON_PER_STACK = 0.025;
+/** % chance of a critical hit when the move does not say */
+export const CRIT_BASE = 5;
+/** what a critical hit does to a hit's damage, after defense */
+export const CRIT_MULT = 1.5;
+/** % of critical-hit chance per Focus stack */
+export const FOCUS_CRIT = 10;
+/** every hit rolls this % of its damage, before defense */
+export const ROLL_LO = 90;
+export const ROLL_HI = 105;
+/** the average roll, for the computer's thinking */
+const ROLL_MEAN = (ROLL_LO + ROLL_HI) / 2;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
@@ -186,6 +210,45 @@ export function stageOf(b: Battler, stat: StageStat): number {
   return clamp(n, -6, 6);
 }
 
+/** how much an accuracy stage changes the chance to land a move: -1 is 6 in 7, -6 is half; +1 is 7 in 6 */
+export function accMult(n: number): number {
+  return n >= 0 ? (6 + n) / 6 : 6 / (6 - n);
+}
+
+/** accuracy stage including timed changes, clamped to -6..6 */
+export function accOf(b: Battler): number {
+  let n = b.acc ?? 0;
+  for (const t of b.timed) if (t.stat === 'acc') n += t.n;
+  return clamp(n, -6, 6);
+}
+
+/** true when an effect is done to the foe (so it fails when the move misses) */
+function fxAtFoe(f: Fx): boolean {
+  switch (f.k) {
+    case 'stage': case 'con': case 'add': case 'acc': return f.who === 'foe';
+    case 'strip': case 'steal': case 'fester': case 'burst': case 'pop': return true;
+    default: return false;
+  }
+}
+
+/** true when a move can miss at all: every attack, and a utility move that does something to the foe */
+export function aimed(m: Move): boolean {
+  return m.cat !== 'util' || (m.fx ?? []).some(fxAtFoe);
+}
+
+/** the % chance that side s's move lands right now */
+export function hitChance(st: BattleState, s: number, m: Move): number {
+  if (m.sure || !aimed(m)) return 100;
+  return clamp(Math.round((m.acc ?? 100) * accMult(accOf(act(st.sides[s]!)))), 1, 100);
+}
+
+/** the % chance that each hit of side s's attack is a critical hit right now */
+export function critChance(st: BattleState, s: number, m: Move): number {
+  if (m.cat === 'util' || m.crit === 0) return 0;
+  if (ctr(act(st.sides[1 - s]!), 'braced') > 0) return 0;
+  return clamp((m.crit ?? CRIT_BASE) + ctr(act(st.sides[s]!), 'focus') * FOCUS_CRIT, 0, 100);
+}
+
 /** the stat as it stands right now */
 export function statNow(side: Side, b: Battler, stat: StageStat): number {
   let v = b[stat] * stageMult(stageOf(b, stat));
@@ -216,6 +279,7 @@ export function debuffCount(b: Battler): number {
   }
   for (const t of b.timed) if (t.stat === 'con' && t.n < 0) n += -t.n;
   if (ctr(b, 'expose') > 0) n += 1;
+  if (accOf(b) < 0) n += -accOf(b);
   return n;
 }
 
@@ -225,12 +289,13 @@ export function buffCount(b: Battler): number {
     const v = stageOf(b, s);
     if (v > 0) n += v;
   }
+  if (accOf(b) > 0) n += accOf(b);
   return n;
 }
 
 function snap(side: Side): Snap {
   const b = act(side);
-  return { idx: side.active, hp: b.hp, maxHp: b.maxHp, stage: { atk: stageOf(b, 'atk'), def: stageOf(b, 'def'), spa: stageOf(b, 'spa'), spd: stageOf(b, 'spd'), spe: stageOf(b, 'spe') }, con: conNow(side, b), c: { ...b.c }, thorns: thornsNow(b) };
+  return { idx: side.active, hp: b.hp, maxHp: b.maxHp, stage: { atk: stageOf(b, 'atk'), def: stageOf(b, 'def'), spa: stageOf(b, 'spa'), spd: stageOf(b, 'spd'), spe: stageOf(b, 'spe') }, con: conNow(side, b), c: { ...b.c }, thorns: thornsNow(b), acc: accOf(b) };
 }
 
 export function snaps(st: BattleState): [Snap, Snap] {
@@ -256,7 +321,7 @@ export interface SideInit {
 }
 
 function makeSide(init: SideInit): Side {
-  const team: Battler[] = init.team.map((b) => ({ ...b, moves: [...b.moves], stage: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }, conMod: 0, timed: [], c: {}, took: 0, seen: false }));
+  const team: Battler[] = init.team.map((b) => ({ ...b, moves: [...b.moves], stage: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }, conMod: 0, acc: 0, timed: [], c: {}, took: 0, seen: false }));
   const deck: Card[] = [];
   team.forEach((b, o) => b.moves.forEach((m) => deck.push({ m, o })));
   let active = team.findIndex(alive);
@@ -307,13 +372,16 @@ function draw(st: BattleState, s: number, ev: Ev[]): void {
 // ------------------------------------------------------------------ damage
 
 export interface HitPlan {
-  /** damage of each hit before Guard and Dodge */
+  /** damage of each hit before Guard and Dodge, at an even roll (100%) and without a critical hit */
   dmg: number[];
   raw: number[];
   /** hits whose defense was cut by Constitution running out */
   soft: boolean[];
   floor: boolean[];
   total: number;
+  /** the total at the lowest and the highest roll (no critical hits) */
+  lo: number;
+  hi: number;
 }
 
 export function hitCount(side: Side, user: Battler, m: Move): number {
@@ -367,12 +435,13 @@ function rawHit(st: BattleState, s: number, m: Move, first: boolean, n: number, 
   return Math.max(1, Math.floor(((base * pct) / 100) * mult) + flat);
 }
 
-/** hit number i (from 0) of a move that hits n times, as things stand right now */
-function hitAt(st: BattleState, s: number, m: Move, first: boolean, n: number, i: number, mom: number): { dmg: number; raw: number; soft: boolean; floor: boolean } {
+/** hit number i (from 0) of a move that hits n times, as things stand right now; `rollPct` is the hit's damage roll */
+function hitAt(st: BattleState, s: number, m: Move, first: boolean, n: number, i: number, mom: number, rollPct = 100): { dmg: number; raw: number; soft: boolean; floor: boolean } {
   const side = st.sides[s]!;
   const foeSide = st.sides[1 - s]!;
   const t = act(foeSide);
-  const raw = rawHit(st, s, m, first, n, mom);
+  // the roll is on the attack's own damage, before the target's defense comes off it
+  const raw = Math.max(1, Math.floor((rawHit(st, s, m, first, n, mom) * rollPct) / 100));
   let pierce = m.pierce ?? 0;
   if (n === 1 && (side.res.slugger ?? 0) >= 4) pierce += 0.3;
   pierce = clamp(pierce, 0, 1);
@@ -392,9 +461,12 @@ export function planAttack(st: BattleState, s: number, m: Move, first = true): H
   const u = act(side);
   const n = hitCount(side, u, m);
   const momPerHit = (m.onHit ?? []).reduce((a, f) => a + (f.k === 'add' && f.c === 'mom' && f.who === 'self' ? f.n : 0), 0);
-  const out: HitPlan = { dmg: [], raw: [], soft: [], floor: [], total: 0 };
+  const out: HitPlan = { dmg: [], raw: [], soft: [], floor: [], total: 0, lo: 0, hi: 0 };
   for (let i = 0; i < n; i++) {
-    const h = hitAt(st, s, m, first, n, i, ctr(u, 'mom') + momPerHit * i);
+    const mom = ctr(u, 'mom') + momPerHit * i;
+    const h = hitAt(st, s, m, first, n, i, mom);
+    out.lo += hitAt(st, s, m, first, n, i, mom, ROLL_LO).dmg;
+    out.hi += hitAt(st, s, m, first, n, i, mom, ROLL_HI).dmg;
     out.raw.push(h.raw);
     out.soft.push(h.soft);
     out.floor.push(h.floor);
@@ -410,7 +482,7 @@ function addCtr(st: BattleState, s: number, c: Counter, n: number, ev: Ev[]): vo
   if (!n) return;
   const b = act(st.sides[s]!);
   if (!alive(b)) return;
-  const cap: Partial<Record<Counter, number>> = { poison: 12, mom: 25, mana: 10, dodge: 3, extra: 6, expose: 5, charge: 300, regen: 6, jam: 2 };
+  const cap: Partial<Record<Counter, number>> = { poison: 12, mom: 25, mana: 10, dodge: 3, extra: 6, expose: 5, charge: 300, regen: 6, jam: 2, focus: 5, braced: 5 };
   const before = ctr(b, c);
   const after = clamp(before + n, 0, cap[c] ?? 99999);
   if (after === before) return;
@@ -468,6 +540,18 @@ function applyFx(st: BattleState, s: number, f: Fx, ev: Ev[], perHit = false): v
       ev.push({ e: 'con', s: ts, n: f.n, turns: f.turns, v: snaps(st) });
       break;
     }
+    case 'acc': {
+      const ts = f.who === 'self' ? s : fs;
+      const b = act(st.sides[ts]!);
+      if (!alive(b) || !f.n) break;
+      const before = accOf(b);
+      if (f.turns) b.timed.push({ stat: 'acc', n: f.n, turns: f.turns });
+      else b.acc = clamp((b.acc ?? 0) + f.n, -6, 6);
+      const real = accOf(b) - before;
+      if (real !== 0) ev.push({ e: 'acc', s: ts, n: real, v: snaps(st) });
+      else ev.push({ e: 'fail', s });
+      break;
+    }
     case 'add': {
       let n = f.n;
       if (f.c === 'poison' && f.who === 'foe' && !perHit && (side.res.venom ?? 0) >= 2) n += 1;
@@ -504,6 +588,7 @@ function applyFx(st: BattleState, s: number, f: Fx, ev: Ev[], perHit = false): v
       delete u.c.jam;
       for (const k of Object.keys(u.stage) as StageStat[]) if (u.stage[k] < 0) u.stage[k] = 0;
       if (u.conMod < 0) u.conMod = 0;
+      if ((u.acc ?? 0) < 0) u.acc = 0;
       u.timed = u.timed.filter((t) => t.n > 0);
       ev.push({ e: 'msg', text: `${u.name} shook everything off!`, v: snaps(st) });
       break;
@@ -512,10 +597,13 @@ function applyFx(st: BattleState, s: number, f: Fx, ev: Ev[], perHit = false): v
       if (!alive(foe)) break;
       for (const k of Object.keys(foe.stage) as StageStat[]) if (foe.stage[k] > 0) foe.stage[k] = 0;
       if (foe.conMod > 0) foe.conMod = 0;
+      if ((foe.acc ?? 0) > 0) foe.acc = 0;
       foe.timed = foe.timed.filter((t) => t.n < 0);
       delete foe.c.guard;
       delete foe.c.thorns;
       delete foe.c.charge;
+      delete foe.c.focus;
+      delete foe.c.braced;
       ev.push({ e: 'msg', text: `${foe.name}'s boosts were taken away!`, v: snaps(st) });
       break;
     }
@@ -528,6 +616,11 @@ function applyFx(st: BattleState, s: number, f: Fx, ev: Ev[], perHit = false): v
           foe.stage[k] = 0;
           any = true;
         }
+      }
+      if ((foe.acc ?? 0) > 0) {
+        u.acc = clamp((u.acc ?? 0) + foe.acc, -6, 6);
+        foe.acc = 0;
+        any = true;
       }
       if (any) ev.push({ e: 'msg', text: `${u.name} yoinked ${foe.name}'s boosts!`, v: snaps(st) });
       break;
@@ -581,6 +674,7 @@ function checkFaint(st: BattleState, s: number, ev: Ev[]): boolean {
 function clearBattler(b: Battler): void {
   b.stage = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
   b.conMod = 0;
+  b.acc = 0;
   b.timed = [];
   b.c = {};
   b.took = 0;
@@ -601,10 +695,18 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
     const pay = Math.min(u.hp - 1, Math.max(1, Math.round((u.maxHp * pct) / 100)));
     if (pay > 0) changeHp(st, s, side.active, -pay, 'cost', ev);
   }
+  // one roll says whether the whole move lands. A move aimed at nobody cannot miss.
+  const chance = alive(act(foeSide)) ? hitChance(st, s, m) : 100;
+  const missed = chance < 100 && !st.calm && roll(st) * 100 >= chance;
+  // thinking ahead, a move that lands 80% of the time does 80% of its damage
+  const calmK = st.calm ? chance / 100 : 1;
   if (m.cat !== 'util') {
     const t = act(foeSide);
     if (!alive(t)) {
       ev.push({ e: 'fail', s });
+    } else if (missed) {
+      // nothing happens: what was saved up for it (Charge, extra hits, Mana) is kept for the next try
+      ev.push({ e: 'miss', s, v: snaps(st) });
     } else {
       const n = hitCount(side, u, m);
       let dealt = 0;
@@ -612,12 +714,19 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
       for (let i = 0; i < n; i++) {
         if (!alive(t) || !alive(u)) break;
         // worked out hit by hit: Momentum, stats and Constitution can change mid-combo
-        const rawPlan = hitAt(st, s, m, first, n, i, ctr(u, 'mom'));
-        let dmg = rawPlan.dmg;
         if (ctr(t, 'dodge') > 0) {
           addCtrQuiet(t, 'dodge', -1);
           ev.push({ e: 'dodge', s: fs, v: snaps(st) });
           continue;
+        }
+        const rawPlan = hitAt(st, s, m, first, n, i, ctr(u, 'mom'), st.calm ? ROLL_MEAN : ROLL_LO + Math.floor(roll(st) * (ROLL_HI - ROLL_LO + 1)));
+        let dmg = rawPlan.dmg;
+        const cc = critChance(st, s, m);
+        let crit = false;
+        if (st.calm) dmg = Math.max(1, Math.round(dmg * (1 + ((CRIT_MULT - 1) * cc) / 100) * calmK));
+        else if (cc > 0 && roll(st) * 100 < cc) {
+          crit = true;
+          dmg = Math.floor(dmg * CRIT_MULT);
         }
         const block = Math.min(ctr(t, 'guard'), dmg);
         if (block) addCtrQuiet(t, 'guard', -block);
@@ -628,7 +737,7 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
         t.took += dmg;
         dealt += dmg;
         landed++;
-        ev.push({ e: 'hit', s: fs, dmg, block, i, n, soft: rawPlan.soft, floor: rawPlan.floor, spec: m.cat === 'spec', v: snaps(st) });
+        ev.push({ e: 'hit', s: fs, dmg, block, i, n, soft: rawPlan.soft, floor: rawPlan.floor, spec: m.cat === 'spec', ...(crit ? { crit } : {}), v: snaps(st) });
         const th = thornsNow(t);
         if (th > 0) {
           // the first hit of an attack takes the Thorns in full, the rest of a flurry half
@@ -657,10 +766,15 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
     }
   }
   side.played[m.id] = (side.played[m.id] ?? 0) + 1;
-  if (alive(u)) for (const f of m.fx ?? []) applyFx(st, s, f, ev);
+  if (missed && m.cat === 'util') ev.push({ e: 'miss', s, v: snaps(st) });
+  // a missed attack does none of the rest; a missed utility move still does what it does to its user
+  if (alive(u)) for (const f of m.fx ?? []) {
+    if (missed && (m.cat !== 'util' || fxAtFoe(f))) continue;
+    applyFx(st, s, f, ev);
+  }
   checkFaint(st, fs, ev);
   const fainted = checkFaint(st, s, ev);
-  if (!fainted && m.fx?.some((f) => f.k === 'swapOut') && swapTo !== undefined) doSwap(st, s, swapTo, false, ev);
+  if (!fainted && !(missed && m.cat !== 'util') && m.fx?.some((f) => f.k === 'swapOut') && swapTo !== undefined) doSwap(st, s, swapTo, false, ev);
 }
 
 function addCtrQuiet(b: Battler, c: Counter, n: number): void {
@@ -888,6 +1002,7 @@ function endOfTurn(st: BattleState, order: number[], ev: Ev[]): void {
     if (alive(b) && (side.res.nurturer ?? 0) >= 4 && b.hp < b.maxHp) healPct(st, s, side.active, 5, 'regen', ev);
     if (alive(b) && (side.res.mystic ?? 0) >= 4) addCtr(st, s, 'mana', 1, ev);
     if (ctr(b, 'expose') > 0) addCtrQuiet(b, 'expose', -1);
+    if (ctr(b, 'braced') > 0) addCtrQuiet(b, 'braced', -1);
     delete b.c.guard;
     delete b.c.endure;
     delete b.c.stun;
@@ -915,6 +1030,7 @@ export function cloneState(st: BattleState): BattleState {
 /** play one action on a copy with the other side passing; used by the AI and by previews */
 export function simulate(st: BattleState, s: number, a: Action): BattleState {
   const c = cloneState(st);
+  c.calm = true;
   const ev: Ev[] = [];
   perform(c, s, a, true, ev);
   endCheck(c, ev);

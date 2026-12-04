@@ -10,7 +10,7 @@ const day = (lv: number): { how: 'day'; lv: number } => ({ how: 'day', lv });
 
 export const LINES_C: LineDef[] = [
   // ---------------------------------------------------------------- Flurry: wind, sparks, sand, sunlight
-  L('flurry', 'flurryA', [78, 96, 60, 92, 70, 134], [1, 1, 2], 150, [
+  L('flurry', 'flurryA', [90, 72, 56, 116, 82, 114], [1, 1, 2], 150, [
     f('Gustlet', 'Fledgling Wind', 'A chick hatched on a sea cliff in a gale. It has never stood on still air, and still water makes it uneasy.',
       A('gustlet', ['#b8c8d8', '#f4f8fc', '#5878a0'], { eyes: 'big', eye: '#3058a0' }), 17),
     f('Squallwing', 'Squall', 'It flies ahead of bad weather and beats its wings in bursts of three. Sailors reef their sails when one passes.',

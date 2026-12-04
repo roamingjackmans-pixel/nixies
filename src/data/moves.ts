@@ -19,6 +19,10 @@ const poison = (n: number): Fx => add('poison', n, 'foe');
 const guard = (pct: number, of: 'def' | 'spd' | 'hp' = 'def'): Fx => ({ k: 'guard', pct, of });
 const heal = (pct: number): Fx => ({ k: 'heal', pct });
 const thorns = (pct: number, turns?: number): Fx => ({ k: 'thorns', pct, ...(turns ? { turns } : {}) });
+/** accuracy: aim(n) raises your own, blind(n) lowers the foe's, dizzy(n) lowers your own. Nothing raises the foe's. */
+const aim = (n = 1, turns?: number): Fx => ({ k: 'acc', who: 'self', n, ...(turns ? { turns } : {}) });
+const blind = (n = 1, turns?: number): Fx => ({ k: 'acc', who: 'foe', n: -n, ...(turns ? { turns } : {}) });
+const dizzy = (n = 1, turns?: number): Fx => ({ k: 'acc', who: 'self', n: -n, ...(turns ? { turns } : {}) });
 
 // ------------------------------------------------------------------ anyone can learn these
 P('bonk', 'Bonk', 'any', 1, 140);
@@ -234,7 +238,8 @@ export function move(id: string): Move {
 
 const COUNTER_NAME: Record<Counter, string> = {
   poison: 'Poison', mom: 'Momentum', mana: 'Mana', thorns: 'Thorns', regen: 'Regen', charge: 'Charge', guard: 'Guard',
-  dodge: 'Dodge', extra: 'extra hits', expose: 'Exposed', stun: 'Stun', endure: 'Endure', jam: 'Jam',
+  dodge: 'Dodge', extra: 'extra hits', expose: 'Exposed', stun: 'Stun', endure: 'Endure', jam: 'Jam', focus: 'Focus',
+  braced: 'Braced',
 };
 
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
@@ -256,7 +261,13 @@ function fxText(f: Fx): string {
       const t = f.turns ? (f.turns === 1 ? ' this turn' : ` for ${f.turns} turns`) : '';
       return `${stageText(f.who, 'Constitution', f.n, '')}${t}`;
     }
+    case 'acc': {
+      const t = f.turns ? ` for ${f.turns} turn${f.turns > 1 ? 's' : ''}` : '';
+      return `${stageText(f.who, 'Accuracy', f.n, 'stage')}${t}`;
+    }
     case 'add':
+      if (f.c === 'focus') return `Critical hits ${f.n * 10}% more likely`;
+      if (f.c === 'braced') return `No critical hits on you for ${f.n} turn${f.n > 1 ? 's' : ''}`;
       if (f.c === 'charge') return `Next attack +${f.n}%`;
       if (f.c === 'extra') return `Next multi-hit move hits ${f.n} more times`;
       if (f.c === 'expose') return `Foe is Exposed (+40% damage) for ${f.n} turn${f.n > 1 ? 's' : ''}`;
@@ -353,12 +364,20 @@ function describeNow(m: Move): string {
     const stat = m.stat === 'def' ? 'DEF' : m.stat === 'spe' ? 'SPE' : m.stat === 'hp' ? 'max HP' : m.stat === 'thorns' ? 'Thorns' : m.cat === 'phys' ? 'ATK' : 'SPA';
     const kind = m.cat === 'phys' ? 'Physical' : 'Special';
     parts.push(`${kind}. ${m.pow}% of ${stat}${(m.hits ?? 1) > 1 ? `, ${m.hits} hits` : ''}`);
+    if (m.sure) parts.push('Never misses');
+    else if ((m.acc ?? 100) < 100) parts.push(`Lands ${m.acc}% of the time`);
+    if (m.crit === 0) parts.push('Never a critical hit');
+    else if (m.crit !== undefined && m.crit !== 5) parts.push(`Critical hit ${m.crit}% of the time`);
     if (m.growHits) parts.push('+1 hit each time it is played');
     if (m.pierce) parts.push(m.pierce >= 1 ? 'Ignores defense' : `Ignores ${Math.round(m.pierce * 100)}% of defense`);
     if (m.scale) parts.push(SCALE_TEXT[m.scale.per]!(m.scale.pct));
     if (m.onHit?.length) parts.push(`Each hit: ${fxTexts(m.onHit).join(', ')}`);
     if (m.drain) parts.push(`Heal ${m.drain}% of damage dealt`);
     if (m.recoil) parts.push(`Take ${m.recoil}% of it back`);
+  }
+  if (m.cat === 'util') {
+    if (m.sure) parts.push('Never misses');
+    else if ((m.acc ?? 100) < 100) parts.push(`Lands ${m.acc}% of the time`);
   }
   if (m.cost) parts.push(`Costs ${m.cost}% HP`);
   parts.push(...fxTexts(m.fx ?? []));
@@ -376,7 +395,8 @@ export function shortLine(m: Move): string {
   switch (f.k) {
     case 'stage': return `${f.who === 'foe' ? 'FOE ' : ''}${f.n > 0 ? '+' : ''}${f.n} ${STAT_SHORT[f.stat]}`;
     case 'con': return `${f.who === 'foe' ? 'FOE ' : ''}${f.n > 0 ? '+' : ''}${f.n} CON`;
-    case 'add': return f.c === 'charge' ? `NEXT +${f.n}%` : f.c === 'extra' ? `+${f.n} HITS` : f.c === 'expose' ? 'EXPOSE' : f.c === 'regen' ? 'REGEN' : `${f.who === 'foe' && f.c !== 'poison' ? 'FOE ' : ''}+${f.n} ${COUNTER_NAME[f.c].toUpperCase()}`;
+    case 'acc': return `${f.who === 'foe' ? 'FOE ' : ''}${f.n > 0 ? '+' : ''}${f.n} ACC`;
+    case 'add': return f.c === 'focus' ? `CRIT +${f.n * 10}%` : f.c === 'braced' ? 'NO CRITS' : f.c === 'charge' ? `NEXT +${f.n}%` : f.c === 'extra' ? `+${f.n} HITS` : f.c === 'expose' ? 'EXPOSE' : f.c === 'regen' ? 'REGEN' : `${f.who === 'foe' && f.c !== 'poison' ? 'FOE ' : ''}+${f.n} ${COUNTER_NAME[f.c].toUpperCase()}`;
     case 'thorns': return 'THORNS';
     case 'guard': return 'GUARD';
     case 'heal': return `HEAL ${f.pct}%`;

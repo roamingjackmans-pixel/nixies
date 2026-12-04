@@ -24,7 +24,9 @@ export type Counter =
   | 'expose' // turns of taking +30% damage
   | 'stun' // loses its move this turn
   | 'endure' // cannot drop below 1 HP this turn
-  | 'jam'; // draws this many fewer moves next turn
+  | 'jam' // draws this many fewer moves next turn
+  | 'focus' // +10% chance of a critical hit per stack
+  | 'braced'; // turns of being safe from critical hits
 
 /** who a Nixie can have eggs with (src/data/breeding.ts); 'unique' is the Four Good Boys, who cannot be bred */
 export type BreedGroup = 'fuzz' | 'prowl' | 'herd' | 'big' | 'flap' | 'crawl' | 'scale' | 'splash' | 'slow' | 'odd' | 'unique';
@@ -35,6 +37,8 @@ export type Who = 'self' | 'foe';
 export type Fx =
   | { k: 'stage'; who: Who; stat: StageStat; n: number; turns?: number }
   | { k: 'con'; who: Who; n: number; turns?: number }
+  /** accuracy stages: only ever your own (up or down) or the foe's (down). Nothing makes a Nixie harder to hit. */
+  | { k: 'acc'; who: Who; n: number; turns?: number }
   | { k: 'add'; who: Who; c: Counter; n: number }
   /** thorns worth pct% of the user's Defense */
   | { k: 'thorns'; pct: number; turns?: number }
@@ -67,6 +71,12 @@ export interface Move {
   /** % of the attacking stat, per hit */
   pow?: number;
   hits?: number;
+  /** % chance that it lands (100 when missing). One roll for the whole move, however many hits it has. */
+  acc?: number;
+  /** never misses, whatever has happened to the user's accuracy */
+  sure?: boolean;
+  /** % chance of each hit being a critical hit (5 when missing; 0 = never) */
+  crit?: number;
   /** higher goes first; ties go to Speed */
   prio?: number;
   /** attack with this stat instead of Attack / Sp. Atk ('thorns' = the Thorns counter, 'hp' = max HP) */

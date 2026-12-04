@@ -10,7 +10,7 @@ import { Input, clock, ease, pop, push, tween, wait, type Layer } from '../engin
 import { TINY, measure, wrap } from '../engine/font';
 import { H, W, bar, box, hpColor, ink, lit, makeCanvas, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { choose, fadeIn, fadeOut, flash } from '../engine/ui';
-import { EXPOSE_MULT, MOMENTUM_BONUS, POISON_PER_STACK, REGEN_PCT, act, alive, canSwap, conNow, ctr, hitCount, planAttack, snaps, stageMult, stageOf, thornsNow, type Action, type BattleKind, type BattleState, type Battler, type Card, type Ev, type HitPlan, type Result, type Snap } from '../game/battle';
+import { CRIT_BASE, EXPOSE_MULT, FOCUS_CRIT, MOMENTUM_BONUS, POISON_PER_STACK, REGEN_PCT, accMult, accOf, act, aimed, alive, canSwap, conNow, critChance, ctr, hitChance, hitCount, planAttack, snaps, stageMult, stageOf, thornsNow, type Action, type BattleKind, type BattleState, type Battler, type Card, type Ev, type HitPlan, type Result, type Snap } from '../game/battle';
 import { BattleRecorder } from '../game/records';
 import type { Session } from '../game/session';
 import { G, have, take } from '../game/state';
@@ -100,6 +100,7 @@ function backdrop(id: string): HTMLCanvasElement {
 const CTR_TAG: Partial<Record<Counter, [string, string]>> = {
   poison: ['PSN', '#a050c0'], mom: ['MOM', '#e88030'], mana: ['MANA', '#6878e0'], regen: ['RGN', '#e868a0'], charge: ['CHG', '#d84840'],
   guard: ['GRD', '#7888a0'], dodge: ['DGE', '#30a8b8'], extra: ['HIT+', '#e88030'], expose: ['EXP', '#b89030'], endure: ['HOLD', '#c03060'], jam: ['JAM', '#806040'], stun: ['STUN', '#806040'],
+  focus: ['CRT', '#c89018'], braced: ['SAFE', '#7888a0'],
 };
 
 function tag(c: Ctx, x: number, y: number, str: string, color: string): number {
@@ -123,6 +124,7 @@ function statusTags(c: Ctx, v: Snap, x: number, y: number, maxW: number): void {
     if (t) put(k === 'charge' ? `CHG+${n}%` : k === 'endure' || k === 'stun' ? t[0] : `${t[0]}${n}`, t[1]);
   }
   for (const [k, n] of Object.entries(v.stage) as [keyof Snap['stage'], number][]) if (n) put(`${STAT_SHORT[k]}${n > 0 ? '+' : ''}${n}`, n > 0 ? '#d04838' : '#3868b8');
+  if (v.acc) put(`ACC${v.acc > 0 ? '+' : ''}${v.acc}`, v.acc > 0 ? '#d04838' : '#3868b8');
 }
 
 function conPips(c: Ctx, x: number, y: number, n: number): void {
@@ -215,6 +217,12 @@ class BattleView implements Layer {
       const k = Math.abs(n);
       add(`${STAT_NAMES[s]} ${n > 0 ? 'raised' : 'lowered'} ${k} stage${k === 1 ? '' : 's'}: x${stageMult(n).toFixed(2)}.${timed.map((t) => ` ${t.n > 0 ? '+' : ''}${t.n} of it for ${turns(t.turns)}.`).join('')}`, n > 0 ? '#c84838' : '#3868b8');
     }
+    const acc = accOf(b);
+    if (acc) {
+      const timed = b.timed.filter((t) => t.stat === 'acc');
+      const k = Math.abs(acc);
+      add(`Accuracy ${acc > 0 ? 'raised' : 'lowered'} ${k} stage${k === 1 ? '' : 's'}: its moves land x${accMult(acc).toFixed(2)} as often.${timed.map((t) => ` ${t.n > 0 ? '+' : ''}${t.n} of it for ${turns(t.turns)}.`).join('')} Swapping out clears it.`, acc > 0 ? '#c84838' : '#3868b8');
+    }
     const c = (k: Counter): number => ctr(b, k);
     if (c('poison')) add(`Poison ${c('poison')}: loses ${Math.max(1, Math.floor(b.maxHp * POISON_PER_STACK * c('poison')))} HP at the end of the turn, then one stack wears off. Swapping out clears it.`, '#a050c0');
     if (c('mom')) add(`Momentum ${c('mom')}: +${Math.round(Math.min(25, c('mom')) * MOMENTUM_BONUS * 100)}% damage.`, '#e07028');
@@ -229,6 +237,8 @@ class BattleView implements Layer {
     if (c('extra')) add(`Extra hits: +${c('extra')} on the next multi-hit move.`, '#e07028');
     if (c('stun')) add('Stunned: loses its move this turn.', '#806040');
     if (c('endure')) add('Enduring: cannot drop below 1 HP this turn.', '#c03060');
+    if (c('focus')) add(`Focus ${c('focus')}: each hit is a critical hit ${CRIT_BASE + c('focus') * FOCUS_CRIT}% of the time instead of ${CRIT_BASE}%.`, '#b88010');
+    if (c('braced')) add(`Braced: takes no critical hits, for ${turns(c('braced'))}.`, '#687890');
     if (c('jam')) add(`Jammed: draws ${c('jam')} fewer move${c('jam') === 1 ? '' : 's'} next turn.`, '#806040');
     const res = (Object.entries(side.res) as [keyof typeof STYLES, number][]).filter(([, n]) => n >= 2);
     if (res.length) add(`Team Resonance: ${res.map(([id, n]) => `${STYLES[id].name} (${n >= 4 ? 'all four' : 'two'})`).join(', ')}. See Info, Playstyles.`, '#2868b0');
@@ -633,8 +643,13 @@ class BattleView implements Layer {
           this.float(e.s, `GUARD ${e.block}`, '#a8b8d0');
           if (e.dmg === 0) sfx('block');
         }
-        if (e.dmg > 0) this.float(e.s, String(e.dmg), e.floor ? '#c8c8d0' : e.soft ? '#f8a030' : '#ffffff', big);
-        if (e.n > 1) this.message = `Hit ${e.i + 1} of ${e.n}!${e.soft && e.i > 0 ? ' Its guard is down!' : ''}`;
+        if (e.dmg > 0) this.float(e.s, String(e.dmg), e.crit ? '#f8e040' : e.floor ? '#c8c8d0' : e.soft ? '#f8a030' : '#ffffff', big || !!e.crit);
+        if (e.crit) {
+          this.float(e.s, 'CRITICAL', '#f8e040');
+          this.shake = Math.max(this.shake, 140);
+        }
+        if (e.crit) this.message = e.n > 1 ? `Hit ${e.i + 1} of ${e.n}: a critical hit!` : 'A critical hit!';
+        else if (e.n > 1) this.message = `Hit ${e.i + 1} of ${e.n}!${e.soft && e.i > 0 ? ' Its guard is down!' : ''}`;
         else if (e.floor) this.message = 'It barely got through...';
         await this.hitFx(e.s, big);
         await wait(e.n > 1 ? 60 : 200);
@@ -647,6 +662,18 @@ class BattleView implements Layer {
         await tween(200, (k) => (this.an[e.s]!.dx = Math.sin(k * Math.PI) * (e.s === this.me ? -12 : 12)));
         this.an[e.s]!.dx = 0;
         await wait(120);
+        break;
+      case 'miss':
+        sfx('dodge');
+        this.float(1 - e.s, 'MISS', '#b8c0d0');
+        this.message = `${this.nm(e.s)} missed!`;
+        await wait(520);
+        break;
+      case 'acc':
+        sfx(e.n > 0 ? 'buff' : 'debuff');
+        this.float(e.s, `ACC ${e.n > 0 ? '+' : ''}${e.n}`, e.n > 0 ? '#f88868' : '#78a8f8');
+        this.message = `${this.nm(e.s)}'s accuracy ${e.n > 0 ? 'rose' : 'fell'}${Math.abs(e.n) > 1 ? ' sharply' : ''}!`;
+        await wait(330);
         break;
       case 'thorn':
         if (e.v) this.view = e.v;
@@ -899,6 +926,9 @@ class BattleView implements Layer {
       fx -= tw + 1;
       tag(c, fx + 1, y + h - 9, str, col);
     };
+    // how often it lands, when that is not always
+    const lands = hitChance(this.st, this.me, m);
+    if (lands < 100) flagTag(`${lands}%`, lands < 70 ? '#c03030' : '#c07818');
     if (w >= 38) {
       if (m.quick) flagTag('Q', '#30a8b8');
       if (m.exhaust) flagTag('1X', '#c03060');
@@ -932,6 +962,13 @@ class BattleView implements Layer {
       if (m.cat !== 'util') {
         const p = this.plan(m, true);
         if (p.dmg.length > 1 && !p.dmg.every((d) => d === p.dmg[0])) line = `${p.dmg.join('+')}=${p.total}. ${line}`;
+        // the luck in it, as things stand: the roll, and the chances when they are not the usual ones
+        const cc = critChance(this.st, this.me, m);
+        line = `${p.lo} to ${p.hi}.${cc !== CRIT_BASE ? ` Crit ${cc}% now.` : ''} ${line}`;
+      }
+      if (aimed(m)) {
+        const lands = hitChance(this.st, this.me, m);
+        if (lands !== (m.sure ? 100 : m.acc ?? 100)) line = `Lands ${lands}% now. ${line}`;
       }
       const owner = side.team[card.o];
       if (owner && owner !== act(side)) line = `${line} (${owner.name}'s move)`;

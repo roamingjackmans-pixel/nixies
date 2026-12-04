@@ -1,7 +1,7 @@
 // How computer opponents pick a move. They try each thing they could do on a copy of the battle and score how
 // much better off it leaves them. Wild Nixies are careless about it; Master Tamers are not.
 import { MOVES } from '../data/moves';
-import { act, alive, canSwap, ctr, legal, simulate, stageMult, stageOf, statNow, thornsNow, type Action, type AiLevel, type BattleState, type Side } from './battle';
+import { accMult, accOf, act, alive, canSwap, ctr, legal, simulate, stageMult, stageOf, statNow, thornsNow, type Action, type AiLevel, type BattleState, type Side } from './battle';
 import { rngStep } from './rng';
 
 /** how good the battle looks for one side: its own health and boosts, minus its troubles */
@@ -18,10 +18,12 @@ function standing(st: BattleState, s: number): number {
   v += worth('atk', 2 + 32 * use.atk) + worth('spa', 2 + 32 * use.spa);
   v += worth('def', 22 + 32 * use.def) + worth('spd', 22 + 32 * use.spd) + worth('spe', 16 + 32 * use.spe);
   v += b.conMod * 7;
+  // its moves landing less often costs it about that share of what they do
+  v += (accMult(accOf(b)) - 1) * 70;
   for (const t of b.timed) if (t.stat === 'con') v += t.n * 3;
   v += Math.min(25, (ctr(b, 'guard') / b.maxHp) * 60);
   v += Math.min(24, (thornsNow(b) / b.maxHp) * 260);
-  v += ctr(b, 'mom') * 1.6 + ctr(b, 'mana') * 5 + ctr(b, 'regen') * 5 + ctr(b, 'charge') * 0.13 + ctr(b, 'dodge') * 13 + ctr(b, 'extra') * 5 + ctr(b, 'endure') * 6;
+  v += ctr(b, 'mom') * 1.6 + ctr(b, 'mana') * 5 + ctr(b, 'regen') * 5 + ctr(b, 'charge') * 0.13 + ctr(b, 'dodge') * 13 + ctr(b, 'extra') * 5 + ctr(b, 'endure') * 6 + ctr(b, 'focus') * 4.5 + ctr(b, 'braced') * 2;
   v -= ctr(b, 'poison') * 5.5 + ctr(b, 'expose') * 6 + ctr(b, 'jam') * 6 + ctr(b, 'stun') * 22;
   v += side.drawBonus * 5;
   return v;
@@ -93,7 +95,7 @@ export function chooseAction(st: BattleState, s: number, level: AiLevel = st.sid
   // smarter opponents will swap out of a truly bad spot
   if ((level === 'smart' || level === 'ace') && swaps.length) {
     const me = act(side);
-    const bad = ctr(me, 'poison') >= 6 || me.stage.atk + me.stage.def + me.stage.spa + me.stage.spd <= -4;
+    const bad = ctr(me, 'poison') >= 6 || me.stage.atk + me.stage.def + me.stage.spa + me.stage.spd + Math.min(0, accOf(me)) <= -4;
     if (bad && me.hp > me.maxHp * 0.25) for (const to of swaps.slice(0, 2)) options.push({ t: 'swap', to });
   }
   let best: Action = { t: 'pass' };
