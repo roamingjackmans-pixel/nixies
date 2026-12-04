@@ -2,7 +2,7 @@
 // (src/game/battle.ts, calc.ts), so they stay right when the rules change. Shown in the small font, which has no
 // apostrophes or quotation marks: tests/unit/glossary.test.ts checks every letter, and that each entry fits.
 import { EV_MAX, EV_TOTAL } from '../game/calc';
-import { EXPOSE_MULT, MOMENTUM_BONUS, POISON_PER_STACK, REGEN_PCT } from '../game/battle';
+import { CRIT_BASE, CRIT_MULT, EXPOSE_MULT, FOCUS_CRIT, MOMENTUM_BONUS, POISON_PER_STACK, REGEN_PCT, ROLL_HI, ROLL_LO } from '../game/battle';
 import { BASKET_MAX, EGG_STEPS, SHELF_MAX } from '../game/breed';
 
 const pct = (x: number): string => `${Math.round(x * 1000) / 10}%`;
@@ -54,7 +54,7 @@ const ENTRIES: GlossaryEntry[] = [
   { word: 'Effort', text: `Points a Nixie earns in a stat from the Nixies it beats. Every 4 points add 1 to that stat. Up to ${EV_MAX} in one stat and ${EV_TOTAL} in all.` },
   { word: 'Temperament', text: 'One of 25 moods a Nixie is born with. Most raise one stat by 10% and lower another by 10%. Five change nothing.' },
   { word: 'Bond', text: 'How much a Nixie adores you, up to 255. It grows with battles together and with treats at a Care Club, and drops when it faints. Some Nixies only evolve at 200 or more.' },
-  { word: 'Evolution', text: 'Nixies grow into different creatures: at a level, with an item, when they adore you, when traded, at night, or after learning a certain move. The Nixipedia hints at how.' },
+  { word: 'Evolution', text: 'Nixies grow into different creatures: at a level, with an item, when they adore you, when traded, at night, by day, or after learning a certain move. The Nixipedia hints at how.' },
   { word: 'Befriending', text: 'Wear a wild Nixie down, then offer it a Snack. A full Nixie has standards: the more worn down, poisoned or troubled it is, the likelier it says yes.' },
   { word: 'Mixtape', text: 'Teaches a Nixie a move. It never wears out.' },
   { word: 'Play Pen', text: 'Where your other Nixies wait, at every Care Club. You always keep four with you. A Nixie only leaves your party when another takes its place.' },
@@ -62,6 +62,12 @@ const ENTRIES: GlossaryEntry[] = [
   { word: 'Egg group', text: 'Every kind of Nixie is in one of ten groups: Fuzzballs, Prowlers, Herd, Big Units, Flappers, Crawlies, Scalies, Splashers, Slowpokes and Oddballs. Only two of the same group can have eggs. A Nixie summary and the Nixipedia say which. The Four Good Boys are Unique and cannot be bred.' },
   { word: 'Eggs', text: `Carry an egg and it hatches as you walk. You can carry ${BASKET_MAX}. The baby is its mother kind, in its first form, at level 1. It gets one gene from each parent, the rest are new, and it may know moves its parents know, if its mother family could ever learn them.` },
   { word: 'Breeder gear', text: 'Things the Nanny uses for as long as she holds them. Egg Cozy: eggs hatch twice as fast. Mood Lighting: eggs come twice as fast. Baby Book and Family Tree: two or three genes from each parent. Spitting Image and Carbon Copy: three or five from the parent you pick.' },
+  { word: 'Accuracy', text: 'How often a move lands. Most always do. The biggest can miss, and a card shows the chance when it is less than always. One roll for the whole move: a miss does nothing at all. Some moves raise your own accuracy or lower the foe. Nothing makes a Nixie harder to hit. Shown as ACC.' },
+  { word: 'Critical hit', text: `Each hit has a ${CRIT_BASE}% chance to be a critical hit, worth ${Math.round((CRIT_MULT - 1) * 100)}% more after Defense. Some moves crit more often, and some never.` },
+  { word: 'Damage roll', text: `Every hit rolls ${ROLL_LO}% to ${ROLL_HI}% of its damage before Defense comes off it. A card shows the even roll. The move text says the lowest and the highest.` },
+  { word: 'Focus', text: `Each stack makes every hit ${FOCUS_CRIT}% likelier to be a critical hit. Up to 5. Lost when the Nixie leaves.` },
+  { word: 'Braced', text: 'Takes no critical hits, for a few turns.' },
+  { word: 'Time of day', text: 'The game keeps its own clock, shown top left. It runs while you walk about: a day is 48 minutes. Dawn and dusk are 5 to 9, morning and evening. Day is 9 in the morning to 5, and night 9 at night to 5. Each light brings out different Nixies. Jerry Timemaster at any Care Club lets you rest until the next one.' },
   { word: 'Stamps', text: 'One for each Master Tamer you beat. Eight get you into the World Tamer League.' },
 ];
 
