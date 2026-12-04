@@ -7,11 +7,10 @@ import { SPECIES, species } from '../data/species';
 import { GLOSSARY } from '../data/glossary';
 import { STYLES, STYLE_IDS } from '../data/styles';
 import { setVolume, sfx } from '../engine/audio';
-import { pointer } from '../engine/input';
 import { FULLSCREEN_TEXT, fullscreenSupported, isFullscreen, toggleFullscreen } from '../engine/fullscreen';
 import { promptText } from '../engine/dom';
 import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
-import { measure } from '../engine/font';
+import { TINY, measure } from '../engine/font';
 import { ask, choose, hint, para, pickScreen, say, TAPPED, toast, uiOpts } from '../engine/ui';
 import { EV_MAX, addBond, allStats, evolvesInto, gainXp, maxHp, nameOf, xpFor } from '../game/calc';
 import { STAT_COLUMNS, count, favouriteMove, grouped, statValue } from '../game/records';
@@ -727,10 +726,17 @@ function stampAt(x: number, y: number): number {
   const i = Math.floor((x - 16) / 26);
   return i >= 0 && i < 8 && x - 16 - i * 26 < 22 ? i + 1 : 0;
 }
-/** the item that raises a Nixie one level, which the 8th stamp hands out */
+/** the label in the Tamer Card's top right corner ("TAMER LOYALTY CARD", or who a Soullocke is bound to) */
+const cardLabel = (): string => (G.save.soul ? `SOUL-BOUND TO ${soulPeer().toUpperCase()}` : 'TAMER LOYALTY CARD');
+/** is this point on that label? (it is drawn right-aligned at x = 224, y = 28; a little room around it for fingers) */
+function onCardLabel(x: number, y: number): boolean {
+  return y >= 23 && y < 36 && x >= 224 - measure(cardLabel(), TINY) - 3 && x < 228;
+}
+/** the item that raises a Nixie one level, which the card's label hands out */
 const SECRET_ITEM = 'birthdaycake';
-/** how long a stamp slot is held down to bring its Master Tamer back for a rematch */
-const REMATCH_HOLD = 10_000;
+/** taps in a row on the label for the cakes, and on a stamp for its Master Tamer's rematch */
+const CAKE_TAPS = 5;
+const REMATCH_TAPS = 8;
 
 /** a secret on the Tamer Card: stamp n's Master Tamer can be fought again (their stamp, and what came with it, stay) */
 function rematch(n: number): void {
@@ -751,33 +757,29 @@ async function cardTab(): Promise<TabGo> {
   const s = G.save;
   const mins = Math.floor(s.playMs / 60000);
   const res = resonanceText(s.party);
-  // Two secrets, neither in FlashGames mode. Five taps in a row on the 8th stamp (earned or not), with no tap
-  // anywhere else in between, give 99 Birthday Cakes (and five more taps, 99 more). Holding any stamp slot down for
-  // ten seconds lets that stamp's Master Tamer be fought again.
-  let licks = 0;
+  // Two secrets, neither in FlashGames mode, each a number of taps in a row on one spot (a tap anywhere else starts
+  // the count again). Five on the label in the top right corner give 99 Birthday Cakes (five more, 99 more). Eight on
+  // a stamp (earned or not) let that stamp's Master Tamer be fought again.
+  let spot = 0; // what the taps so far were on: -1 the label, 1 to 8 a stamp, 0 nothing
+  let taps = 0;
   const onTap = (x: number, y: number): void => {
-    if (G.flash || stampAt(x, y) !== 8) {
-      licks = 0;
-      return;
+    const here = G.flash ? 0 : onCardLabel(x, y) ? -1 : stampAt(x, y);
+    if (here !== spot) {
+      spot = here;
+      taps = 0;
     }
-    if (++licks < 5) return;
-    licks = 0;
-    give(SECRET_ITEM, 99);
-    sfx('coin');
-    G.onChange();
-    toast('99 Birthday Cakes. Lick responsibly.', 2400);
-  };
-  let held = 0;
-  let heldMs = 0;
-  const tick = (dt: number): void => {
-    const k = pointer.down && !G.flash ? stampAt(pointer.x, pointer.y) : 0;
-    if (k !== held) {
-      held = k;
-      heldMs = 0;
+    if (!here) return;
+    taps++;
+    if (here < 0 && taps >= CAKE_TAPS) {
+      taps = 0;
+      give(SECRET_ITEM, 99);
+      sfx('coin');
+      G.onChange();
+      toast('99 Birthday Cakes. Lick responsibly.', 2400);
+    } else if (here > 0 && taps >= REMATCH_TAPS) {
+      taps = 0;
+      rematch(here);
     }
-    if (!k || heldMs >= REMATCH_HOLD) return;
-    heldMs += dt;
-    if (heldMs >= REMATCH_HOLD) rematch(k);
   };
   for (;;) {
     const r = await pickScreen({
@@ -786,12 +788,11 @@ async function cardTab(): Promise<TabGo> {
       menuCode: NEXT_TAB,
       taps: tabTaps(),
       onTap,
-      tick,
       draw(c) {
         tabPage(c, 2);
         box(c, 6, 18, 228, 128, 'warm');
         ink(c, s.name, 16, 26);
-        tiny(c, s.soul ? `SOUL-BOUND TO ${soulPeer().toUpperCase()}` : 'TAMER LOYALTY CARD', 224, 28, '#a08060', 'right');
+        tiny(c, cardLabel(), 224, 28, '#a08060', 'right');
         // the challenge rules this game was started with (they never change)
         const cap = levelCap();
         // (a Soullocke can have four things to say here, so it says them shortly)

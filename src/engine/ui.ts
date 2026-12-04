@@ -460,8 +460,6 @@ export interface PickOpts {
   taps?: [number, number, number, number][];
   /** sees every tap on the screen first (it does not use it up) */
   onTap?(x: number, y: number): void;
-  /** called every frame the screen is on top, with the milliseconds since the last */
-  tick?(dt: number): void;
   opaque?: boolean;
   onMove?(i: number): void;
   /** when this settles while the screen is still up, it closes and returns PICK_INTERRUPTED (the caller looks again) */
@@ -501,7 +499,6 @@ export function pickScreen(o: PickOpts): Promise<number> {
       update(dt, top) {
         t += dt;
         if (!top) return;
-        o.tick?.(dt);
         if (Input.rep('up')) move(-cols);
         else if (Input.rep('down')) move(cols);
         else if (Input.rep('left')) {
