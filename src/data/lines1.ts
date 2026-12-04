@@ -26,7 +26,7 @@ export const LINES_A: LineDef[] = [
     f('Armadillord', 'Fortress', 'Declared itself a sovereign nation. Has a crown, a moat it dug itself, and no interest in your feelings.',
       A('fortress', ['#a88050', '#606878', '#f0c040'], { ears: 'point', snout: 'long', mouth: 'frown', marks: 'scar', eyes: 'tired' })),
   ], { sig: [[48, 'fortressfall']] }),
-  L('mystic', 'mysticA', [92, 48, 77, 125, 98, 87], [1, 1, 1], 45, [
+  L('mystic', 'mysticA', [107, 48, 77, 125, 83, 87], [1, 1, 1], 45, [
     f('Axolittle', 'Daydream', 'Smiles at everything, including danger. Scientists agree it is thinking about absolutely nothing.',
       A('squat', ['#f8b0c8', '#fff0f4', '#e84878'], { ears: 'fin', eyes: 'sparkle', mouth: 'smile', tail: 'fin', marks: 'belly+speckle', eye: '#4060c0', pose: 'wave' }), 16),
     f('Axolumen', 'Bright Idea', 'Stood up one day and started glowing. Now has ideas, most of them at three in the morning.',
@@ -170,7 +170,7 @@ export const LINES_A: LineDef[] = [
   ]),
 
   // ---------------------------------------------------------------- Mystic
-  L('mystic', 'mysticB', [58, 43, 60, 160, 114, 90], [1, 1, 1], 120, [
+  L('mystic', 'mysticB', [75, 43, 60, 160, 97, 90], [1, 1, 1], 120, [
     f('Wickid', 'Little Flame', 'A candle that learned to walk. Plays with itself, which is to say, with fire.',
       A('column', ['#f8f0d8', '#e8d8b0', '#f87820'], { eyes: 'sparkle', mouth: 'smile', marks: 'drip', top: 'flame', pose: 'skip' }), 20),
     f('Waxwitch', 'Hex Candle', 'Melts a little every time it casts. Considers this a fair trade and a good look.',
@@ -178,7 +178,7 @@ export const LINES_A: LineDef[] = [
     f('Chandelich', 'Dread Light', 'Hangs in ruined ballrooms and lights them for no one. Five flames, each one a bad idea it had.',
       A('chandelier', ['#d8d0e8', '#483868', '#58d0f8'], { eyes: 'slit', mouth: 'smirk', eye: '#58d0f8' })),
   ]),
-  L('mystic', 'mysticA', [59, 37, 55, 131, 89, 124], [1, 1, 1], 200, [
+  L('mystic', 'mysticA', [73, 37, 55, 131, 75, 124], [1, 1, 1], 200, [
     f('Bookwurm', 'Reader', 'Eats one page a day and remembers all of it. Has strong feelings about spoilers.',
       A('grub', ['#c8e0a0', '#f8f8e0', '#8868e0'], { ears: 'antenna', eyes: 'big', mouth: 'smile', marks: 'bands', top: 'bow', pose: 'read' }), 12),
     f('Cocoonundrum', 'Puzzle', 'Sealed itself in to think. That was a while ago. Occasionally a small voice says "hm."',
@@ -186,23 +186,23 @@ export const LINES_A: LineDef[] = [
     f('Mothematics', 'Proof', 'Solved for X. X was the lamp. Draws equations in the dust on its own wings.',
       A('proof', ['#e8e0d0', '#786890', '#f8d030'], { eyes: 'bead', mouth: 'smile', eye: '#8868e0' })),
   ]),
-  L('mystic', 'mysticB', [112, 32, 66, 120, 148, 52], [1, 2], 120, [
+  L('mystic', 'mysticB', [135, 32, 66, 120, 125, 52], [1, 2], 120, [
     f('Jellybeam', 'Glow', 'A small jelly with a night light inside. Drifts into rooms and improves them.',
       A('float', ['#b8d8f8', '#f8f8ff', '#f090c0'], { eyes: 'sparkle', mouth: 'o', marks: 'tentacles+gloss+speckle', pose: 'drift' }), TRADE),
     f('Medusage', 'Deep Thought', 'Three hundred years old and has advice. The advice is always "drift." Wisdom came with travel.',
       A('sage', ['#88a8f0', '#e8d0f8', '#f8e890'], { eyes: 'sleepy', mouth: 'smile' })),
   ]),
-  L('mystic', 'mysticA', [68, 90, 66, 119, 69, 108], [1, 1], 90, [
+  L('mystic', 'mysticA', [78, 90, 66, 119, 59, 108], [1, 1], 90, [
     f('Sparkit', 'Flicker', 'A fox kit that throws sparks when it sneezes. It has allergies. Keep it away from the curtains.',
       A('pup', ['#f8c868', '#fff0d0', '#f86838'], { ears: 'point', eyes: 'sparkle', mouth: 'kitty', tail: 'flame', marks: 'tufts+belly+socks', snout: 'button', pose: 'tilt' }), item('glowstick')),
     f('Kitsunova', 'Starburst', 'Nine tails by legend, two by budget. Each one ends in a small, badly behaved star.',
       A('starburst', ['#f8e8f8', '#b888f0', '#f8d030'], { ears: 'lynx', snout: 'long', marks: 'tufts', eyes: 'slit', eye: '#f8a020' })),
   ]),
-  L('mystic', 'mysticB', [85, 50, 95, 115, 85, 60], [1], 75, [
+  L('mystic', 'mysticB', [98, 50, 95, 115, 72, 60], [1], 75, [
     f('Owlchemist', 'Transmute', 'Turns lead into gold and gold into debt. The goggles are prescription.',
       A('alchemist', ['#806848', '#e8d8b0', '#58c8a0'], { age: 3 })),
   ]),
-  L('mystic', 'mysticA', [105, 80, 85, 105, 55, 25], [1], 150, [
+  L('mystic', 'mysticA', [113, 80, 85, 105, 47, 25], [1], 150, [
     f('Cosmole', 'Stargazer', 'Blind as a boot and mapped the whole sky anyway. Digs observatories. Bumps into the telescope.',
       A('stargazer', ['#584868', '#c8b8d8', '#f8e060'], { age: 3 })),
   ]),

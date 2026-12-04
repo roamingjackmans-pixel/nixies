@@ -12,9 +12,9 @@ Every Nixie's base stats as the game uses them. Written by `npm run stats` from 
 | 4 | Dillow | Bulwark | 1 of 3 | 58 | 53 | 78 | 26 | 47 | 49 | **311** | 2 |
 | 5 | Barricadillo | Bulwark | 2 of 3 | 79 | 72 | 108 | 36 | 64 | 58 | **417** | 3 |
 | 6 | Armadillord | Bulwark | 3 of 3 | 101 | 92 | 137 | 46 | 82 | 67 | **525** | 4 |
-| 7 | Axolittle | Mystic | 1 of 3 | 51 | 26 | 42 | 67 | 54 | 62 | **302** | 1 |
-| 8 | Axolumen | Mystic | 2 of 3 | 72 | 37 | 60 | 94 | 76 | 75 | **414** | 1 |
-| 9 | Axolunar | Mystic | 3 of 3 | 92 | 48 | 77 | 121 | 98 | 87 | **523** | 1 |
+| 7 | Axolittle | Mystic | 1 of 3 | 59 | 26 | 42 | 67 | 46 | 62 | **302** | 1 |
+| 8 | Axolumen | Mystic | 2 of 3 | 83 | 37 | 60 | 94 | 65 | 75 | **414** | 1 |
+| 9 | Axolunar | Mystic | 3 of 3 | 107 | 48 | 77 | 121 | 83 | 87 | **523** | 1 |
 | 10 | Peepsqueak | Flurry | 1 of 3 | 32 | 54 | 25 | 39 | 43 | 115 | **308** | 1 |
 | 11 | Peckish | Flurry | 2 of 3 | 40 | 67 | 31 | 48 | 53 | 122 | **361** | 1 |
 | 12 | Pecktacular | Flurry | 3 of 3 | 54 | 90 | 41 | 64 | 71 | 147 | **467** | 1 |
@@ -58,18 +58,18 @@ Every Nixie's base stats as the game uses them. Written by `npm run stats` from 
 | 50 | Baalwark | Bulwark | 2 of 2 | 122 | 51 | 88 | 62 | 143 | 26 | **492** | 3 |
 | 51 | Purrloaf | Bulwark | single | 140 | 45 | 100 | 50 | 85 | 30 | **450** | 3 |
 | 52 | Vaultoise | Bulwark | single | 120 | 85 | 150 | 30 | 110 | 30 | **525** | 4 |
-| 53 | Wickid | Mystic | 1 of 3 | 32 | 24 | 33 | 85 | 63 | 64 | **301** | 1 |
-| 54 | Waxwitch | Mystic | 2 of 3 | 45 | 33 | 47 | 121 | 89 | 77 | **412** | 1 |
-| 55 | Chandelich | Mystic | 3 of 3 | 58 | 43 | 60 | 155 | 114 | 90 | **520** | 1 |
-| 56 | Bookwurm | Mystic | 1 of 3 | 32 | 20 | 30 | 70 | 49 | 88 | **289** | 1 |
-| 57 | Cocoonundrum | Mystic | 2 of 3 | 46 | 29 | 43 | 99 | 69 | 107 | **393** | 1 |
-| 58 | Mothematics | Mystic | 3 of 3 | 59 | 37 | 55 | 127 | 89 | 124 | **491** | 1 |
-| 59 | Jellybeam | Mystic | 1 of 2 | 77 | 22 | 45 | 80 | 102 | 42 | **368** | 1 |
-| 60 | Medusage | Mystic | 2 of 2 | 112 | 32 | 66 | 116 | 148 | 52 | **526** | 2 |
-| 61 | Sparkit | Mystic | 1 of 2 | 47 | 62 | 45 | 79 | 47 | 86 | **366** | 1 |
-| 62 | Kitsunova | Mystic | 2 of 2 | 68 | 90 | 66 | 115 | 69 | 108 | **516** | 1 |
-| 63 | Owlchemist | Mystic | single | 85 | 50 | 95 | 112 | 85 | 60 | **487** | 1 |
-| 64 | Cosmole | Mystic | single | 105 | 80 | 85 | 102 | 55 | 25 | **452** | 1 |
+| 53 | Wickid | Mystic | 1 of 3 | 41 | 24 | 33 | 85 | 53 | 64 | **300** | 1 |
+| 54 | Waxwitch | Mystic | 2 of 3 | 58 | 33 | 47 | 121 | 75 | 77 | **411** | 1 |
+| 55 | Chandelich | Mystic | 3 of 3 | 75 | 43 | 60 | 155 | 97 | 90 | **520** | 1 |
+| 56 | Bookwurm | Mystic | 1 of 3 | 40 | 20 | 30 | 70 | 41 | 88 | **289** | 1 |
+| 57 | Cocoonundrum | Mystic | 2 of 3 | 57 | 29 | 43 | 99 | 58 | 107 | **393** | 1 |
+| 58 | Mothematics | Mystic | 3 of 3 | 73 | 37 | 55 | 127 | 75 | 124 | **491** | 1 |
+| 59 | Jellybeam | Mystic | 1 of 2 | 93 | 22 | 45 | 80 | 86 | 42 | **368** | 1 |
+| 60 | Medusage | Mystic | 2 of 2 | 135 | 32 | 66 | 116 | 125 | 52 | **526** | 2 |
+| 61 | Sparkit | Mystic | 1 of 2 | 54 | 62 | 45 | 79 | 41 | 86 | **367** | 1 |
+| 62 | Kitsunova | Mystic | 2 of 2 | 78 | 90 | 66 | 115 | 59 | 108 | **516** | 1 |
+| 63 | Owlchemist | Mystic | single | 98 | 50 | 95 | 112 | 72 | 60 | **487** | 1 |
+| 64 | Cosmole | Mystic | single | 113 | 80 | 85 | 102 | 47 | 25 | **452** | 1 |
 | 65 | Ocelattle | Venom | 1 of 3 | 45 | 76 | 43 | 51 | 39 | 81 | **335** | 1 |
 | 66 | Rattlynx | Venom | 2 of 3 | 65 | 109 | 62 | 73 | 56 | 101 | **466** | 2 |
 | 67 | Jaguarattle | Venom | 3 of 3 | 82 | 137 | 78 | 93 | 70 | 115 | **575** | 2 |
@@ -155,7 +155,7 @@ Every Nixie's base stats as the game uses them. Written by `npm run stats` from 
 | 147 | Weevildoer | Saboteur | 2 of 2 | 71 | 138 | 113 | 40 | 73 | 77 | **512** | 2 |
 | 148 | Redtapeworm | Saboteur | single | 140 | 50 | 68 | 110 | 94 | 20 | **482** | 2 |
 | 149 | Scapegoat | Saboteur | single | 120 | 110 | 83 | 55 | 109 | 50 | **527** | 2 |
-| 150 | Melancollie (legendary) | Mystic | single | 100 | 70 | 90 | 146 | 130 | 110 | **646** | 2 |
+| 150 | Melancollie (legendary) | Mystic | single | 120 | 70 | 90 | 146 | 110 | 110 | **646** | 2 |
 | 151 | Dozerman (legendary) | Nurturer | single | 153 | 104 | 117 | 128 | 135 | 60 | **697** | 3 |
 | 152 | Hangryhound (legendary) | Berserker | single | 120 | 152 | 85 | 80 | 85 | 120 | **642** | 2 |
 | 153 | Corgiggle (legendary) | Trickster | single | 103 | 121 | 94 | 121 | 99 | 169 | **707** | 2 |
@@ -192,7 +192,7 @@ Ties share a place, so a list can run past ten.
 | 6 | #85 Cactastrophe | 140 | Spiker | 3 of 3 |
 | 6 | #148 Redtapeworm | 140 | Saboteur | single |
 | 9 | #119 Hamageddon | 137 | Berserker | 2 of 2 |
-| 10 | #108 Slothario | 134 | Nurturer | 2 of 2 |
+| 10 | #60 Medusage | 135 | Mystic | 2 of 2 |
 
 ### Attack
 
@@ -244,16 +244,16 @@ Ties share a place, so a list can run past ten.
 
 | Place | Nixie | Sp. Def | Playstyle | Form |
 | -: | :- | -: | :- | :- |
-| 1 | #60 Medusage | 148 | Mystic | 2 of 2 |
-| 2 | #50 Baalwark | 143 | Bulwark | 2 of 2 |
-| 3 | #46 Kettleback | 139 | Bulwark | 2 of 2 |
-| 4 | #96 Llamazing | 135 | Nurturer | 3 of 3 |
-| 4 | #151 Dozerman | 135 | Nurturer | single |
-| 6 | #150 Melancollie | 130 | Mystic | single |
-| 7 | #77 Slimeball | 125 | Venom | 2 of 2 |
-| 7 | #92 Burrito | 125 | Spiker | single |
-| 9 | #93 Pangopine | 120 | Spiker | single |
-| 10 | #141 Bureaucrat | 119 | Saboteur | 3 of 3 |
+| 1 | #50 Baalwark | 143 | Bulwark | 2 of 2 |
+| 2 | #46 Kettleback | 139 | Bulwark | 2 of 2 |
+| 3 | #96 Llamazing | 135 | Nurturer | 3 of 3 |
+| 3 | #151 Dozerman | 135 | Nurturer | single |
+| 5 | #60 Medusage | 125 | Mystic | 2 of 2 |
+| 5 | #77 Slimeball | 125 | Venom | 2 of 2 |
+| 5 | #92 Burrito | 125 | Spiker | single |
+| 8 | #93 Pangopine | 120 | Spiker | single |
+| 9 | #141 Bureaucrat | 119 | Saboteur | 3 of 3 |
+| 10 | #41 Escargoliath | 111 | Bulwark | 3 of 3 |
 
 ### Speed
 
@@ -277,7 +277,7 @@ Ties share a place, so a list can run past ten.
 | Flurry | 8 | 78 | 107 | 70 | 55 | 72 | 114 | 495 |
 | Slugger | 7 | 104 | 127 | 88 | 47 | 76 | 67 | 509 |
 | Bulwark | 8 | 106 | 78 | 129 | 54 | 98 | 40 | 505 |
-| Mystic | 8 | 85 | 56 | 74 | 124 | 99 | 82 | 520 |
+| Mystic | 8 | 100 | 56 | 74 | 124 | 84 | 82 | 520 |
 | Venom | 7 | 97 | 92 | 103 | 97 | 85 | 62 | 535 |
 | Spiker | 7 | 89 | 99 | 127 | 60 | 99 | 53 | 526 |
 | Nurturer | 8 | 120 | 84 | 88 | 104 | 105 | 52 | 553 |

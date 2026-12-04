@@ -225,7 +225,7 @@ export const LINES_B: LineDef[] = [
   ]),
 
   // ---------------------------------------------------------------- the four Good Boys
-  L('mystic', 'mysticA', [100, 70, 90, 150, 130, 110], [2], 3, [
+  L('mystic', 'mysticA', [120, 70, 90, 150, 110, 110], [2], 3, [
     f('Melancollie', 'Good Boy of Sighs', 'One of the Four Good Boys. Stares out of windows at rain it made itself. The stars on its coat are real and a little sad.',
       A('sighs', ['#6068b0', '#d8d8f8', '#f8e890'], { ears: 'point', snout: 'long', mouth: 'frown', marks: 'blaze+speckle', eyes: 'tired', eye: '#88a8f8', size: 1.06 })),
   ], { legendary: true, sig: [[45, 'entropy']] }),
