@@ -158,6 +158,7 @@ export async function runFlash(): Promise<void> {
     const enterAll: Partial<Record<Counter, number>> = {};
     if (has('poison')) enterAll.poison = 5;
     if (has('thorns')) enterAll.thorns = Math.round(lv * 0.9);
+    if (has('lucky')) enterAll.focus = 3;
     const enterMine: Partial<Record<Counter, number>> = { ...enterAll };
     if (has('hype')) enterMine.mom = 10;
     if (has('brain')) enterMine.mana = 6;

@@ -17,6 +17,7 @@ export const FLASH_MODS: FlashMod[] = [
   { id: 'poison', name: 'Something in the Water', text: 'Every Nixie, yours and theirs, enters the fight with 5 Poison.' },
   { id: 'thorns', name: 'Prickly Day', text: 'Every Nixie enters the fight covered in Thorns.' },
   { id: 'hype', name: 'Hype Train', text: 'Your Nixies enter with 10 Momentum: +30% damage from the first hit.' },
+  { id: 'lucky', name: 'Lucky Day', text: 'Every Nixie, yours and theirs, enters with 3 Focus: about one hit in three is a critical hit.' },
   { id: 'brain', name: 'Big Brain Energy', text: 'Your Nixies enter with 6 Mana to spend.' },
   { id: 'blind', name: 'No Peeking', text: 'You cannot see what the other tamer is about to play.' },
   { id: 'shuffle', name: 'Musical Chairs', text: 'You get four new random Nixies before every battle.', excludes: ['mono', 'goodboys'] },

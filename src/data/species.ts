@@ -34,7 +34,11 @@ const SCALE: Record<number, number[]> = { 1: [1], 2: [0.68, 1], 3: [0.55, 0.77, 
 /** when a family learns its own move: a few levels after it is fully grown (singles and item, bond or trade families at 34) */
 function sigLevel(line: LineDef): number {
   const lvs = line.forms.map((f) => (typeof f.evo === 'number' ? f.evo : f.evo?.lv)).filter((v): v is number => v !== undefined);
-  return lvs.length ? Math.min(52, Math.max(...lvs) + 4) : 34;
+  // the last evolution is not by level (trade, an item, bond): not before 34, when most such families have grown up
+  const lastBy = line.forms[line.forms.length - 2]?.evo;
+  const byLevel = lastBy === undefined || typeof lastBy === 'number' || lastBy.lv !== undefined;
+  const lv = lvs.length ? Math.min(52, Math.max(...lvs) + 4) : 34;
+  return byLevel ? lv : Math.max(34, lv);
 }
 
 /**

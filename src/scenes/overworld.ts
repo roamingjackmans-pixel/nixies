@@ -116,7 +116,7 @@ export class Overworld implements Layer {
    */
   unstick(): void {
     const p = this.pl;
-    if (this.free(p.x, p.y) || (p.surf && INFO[this.tile(p.x, p.y)]?.water)) return;
+    if (this.free(p.x, p.y) || (p.surf && have('flamingo') > 0 && INFO[this.tile(p.x, p.y)]?.water)) return;
     const m = this.map;
     const seen = new Uint8Array(m.w * m.h);
     const q: number[] = [p.x, p.y];

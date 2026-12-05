@@ -322,12 +322,37 @@ function genMazeRoute(s: RouteSpec): MapDef {
     }
     c.grass = true;
   };
-  // the first cell of a section is the only way on: grass there cannot be walked round
+  /** grass the whole width of the gap between two linked cells */
+  const fillGap = (c: Cell, d: number): void => {
+    for (let x = 0; x < 2; x++)
+      for (let y = 0; y < 2; y++) {
+        const a = d === 1 ? ca(c.j) + 2 + y : d === 3 ? ca(c.j) - 2 + y : ca(c.j) + x;
+        const col = d === 0 ? cc(c.i) + 2 + y : d === 2 ? cc(c.i) - 2 + y : cc(c.i) + x;
+        if (get(a, col) === ground) put(a, col, T.TALL);
+      }
+  };
+  /** a run of grass: this cell and on along the corridor for up to n cells, the gaps between them too */
+  const fillRun = (c: Cell, n: number, withGapBelow: boolean): void => {
+    fillCell(c, withGapBelow);
+    let cur = c;
+    for (let k = 1; k < n; k++) {
+      const ways = [0, 1, 2, 3].filter((d) => {
+        const nb = cell(cur.i + DI[d]!, cur.j + DJ[d]!);
+        return cur.open[d] && nb && !nb.grass && nb.clearing === undefined && nb.section === c.section && nb.j > 0;
+      });
+      if (!ways.length) break;
+      const d = rng.pick(ways);
+      fillGap(cur, d);
+      cur = cell(cur.i + DI[d]!, cur.j + DJ[d]!)!;
+      fillCell(cur, false);
+    }
+  };
+  // the first cell of a section is the only way on: grass from there on along the corridor cannot be walked round
   const firsts = gaps.map((g) => cell(g.i, g.j + 1)!).filter((c) => c.clearing === undefined);
   rng.shuffle(firsts);
   const mustGrass = Math.min(firsts.length, Math.max(2, Math.round(firsts.length * Math.min(1, grass))));
-  for (const c of firsts.slice(0, mustGrass)) fillCell(c, true);
-  for (const c of cells.flat()) if (!c.grass && c.clearing === undefined && c.j > 0 && rng.chance(0.18 * grass)) fillCell(c, false);
+  for (const c of firsts.slice(0, mustGrass)) fillRun(c, rng.range(2, 4), true);
+  for (const c of cells.flat()) if (!c.grass && c.clearing === undefined && c.j > 0 && rng.chance(0.1 * grass)) fillRun(c, rng.range(2, 4), false);
 
   // ---- clearings: a door, a pond, or a meadow of grass
   const doors = [...(s.doors ?? [])];
@@ -364,7 +389,8 @@ function genMazeRoute(s: RouteSpec): MapDef {
   if (v) {
     const walls = cells.flat().filter((c) => c.j + 1 < R && !c.open[1] && c.clearing === undefined);
     rng.shuffle(walls);
-    for (const c of walls.slice(0, s.ledges ?? 0))
+    const ledgeOk = (c: Cell): boolean => [0, 1].every((x) => !taken.has((ca(c.j) + 3) * wid + cc(c.i) + x) && !taken.has((ca(c.j) + 2) * wid + cc(c.i) + x));
+    for (const c of walls.filter(ledgeOk).slice(0, s.ledges ?? 0))
       for (let x = 0; x < 2; x++) {
         put(ca(c.j) + 3, cc(c.i) + x, T.LEDGE);
         put(ca(c.j) + 2, cc(c.i) + x, get(ca(c.j), cc(c.i) + x) === T.TALL ? T.TALL : ground);
@@ -450,8 +476,8 @@ function genMazeRoute(s: RouteSpec): MapDef {
     }
   });
   if (s.sign) {
-    // in the wall beside the way in
-    const sc = startC - 1 >= 2 ? startC - 1 : startC + 2;
+    // in the wall beside the way in (whichever side is wall: the first cell may open sideways)
+    const sc = [startC - 1, startC + 2, startC - 2, startC + 3].find((x) => x >= 2 && x < wid - 2 && get(1, x) === solidT) ?? startC - 1;
     put(1, sc, T.SIGN);
     m.signs.push({ x: X(1, sc), y: Y(1, sc), text: s.sign });
   }

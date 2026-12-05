@@ -362,6 +362,7 @@ P('spinebarrage', 'Spine Barrage', 'venom', 4, 64, 4, { acc: 90, onHit: [poison(
 U('sporecloud', 'Spore Cloud', 'venom', 4, [poison(6), blind(1), add('jam', 1, 'foe')]);
 P('acidetch', 'Acid Etch', 'venom', 3, 200, 1, { pierce: 0.5, fx: [poison(2)] });
 P('septicbite', 'Septic Bite', 'venom', 4, 180, 1, { acc: 90, fx: [poison(8)] });
+S('hotair', 'Hot Air', 'venom', 3, 210, 1, { fx: [poison(4), down('spa')] });
 S('nightshade', 'Nightshade', 'venom', 4, 200, 1, { scale: { per: 'foePoison', pct: 12, max: 150 }, fx: [poison(3)] });
 
 P('pricklyhug', 'Prickly Hug', 'spiker', 3, 620, 1, { stat: 'thorns', fx: [thorns(20)] });
@@ -485,7 +486,7 @@ function fxText(f: Fx): string {
       return `${stageText(f.who, 'Accuracy', f.n, 'stage')}${t}`;
     }
     case 'add':
-      if (f.c === 'focus') return `Critical hits ${f.n * 10}% more likely`;
+      if (f.c === 'focus') return `Critical hit chance +${f.n * 10} in 100`;
       if (f.c === 'braced') return `No critical hits on you for ${f.n} turn${f.n > 1 ? 's' : ''}`;
       if (f.c === 'charge') return `Next attack +${f.n}%`;
       if (f.c === 'extra') return `Next multi-hit move hits ${f.n} more times`;

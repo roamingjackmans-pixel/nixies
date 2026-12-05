@@ -100,6 +100,18 @@ describe('the Nixies', () => {
 });
 
 describe('the moves', () => {
+  it('every family has a move only it can learn (1.1.0), learned once it is fully grown', () => {
+    const lines = [...new Set(SPECIES.map((s) => s.line))];
+    for (const line of lines) {
+      const forms = SPECIES.filter((s) => s.line === line);
+      const others = SPECIES.filter((s) => s.line !== line);
+      const own = forms[0]!.learn.filter(([, m]) => !others.some((o) => o.learn.some(([, x]) => x === m) || o.start.includes(m)));
+      expect(own.length, forms[0]!.name).toBeGreaterThan(0);
+      const lastEvo = forms[forms.length - 2]?.evo;
+      if (lastEvo?.how === 'level') for (const [lv] of own) expect(lv, forms[0]!.name).toBeGreaterThan(lastEvo.lv!);
+    }
+  });
+
   it('every kit move exists and every move has rules text that can be drawn', () => {
     for (const [name, kit] of Object.entries(KITS)) for (const m of [...kit.start, ...kit.learn.map((l) => l[1])]) expect(MOVES[m], `${name}: ${m}`).toBeTruthy();
     for (const m of MOVE_LIST) {

@@ -76,6 +76,11 @@
       "text": "Your Nixies enter with 10 Momentum: +30% damage from the first hit."
     },
     {
+      "id": "lucky",
+      "name": "Lucky Day",
+      "text": "Every Nixie, yours and theirs, enters with 3 Focus: about one hit in three is a critical hit."
+    },
+    {
       "id": "brain",
       "name": "Big Brain Energy",
       "text": "Your Nixies enter with 6 Mana to spend."

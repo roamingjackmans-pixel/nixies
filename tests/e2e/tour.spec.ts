@@ -13,7 +13,7 @@ interface Report {
 }
 
 test('world tour', async ({ page }) => {
-  test.setTimeout(60 * 60_000);
+  test.setTimeout(150 * 60_000); // the labyrinth roads made the whole tour about 1.4 hours
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => {
@@ -151,7 +151,7 @@ test('world tour', async ({ page }) => {
       console.log(r.at);
     }
     return r.done || errors.length > 0;
-  }, { timeout: 58 * 60_000, intervals: [2000] }).toBe(true);
+  }, { timeout: 145 * 60_000, intervals: [2000] }).toBe(true);
   const r = await page.evaluate(() => (window as unknown as { __tour: Report }).__tour);
   console.log(`tamer battles: ${r.battles}\nnotes:\n${r.notes.join('\n')}`);
   expect(errors).toEqual([]);

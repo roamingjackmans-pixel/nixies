@@ -221,7 +221,7 @@ class BattleView implements Layer {
     if (acc) {
       const timed = b.timed.filter((t) => t.stat === 'acc');
       const k = Math.abs(acc);
-      add(`Accuracy ${acc > 0 ? 'raised' : 'lowered'} ${k} stage${k === 1 ? '' : 's'}: its moves land x${accMult(acc).toFixed(2)} as often.${timed.map((t) => ` ${t.n > 0 ? '+' : ''}${t.n} of it for ${turns(t.turns)}.`).join('')} Swapping out clears it.`, acc > 0 ? '#c84838' : '#3868b8');
+      add(`Accuracy ${acc > 0 ? 'raised' : 'lowered'} ${k} stage${k === 1 ? '' : 's'}: its moves land x${accMult(acc).toFixed(2)} as often${acc > 0 ? ' (never more than always)' : ''}.${timed.map((t) => ` ${t.n > 0 ? '+' : ''}${t.n} of it for ${turns(t.turns)}.`).join('')} Swapping out clears it.`, acc > 0 ? '#c84838' : '#3868b8');
     }
     const c = (k: Counter): number => ctr(b, k);
     if (c('poison')) add(`Poison ${c('poison')}: loses ${Math.max(1, Math.floor(b.maxHp * POISON_PER_STACK * c('poison')))} HP at the end of the turn, then one stack wears off. Swapping out clears it.`, '#a050c0');
@@ -237,7 +237,7 @@ class BattleView implements Layer {
     if (c('extra')) add(`Extra hits: +${c('extra')} on the next multi-hit move.`, '#e07028');
     if (c('stun')) add('Stunned: loses its move this turn.', '#806040');
     if (c('endure')) add('Enduring: cannot drop below 1 HP this turn.', '#c03060');
-    if (c('focus')) add(`Focus ${c('focus')}: each hit is a critical hit ${CRIT_BASE + c('focus') * FOCUS_CRIT}% of the time instead of ${CRIT_BASE}%.`, '#b88010');
+    if (c('focus')) add(`Focus ${c('focus')}: +${c('focus') * FOCUS_CRIT} in 100 to every hit's chance of a critical hit (most moves: ${CRIT_BASE + c('focus') * FOCUS_CRIT}% instead of ${CRIT_BASE}%).`, '#b88010');
     if (c('braced')) add(`Braced: takes no critical hits, for ${turns(c('braced'))}.`, '#687890');
     if (c('jam')) add(`Jammed: draws ${c('jam')} fewer move${c('jam') === 1 ? '' : 's'} next turn.`, '#806040');
     const res = (Object.entries(side.res) as [keyof typeof STYLES, number][]).filter(([, n]) => n >= 2);
@@ -909,8 +909,9 @@ class BattleView implements Layer {
     else {
       const first = this.side(this.me) && this.view[this.me]!.stage.spe >= -9;
       const p = this.plan(m, first);
-      const same = p.dmg.every((d) => d === p.dmg[0]);
-      mid = p.dmg.length > 1 ? (same && w >= 38 ? `${p.dmg[0]}×${p.dmg.length}` : `${p.total}`) : `${p.total}`;
+      // the most it can do (a roll can take a little off; a critical hit adds half)
+      const same = p.hiDmg.every((d) => d === p.hiDmg[0]);
+      mid = p.hiDmg.length > 1 ? (same && w >= 38 ? `${p.hiDmg[0]}×${p.hiDmg.length}` : `${p.hi}`) : `${p.hi}`;
       if (p.floor.every(Boolean)) color = '#9098a8';
       else if (p.soft.some(Boolean)) color = '#d86818';
     }
@@ -934,11 +935,6 @@ class BattleView implements Layer {
       if (m.exhaust) flagTag('1X', '#c03060');
       if (m.prio) flagTag(m.prio > 0 ? '1ST' : 'LAST', '#806040');
     }
-    // who brought it
-    const owner = this.side(this.me).team[card.o];
-    if (owner && w >= 38) {
-      rect(c, x + w - 6, y + h - 19, 4, 4, owner.hp > 0 ? STYLES[owner.style].color[0] : '#b0b0b8');
-    }
     if (q >= 0) tag(c, x + 2, y - 8, `${q + 1}`, '#30a8b8');
     if (sel) {
       c.strokeStyle = '#e04848';
@@ -961,17 +957,15 @@ class BattleView implements Layer {
       line = describe(m);
       if (m.cat !== 'util') {
         const p = this.plan(m, true);
-        if (p.dmg.length > 1 && !p.dmg.every((d) => d === p.dmg[0])) line = `${p.dmg.join('+')}=${p.total}. ${line}`;
+        if (p.hiDmg.length > 1 && !p.hiDmg.every((d) => d === p.hiDmg[0])) line = `${p.hiDmg.join('+')}=${p.hi}. ${line}`;
         // the luck in it, as things stand: the roll, and the chances when they are not the usual ones
         const cc = critChance(this.st, this.me, m);
-        line = `${p.lo} to ${p.hi}.${cc !== CRIT_BASE ? ` Crit ${cc}% now.` : ''} ${line}`;
+        if (cc !== CRIT_BASE) line = `Crit ${cc}% now. ${line}`;
       }
       if (aimed(m)) {
         const lands = hitChance(this.st, this.me, m);
         if (lands !== (m.sure ? 100 : m.acc ?? 100)) line = `Lands ${lands}% now. ${line}`;
       }
-      const owner = side.team[card.o];
-      if (owner && owner !== act(side)) line = `${line} (${owner.name}'s move)`;
     } else {
       const b = this.buttons()[this.cur - n];
       line = b?.id === 'swap' ? 'Bring in a teammate. The one leaving loses all its boosts; its moves stay in the deck.' : b?.id === 'bag' ? (this.setup.canCatch ? 'Use an item, or offer the wild Nixie a snack.' : `Use an item.${this.setup.noCatch ? ` ${this.setup.noCatch}` : ''}`) : this.setup.kind === 'pvp' ? 'Give up the battle.' : this.setup.canRun ? 'Try to get away.' : 'There is no running from a tamer battle.';

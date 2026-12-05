@@ -74,7 +74,7 @@ export const SIG_OF: Record<string, string> = {
   Cosmole: 'blackhole', Glimkit: 'starlight', Glowray: 'aurora', Lunette: 'moonphase', Aeonautilus: 'deeptime',
   Reveriekoi: 'daydream',
   Ocelattle: 'rattlebite', Polliwart: 'toadtoxin', Hisskid: 'dramahiss', Odorable: 'stinkbomb', Sluggish: 'slimetrail',
-  Scornpion: 'scornsting', Barbfry: 'spinebarrage', Sporeling: 'sporecloud', Etchling: 'acidetch', Mirekomodo: 'septicbite',
+  Scornpion: 'scornsting', Huffenpuff: 'hotair', Barbfry: 'spinebarrage', Sporeling: 'sporecloud', Etchling: 'acidetch', Mirekomodo: 'septicbite',
   Gloamloris: 'nightshade',
   Hedgehug: 'pricklyhug', Cactuddle: 'needlewall', Urchild: 'spinewheel', Rosebuddy: 'thornwhip', Geckouch: 'spikedtail',
   Burrito: 'wrapitup', Pangopine: 'scaleshot', Bristlepup: 'staticquills', Barblet: 'noondaysun', Rimeburr: 'hoarfrost',

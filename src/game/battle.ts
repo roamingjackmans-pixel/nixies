@@ -382,6 +382,8 @@ export interface HitPlan {
   /** the total at the lowest and the highest roll (no critical hits) */
   lo: number;
   hi: number;
+  /** each hit at the highest roll: what a card shows */
+  hiDmg: number[];
 }
 
 export function hitCount(side: Side, user: Battler, m: Move): number {
@@ -461,12 +463,14 @@ export function planAttack(st: BattleState, s: number, m: Move, first = true): H
   const u = act(side);
   const n = hitCount(side, u, m);
   const momPerHit = (m.onHit ?? []).reduce((a, f) => a + (f.k === 'add' && f.c === 'mom' && f.who === 'self' ? f.n : 0), 0);
-  const out: HitPlan = { dmg: [], raw: [], soft: [], floor: [], total: 0, lo: 0, hi: 0 };
+  const out: HitPlan = { dmg: [], raw: [], soft: [], floor: [], total: 0, lo: 0, hi: 0, hiDmg: [] };
   for (let i = 0; i < n; i++) {
     const mom = ctr(u, 'mom') + momPerHit * i;
     const h = hitAt(st, s, m, first, n, i, mom);
     out.lo += hitAt(st, s, m, first, n, i, mom, ROLL_LO).dmg;
-    out.hi += hitAt(st, s, m, first, n, i, mom, ROLL_HI).dmg;
+    const top = hitAt(st, s, m, first, n, i, mom, ROLL_HI).dmg;
+    out.hi += top;
+    out.hiDmg.push(top);
     out.raw.push(h.raw);
     out.soft.push(h.soft);
     out.floor.push(h.floor);
@@ -682,7 +686,8 @@ function clearBattler(b: Battler): void {
 
 // ------------------------------------------------------------------ playing a move
 
-function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo: number | undefined, ev: Ev[]): void {
+/** play one card; true if it missed */
+function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo: number | undefined, ev: Ev[]): boolean {
   const side = st.sides[s]!;
   const fs = 1 - s;
   const foeSide = st.sides[fs]!;
@@ -765,7 +770,8 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
       if (m.spend) delete u.c[m.spend];
     }
   }
-  side.played[m.id] = (side.played[m.id] ?? 0) + 1;
+  // a miss does not count: Snowball grows and Deep Time builds only on moves that landed
+  if (!missed) side.played[m.id] = (side.played[m.id] ?? 0) + 1;
   if (missed && m.cat === 'util') ev.push({ e: 'miss', s, v: snaps(st) });
   // a missed attack does none of the rest; a missed utility move still does what it does to its user
   if (alive(u)) for (const f of m.fx ?? []) {
@@ -775,6 +781,7 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
   checkFaint(st, fs, ev);
   const fainted = checkFaint(st, s, ev);
   if (!fainted && !(missed && m.cat !== 'util') && m.fx?.some((f) => f.k === 'swapOut') && swapTo !== undefined) doSwap(st, s, swapTo, false, ev);
+  return missed;
 }
 
 function addCtrQuiet(b: Battler, c: Counter, n: number): void {
@@ -913,10 +920,11 @@ function perform(st: BattleState, s: number, a: Action, first: boolean, ev: Ev[]
       for (const c of cards) {
         if (st.result || side.mustSwap || !alive(act(side))) break;
         const before = side.active;
-        playCard(st, s, c, first, a.swapTo, ev);
+        const missed = playCard(st, s, c, first, a.swapTo, ev);
         const pos = side.hand.indexOf(c);
         if (pos >= 0) side.hand.splice(pos, 1);
-        if (MOVES[c.m]!.exhaust) side.gone.push(c);
+        // a once-per-battle move that missed was not used up: it goes round again
+        if (MOVES[c.m]!.exhaust && !missed) side.gone.push(c);
         else side.discard.push(c);
         if (side.active !== before) break;
         if (!alive(act(st.sides[1 - s]!))) break;
