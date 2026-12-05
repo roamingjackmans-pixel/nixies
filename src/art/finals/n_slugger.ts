@@ -354,23 +354,28 @@ const lavajaw: Plan = (k) => {
     const y = Y(43.2 - t * 7.2);
     shape(k, lava, [[x - 2.2, y + 1.6], [x + 2.2, y + 1.2], [x + 0.6, y - 4.2]], () => p.poly([[x - 0.8, y + 1.4], [x + 1.2, y + 1.2], [x + 0.5, y - 2]], hot.m));
   }
-  // from above its teeth show along both sides of the snout
+  // its jaws hang open to let the heat out: a broad flat head, the mouth glowing like the vent behind it
   const up = k.back ? -1 : 1;
-  teeth(k, 18.5, Y(52.6), 10, Y(56.1), 4, 0.507, 0.862 * up, 2.4);
-  teeth(k, 14.2, Y(45), 7.2, Y(50.6), 4, -0.507, -0.862 * up, 2.4);
+  p.part(lava, () => {
+    p.poly([[18, Y(48.4)], [3.4, Y(47.2)], [7.2, Y(61.4)]], lava.m);
+    if (!k.small) p.poly([[15.4, Y(49.4)], [6.2, Y(49.6)], [8.8, Y(57.8)]], hot.m);
+  });
   p.part(c, () => {
-    p.ball(20.5, Y(46), 6.8, 6, c);
-    p.limb(17, Y(48.5), 8.5, Y(53.5), 5.2, 3.8, c.m);
-    p.ball(6.8, Y(54.5), 3.6, 3.1, c);
+    p.ball(20.5, Y(46), 7.4, 6.4, c);
+    // the upper jaw, and the lower one dropped open
+    p.limb(18, Y(45.6), 5.2, Y(45.4), 5.2, 3.6, c.m);
+    p.limb(19, Y(51), 9.2, Y(60.4), 4.4, 3, c.m);
     p.ball(18, Y(42.4), 2.9, 2.7, c);
     p.ball(23.4, Y(50.6), 2.9, 2.7, c);
     p.bevel(c);
     if (!k.small) p.masked(() => {
-      p.dot(5.2, Y(53.4), BLACK);
-      p.dot(7.4, Y(56.4), BLACK);
-      p.line(14, Y(47.6), 9.5, Y(50.4), c.l);
+      p.dot(4.2, Y(44.4), BLACK);
+      p.dot(6.2, Y(43.4), BLACK);
+      p.line(15, Y(43.6), 8, Y(43.6), c.l);
     });
   });
+  teeth(k, 15.6, Y(47.6), 5.6, Y(47.2), 4, 0, up, 2.2);
+  teeth(k, 16, Y(53.2), 9.4, Y(59.2), 4, -0.7, -0.7 * up, 2);
   eyeAt(k, 18, 42.6, k.a.eyes ?? 'slit', 0.7);
   eyeAt(k, 23.4, 50.8, k.a.eyes ?? 'slit', 0.7);
 };

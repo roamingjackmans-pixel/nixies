@@ -2,37 +2,37 @@
 
 Teams of four fully grown Nixies of one style, level 50, best AI on both sides, 40 battles per pairing.
 
-Average battle: 15.3 turns. Unfinished battles (100 turns): 5.
+Average battle: 15.3 turns. Unfinished battles (100 turns): 4.
 
 ## Overall win rate (target: 35% to 65%)
 
 | Style | Win rate | Relative to average |
 | :- | -: | -: |
-| Saboteur | 60.7% | +21% |
-| Spiker | 55.3% | +11% |
+| Spiker | 55.8% | +12% |
+| Mystic | 55.6% | +11% |
 | Flurry | 55.0% | +10% |
-| Mystic | 53.3% | +7% |
-| Venom | 53.2% | +6% |
-| Bulwark | 47.4% | -5% |
-| Nurturer | 46.8% | -6% |
-| Slugger | 46.1% | -8% |
-| Berserker | 45.0% | -10% |
-| Trickster | 37.2% | -26% |
+| Venom | 53.5% | +7% |
+| Saboteur | 51.7% | +3% |
+| Bulwark | 47.6% | -5% |
+| Berserker | 46.9% | -6% |
+| Trickster | 46.1% | -8% |
+| Slugger | 44.2% | -12% |
+| Nurturer | 43.6% | -13% |
 
 ## Pairings (row beats column, % of battles)
 
 | | Flurr | Slugg | Bulwa | Mysti | Venom | Spike | Nurtu | Berse | Trick | Sabot |
 | :- | -: | -: | -: | -: | -: | -: | -: | -: | -: | -: |
-| Flurry | - | 85 | 10 | 75 | 63 | 0 | 75 | 83 | 40 | 65 |
-| Slugger | 15 | - | 70 | 25 | 35 | 65 | 83 | 43 | 53 | 28 |
-| Bulwark | 90 | 30 | - | 23 | 15 | 30 | 79 | 40 | 83 | 38 |
-| Mystic | 25 | 75 | 78 | - | 65 | 57 | 43 | 60 | 57 | 20 |
-| Venom | 38 | 65 | 85 | 35 | - | 83 | 24 | 60 | 65 | 25 |
-| Spiker | 100 | 35 | 70 | 43 | 18 | - | 70 | 63 | 68 | 33 |
-| Nurturer | 25 | 18 | 21 | 57 | 76 | 30 | - | 55 | 88 | 51 |
-| Berserker | 18 | 57 | 60 | 40 | 40 | 38 | 45 | - | 60 | 48 |
-| Trickster | 60 | 48 | 18 | 43 | 35 | 33 | 13 | 40 | - | 48 |
-| Saboteur | 35 | 73 | 63 | 80 | 75 | 68 | 49 | 53 | 53 | - |
+| Flurry | - | 85 | 10 | 75 | 63 | 0 | 75 | 83 | 28 | 78 |
+| Slugger | 15 | - | 68 | 28 | 25 | 65 | 83 | 43 | 43 | 30 |
+| Bulwark | 90 | 33 | - | 20 | 23 | 33 | 79 | 35 | 80 | 38 |
+| Mystic | 25 | 73 | 80 | - | 57 | 57 | 57 | 68 | 53 | 30 |
+| Venom | 38 | 75 | 78 | 43 | - | 83 | 29 | 53 | 43 | 43 |
+| Spiker | 100 | 35 | 68 | 43 | 18 | - | 70 | 63 | 60 | 48 |
+| Nurturer | 25 | 18 | 21 | 43 | 71 | 30 | - | 55 | 80 | 50 |
+| Berserker | 18 | 57 | 65 | 33 | 48 | 38 | 45 | - | 63 | 57 |
+| Trickster | 73 | 57 | 20 | 48 | 57 | 40 | 20 | 38 | - | 63 |
+| Saboteur | 23 | 70 | 63 | 70 | 57 | 53 | 50 | 43 | 38 | - |
 
 ## Stat totals of fully grown Nixies by style
 
@@ -46,5 +46,5 @@ Average battle: 15.3 turns. Unfinished battles (100 turns): 5.
 | Spiker | 476 | 572 |
 | Nurturer | 492 | 561 |
 | Berserker | 442 | 523 |
-| Trickster | 496 | 542 |
-| Saboteur | 489 | 611 |
+| Trickster | 506 | 554 |
+| Saboteur | 478 | 599 |

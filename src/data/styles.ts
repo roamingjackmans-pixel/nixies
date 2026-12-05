@@ -103,8 +103,8 @@ export const STYLE_TUNE: Record<StyleId, number[]> = {
   spiker: [1.084, 1.134, 1.053, 1.084, 1.104, 1.013],
   nurturer: [1.015, 1.155, 1.055, 1.155, 1.035, 0.995],
   berserker: [0.995, 0.945, 0.995, 0.995, 0.995, 0.995],
-  trickster: [1.027, 0.998, 1.046, 0.998, 1.046, 1.074],
-  saboteur: [1.056, 1.116, 1.056, 1.116, 1.056, 1.015],
+  trickster: [1.048, 1.018, 1.067, 1.018, 1.067, 1.095],
+  saboteur: [1.035, 1.094, 1.035, 1.094, 1.035, 0.995],
 };
 // tune:style-end
 
@@ -116,9 +116,9 @@ export const STYLE_TUNE: Record<StyleId, number[]> = {
 // tune:growth-begin
 export const GROWTH_TUNE: Record<StyleId, [number, number]> = {
   flurry: [1.151, 0.976],
-  slugger: [1.07, 1.041],
+  slugger: [1.1, 1.075],
   bulwark: [1.047, 0.974],
-  mystic: [0.98, 1],
+  mystic: [0.96, 1],
   venom: [1.035, 0.997],
   spiker: [0.943, 0.991],
   nurturer: [1.02, 1.086],

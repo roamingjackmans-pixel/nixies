@@ -12,7 +12,7 @@ Every Nixie's base stats as the game uses them. Written by `npm run stats` from 
 | 4 | Dillow | Bulwark | 1 of 3 | 60 | 54 | 81 | 27 | 48 | 51 | **321** | 2 |
 | 5 | Barricadillo | Bulwark | 2 of 3 | 78 | 71 | 105 | 35 | 63 | 57 | **409** | 3 |
 | 6 | Armadillord | Bulwark | 3 of 3 | 104 | 94 | 140 | 47 | 84 | 69 | **538** | 4 |
-| 7 | Axolittle | Mystic | 1 of 3 | 59 | 26 | 42 | 66 | 45 | 61 | **299** | 1 |
+| 7 | Axolittle | Mystic | 1 of 3 | 57 | 26 | 41 | 65 | 45 | 60 | **294** | 1 |
 | 8 | Axolumen | Mystic | 2 of 3 | 84 | 38 | 60 | 95 | 65 | 75 | **417** | 1 |
 | 9 | Axolunar | Mystic | 3 of 3 | 109 | 49 | 78 | 123 | 84 | 88 | **531** | 1 |
 | 10 | Peepsqueak | Flurry | 1 of 3 | 35 | 58 | 27 | 41 | 46 | 123 | **330** | 1 |
@@ -29,18 +29,18 @@ Every Nixie's base stats as the game uses them. Written by `npm run stats` from 
 | 21 | Piranhavoc | Flurry | 2 of 2 | 77 | 150 | 50 | 41 | 49 | 133 | **500** | 1 |
 | 22 | Tarantapper | Flurry | single | 68 | 100 | 110 | 51 | 84 | 89 | **502** | 2 |
 | 23 | Ottermatic | Flurry | single | 110 | 105 | 65 | 61 | 100 | 89 | **530** | 1 |
-| 24 | Knuckub | Slugger | 1 of 3 | 80 | 74 | 42 | 25 | 41 | 40 | **302** | 1 |
-| 25 | Bruisin | Slugger | 2 of 3 | 109 | 101 | 58 | 35 | 55 | 47 | **405** | 2 |
+| 24 | Knuckub | Slugger | 1 of 3 | 82 | 76 | 43 | 26 | 42 | 41 | **310** | 1 |
+| 25 | Bruisin | Slugger | 2 of 3 | 113 | 105 | 59 | 36 | 57 | 48 | **418** | 2 |
 | 26 | Unbearable | Slugger | 3 of 3 | 136 | 126 | 72 | 43 | 69 | 53 | **499** | 2 |
-| 27 | Pinchkin | Slugger | 1 of 3 | 42 | 72 | 77 | 23 | 32 | 37 | **283** | 1 |
-| 28 | Crabrawl | Slugger | 2 of 3 | 57 | 98 | 104 | 31 | 44 | 43 | **377** | 2 |
+| 27 | Pinchkin | Slugger | 1 of 3 | 43 | 74 | 79 | 23 | 33 | 38 | **290** | 1 |
+| 28 | Crabrawl | Slugger | 2 of 3 | 59 | 102 | 108 | 32 | 45 | 45 | **391** | 2 |
 | 29 | Clobster | Slugger | 3 of 3 | 71 | 123 | 130 | 38 | 55 | 49 | **466** | 2 |
-| 30 | Lambam | Slugger | 1 of 3 | 54 | 67 | 45 | 17 | 52 | 52 | **287** | 1 |
-| 31 | Ramshackle | Slugger | 2 of 3 | 73 | 92 | 61 | 23 | 71 | 61 | **381** | 2 |
+| 30 | Lambam | Slugger | 1 of 3 | 55 | 69 | 46 | 17 | 54 | 54 | **295** | 1 |
+| 31 | Ramshackle | Slugger | 2 of 3 | 75 | 95 | 63 | 24 | 74 | 63 | **394** | 2 |
 | 32 | Batteram | Slugger | 3 of 3 | 91 | 114 | 77 | 29 | 89 | 69 | **469** | 2 |
-| 33 | Joeyjab | Slugger | 1 of 2 | 58 | 75 | 45 | 34 | 47 | 85 | **344** | 1 |
+| 33 | Joeyjab | Slugger | 1 of 2 | 60 | 77 | 46 | 35 | 49 | 87 | **354** | 1 |
 | 34 | Kangaruin | Slugger | 2 of 2 | 81 | 106 | 63 | 48 | 67 | 103 | **468** | 2 |
-| 35 | Shrimpact | Slugger | 1 of 2 | 47 | 107 | 55 | 52 | 43 | 85 | **389** | 1 |
+| 35 | Shrimpact | Slugger | 1 of 2 | 48 | 111 | 57 | 53 | 44 | 88 | **401** | 1 |
 | 36 | Mantislam | Slugger | 2 of 2 | 66 | 151 | 78 | 73 | 60 | 103 | **531** | 2 |
 | 37 | Haymoose | Slugger | single | 105 | 121 | 67 | 53 | 91 | 41 | **478** | 2 |
 | 38 | Hippowham | Slugger | single | 144 | 111 | 101 | 34 | 77 | 34 | **501** | 2 |
@@ -58,10 +58,10 @@ Every Nixie's base stats as the game uses them. Written by `npm run stats` from 
 | 50 | Baalwark | Bulwark | 2 of 2 | 125 | 52 | 90 | 64 | 147 | 27 | **505** | 3 |
 | 51 | Purrloaf | Bulwark | single | 144 | 46 | 102 | 51 | 87 | 31 | **461** | 3 |
 | 52 | Vaultoise | Bulwark | single | 123 | 87 | 154 | 31 | 113 | 31 | **539** | 4 |
-| 53 | Wickid | Mystic | 1 of 3 | 41 | 24 | 33 | 85 | 53 | 63 | **299** | 1 |
+| 53 | Wickid | Mystic | 1 of 3 | 40 | 23 | 32 | 83 | 52 | 62 | **292** | 1 |
 | 54 | Waxwitch | Mystic | 2 of 3 | 59 | 34 | 47 | 122 | 76 | 78 | **416** | 1 |
 | 55 | Chandelich | Mystic | 3 of 3 | 76 | 44 | 61 | 158 | 99 | 92 | **530** | 1 |
-| 56 | Bookwurm | Mystic | 1 of 3 | 40 | 20 | 30 | 70 | 41 | 87 | **288** | 1 |
+| 56 | Bookwurm | Mystic | 1 of 3 | 39 | 20 | 30 | 68 | 40 | 86 | **283** | 1 |
 | 57 | Cocoonundrum | Mystic | 2 of 3 | 57 | 29 | 43 | 100 | 59 | 107 | **395** | 1 |
 | 58 | Mothematics | Mystic | 3 of 3 | 74 | 38 | 56 | 129 | 76 | 126 | **499** | 1 |
 | 59 | Jellybeam | Mystic | 1 of 2 | 93 | 22 | 46 | 81 | 86 | 42 | **370** | 1 |
@@ -127,38 +127,38 @@ Every Nixie's base stats as the game uses them. Written by `npm run stats` from 
 | 119 | Hamageddon | Berserker | 2 of 2 | 136 | 113 | 57 | 33 | 67 | 66 | **472** | 2 |
 | 120 | Tantrumpet | Berserker | single | 129 | 142 | 95 | 45 | 60 | 40 | **511** | 2 |
 | 121 | Cockadoodoom | Berserker | single | 65 | 146 | 60 | 55 | 40 | 109 | **475** | 2 |
-| 122 | Rascoon | Trickster | 1 of 3 | 45 | 55 | 43 | 30 | 35 | 77 | **285** | 1 |
-| 123 | Racketoon | Trickster | 2 of 3 | 69 | 85 | 66 | 46 | 54 | 101 | **421** | 1 |
-| 124 | Kleptocoon | Trickster | 3 of 3 | 90 | 111 | 87 | 60 | 70 | 119 | **537** | 1 |
-| 125 | Peckpocket | Trickster | 1 of 3 | 31 | 32 | 28 | 62 | 38 | 83 | **274** | 1 |
-| 126 | Magpilfer | Trickster | 2 of 3 | 47 | 49 | 42 | 95 | 58 | 110 | **401** | 1 |
-| 127 | Corvillain | Trickster | 3 of 3 | 62 | 64 | 55 | 125 | 75 | 130 | **511** | 1 |
-| 128 | Wheeasel | Trickster | 1 of 3 | 31 | 57 | 28 | 24 | 30 | 115 | **285** | 1 |
-| 129 | Stoatally | Trickster | 2 of 3 | 47 | 88 | 42 | 37 | 46 | 151 | **411** | 1 |
-| 130 | Polecatapult | Trickster | 3 of 3 | 62 | 115 | 55 | 49 | 60 | 178 | **519** | 1 |
-| 131 | Camoleon | Trickster | 1 of 2 | 55 | 57 | 69 | 58 | 69 | 67 | **375** | 1 |
-| 132 | Shameleon | Trickster | 2 of 2 | 82 | 85 | 103 | 86 | 101 | 85 | **542** | 1 |
-| 133 | Dingbat | Trickster | 1 of 2 | 51 | 71 | 30 | 47 | 37 | 115 | **351** | 1 |
-| 134 | Acrobat | Trickster | 2 of 2 | 76 | 105 | 45 | 70 | 54 | 146 | **496** | 1 |
-| 135 | Mocktopus | Trickster | single | 103 | 65 | 68 | 110 | 89 | 75 | **510** | 1 |
-| 136 | Meowlice | Saboteur | 1 of 3 | 42 | 74 | 33 | 45 | 38 | 101 | **333** | 1 |
-| 137 | Purrpetrator | Saboteur | 2 of 3 | 59 | 103 | 46 | 63 | 53 | 121 | **445** | 2 |
-| 138 | Catastrophe | Saboteur | 3 of 3 | 76 | 132 | 59 | 80 | 68 | 140 | **555** | 2 |
-| 139 | Ingrat | Saboteur | 1 of 3 | 74 | 52 | 61 | 61 | 67 | 34 | **349** | 1 |
-| 140 | Ratchet | Saboteur | 2 of 3 | 103 | 73 | 85 | 85 | 94 | 40 | **480** | 2 |
-| 141 | Bureaucrat | Saboteur | 3 of 3 | 132 | 94 | 109 | 109 | 120 | 47 | **611** | 3 |
-| 142 | Mothball | Saboteur | 1 of 2 | 45 | 30 | 37 | 106 | 64 | 83 | **365** | 1 |
-| 143 | Motheaten | Saboteur | 2 of 2 | 65 | 44 | 54 | 154 | 93 | 104 | **514** | 2 |
-| 144 | Squabble | Saboteur | 1 of 2 | 60 | 72 | 51 | 48 | 50 | 91 | **372** | 1 |
-| 145 | Coodetat | Saboteur | 2 of 2 | 88 | 105 | 74 | 69 | 73 | 114 | **523** | 2 |
-| 146 | Weevilish | Saboteur | 1 of 2 | 49 | 96 | 79 | 28 | 51 | 63 | **366** | 1 |
-| 147 | Weevildoer | Saboteur | 2 of 2 | 72 | 140 | 115 | 40 | 74 | 78 | **519** | 2 |
-| 148 | Redtapeworm | Saboteur | single | 143 | 50 | 69 | 112 | 95 | 20 | **489** | 2 |
-| 149 | Scapegoat | Saboteur | single | 121 | 112 | 84 | 56 | 111 | 51 | **535** | 2 |
+| 122 | Rascoon | Trickster | 1 of 3 | 46 | 56 | 44 | 31 | 36 | 78 | **291** | 1 |
+| 123 | Racketoon | Trickster | 2 of 3 | 71 | 86 | 68 | 47 | 55 | 103 | **430** | 1 |
+| 124 | Kleptocoon | Trickster | 3 of 3 | 92 | 113 | 89 | 61 | 71 | 122 | **548** | 1 |
+| 125 | Peckpocket | Trickster | 1 of 3 | 31 | 33 | 28 | 64 | 38 | 85 | **279** | 1 |
+| 126 | Magpilfer | Trickster | 2 of 3 | 48 | 50 | 43 | 97 | 59 | 112 | **409** | 1 |
+| 127 | Corvillain | Trickster | 3 of 3 | 63 | 65 | 57 | 127 | 77 | 132 | **521** | 1 |
+| 128 | Wheeasel | Trickster | 1 of 3 | 31 | 58 | 28 | 25 | 30 | 117 | **289** | 1 |
+| 129 | Stoatally | Trickster | 2 of 3 | 48 | 90 | 43 | 38 | 47 | 154 | **420** | 1 |
+| 130 | Polecatapult | Trickster | 3 of 3 | 63 | 117 | 57 | 50 | 61 | 182 | **530** | 1 |
+| 131 | Camoleon | Trickster | 1 of 2 | 57 | 58 | 71 | 59 | 70 | 68 | **383** | 1 |
+| 132 | Shameleon | Trickster | 2 of 2 | 84 | 87 | 105 | 88 | 103 | 87 | **554** | 1 |
+| 133 | Dingbat | Trickster | 1 of 2 | 52 | 72 | 31 | 48 | 37 | 117 | **357** | 1 |
+| 134 | Acrobat | Trickster | 2 of 2 | 78 | 107 | 46 | 71 | 55 | 149 | **506** | 1 |
+| 135 | Mocktopus | Trickster | single | 105 | 66 | 69 | 112 | 91 | 77 | **520** | 1 |
+| 136 | Meowlice | Saboteur | 1 of 3 | 42 | 72 | 32 | 44 | 37 | 99 | **326** | 1 |
+| 137 | Purrpetrator | Saboteur | 2 of 3 | 58 | 101 | 45 | 61 | 52 | 118 | **435** | 2 |
+| 138 | Catastrophe | Saboteur | 3 of 3 | 75 | 129 | 58 | 79 | 66 | 137 | **544** | 2 |
+| 139 | Ingrat | Saboteur | 1 of 3 | 72 | 51 | 60 | 60 | 66 | 33 | **342** | 1 |
+| 140 | Ratchet | Saboteur | 2 of 3 | 101 | 72 | 83 | 84 | 92 | 39 | **471** | 2 |
+| 141 | Bureaucrat | Saboteur | 3 of 3 | 129 | 92 | 107 | 107 | 118 | 46 | **599** | 3 |
+| 142 | Mothball | Saboteur | 1 of 2 | 44 | 29 | 36 | 104 | 63 | 81 | **357** | 1 |
+| 143 | Motheaten | Saboteur | 2 of 2 | 64 | 43 | 53 | 151 | 91 | 101 | **503** | 2 |
+| 144 | Squabble | Saboteur | 1 of 2 | 59 | 71 | 50 | 47 | 49 | 89 | **365** | 1 |
+| 145 | Coodetat | Saboteur | 2 of 2 | 86 | 103 | 72 | 68 | 71 | 111 | **511** | 2 |
+| 146 | Weevilish | Saboteur | 1 of 2 | 48 | 94 | 78 | 27 | 50 | 61 | **358** | 1 |
+| 147 | Weevildoer | Saboteur | 2 of 2 | 70 | 137 | 113 | 39 | 72 | 77 | **508** | 2 |
+| 148 | Redtapeworm | Saboteur | single | 140 | 49 | 67 | 109 | 93 | 20 | **478** | 2 |
+| 149 | Scapegoat | Saboteur | single | 119 | 109 | 83 | 55 | 109 | 50 | **525** | 2 |
 | 150 | Melancollie (legendary) | Mystic | single | 122 | 71 | 92 | 148 | 112 | 112 | **657** | 2 |
 | 151 | Dozerman (legendary) | Nurturer | single | 152 | 104 | 116 | 127 | 135 | 60 | **694** | 3 |
 | 152 | Hangryhound (legendary) | Berserker | single | 121 | 151 | 86 | 80 | 86 | 119 | **643** | 2 |
-| 153 | Corgiggle (legendary) | Trickster | single | 98 | 115 | 89 | 115 | 94 | 161 | **672** | 2 |
+| 153 | Corgiggle (legendary) | Trickster | single | 100 | 117 | 91 | 117 | 96 | 164 | **685** | 2 |
 | 154 | Gustlet | Flurry | 1 of 3 | 60 | 48 | 37 | 75 | 55 | 92 | **367** | 1 |
 | 155 | Squallwing | Flurry | 2 of 3 | 71 | 57 | 44 | 89 | 65 | 94 | **420** | 1 |
 | 156 | Tempestrel | Flurry | 3 of 3 | 95 | 76 | 59 | 118 | 86 | 113 | **547** | 2 |
@@ -169,13 +169,13 @@ Every Nixie's base stats as the game uses them. Written by `npm run stats` from 
 | 161 | Sandspinner | Flurry | 2 of 2 | 59 | 133 | 69 | 35 | 93 | 117 | **506** | 1 |
 | 162 | Sunflit | Flurry | single | 50 | 65 | 50 | 114 | 82 | 149 | **510** | 1 |
 | 163 | Galemantis | Flurry | single | 76 | 135 | 80 | 45 | 65 | 119 | **520** | 2 |
-| 164 | Rumblecalf | Slugger | 1 of 3 | 72 | 77 | 55 | 17 | 35 | 45 | **301** | 1 |
-| 165 | Tremorox | Slugger | 2 of 3 | 98 | 104 | 75 | 23 | 48 | 53 | **401** | 2 |
+| 164 | Rumblecalf | Slugger | 1 of 3 | 74 | 79 | 57 | 17 | 36 | 46 | **309** | 1 |
+| 165 | Tremorox | Slugger | 2 of 3 | 102 | 108 | 78 | 24 | 49 | 54 | **415** | 2 |
 | 166 | Seismobison | Slugger | 3 of 3 | 123 | 130 | 94 | 29 | 59 | 59 | **494** | 2 |
-| 167 | Cindersnap | Slugger | 1 of 3 | 55 | 82 | 62 | 34 | 28 | 35 | **296** | 1 |
-| 168 | Lavajaw | Slugger | 2 of 3 | 75 | 112 | 84 | 46 | 38 | 41 | **396** | 2 |
+| 167 | Cindersnap | Slugger | 1 of 3 | 57 | 84 | 64 | 35 | 29 | 36 | **305** | 1 |
+| 168 | Lavajaw | Slugger | 2 of 3 | 78 | 115 | 87 | 48 | 40 | 42 | **410** | 2 |
 | 169 | Magmagator | Slugger | 3 of 3 | 94 | 139 | 105 | 57 | 48 | 46 | **489** | 2 |
-| 170 | Lodebeetle | Slugger | 1 of 2 | 42 | 84 | 73 | 47 | 61 | 35 | **342** | 1 |
+| 170 | Lodebeetle | Slugger | 1 of 2 | 43 | 87 | 76 | 49 | 63 | 36 | **354** | 1 |
 | 171 | Magnestag | Slugger | 2 of 2 | 59 | 119 | 103 | 67 | 86 | 42 | **476** | 2 |
 | 172 | Meteorhawk | Slugger | single | 65 | 135 | 56 | 59 | 57 | 123 | **495** | 1 |
 | 173 | Thunderyak | Slugger | single | 120 | 104 | 81 | 84 | 75 | 38 | **502** | 2 |
@@ -189,10 +189,10 @@ Every Nixie's base stats as the game uses them. Written by `npm run stats` from 
 | 181 | Ferroboar | Bulwark | 2 of 2 | 92 | 123 | 144 | 31 | 72 | 61 | **523** | 3 |
 | 182 | Reefwarden | Bulwark | single | 80 | 41 | 128 | 102 | 133 | 43 | **527** | 3 |
 | 183 | Basalthorn | Bulwark | single | 135 | 113 | 131 | 26 | 97 | 36 | **538** | 4 |
-| 184 | Glimkit | Mystic | 1 of 3 | 44 | 38 | 32 | 77 | 39 | 81 | **311** | 1 |
+| 184 | Glimkit | Mystic | 1 of 3 | 43 | 38 | 31 | 76 | 39 | 79 | **306** | 1 |
 | 185 | Astrafox | Mystic | 2 of 3 | 63 | 55 | 45 | 110 | 56 | 99 | **428** | 1 |
 | 186 | Nebulafox | Mystic | 3 of 3 | 81 | 71 | 59 | 143 | 73 | 117 | **544** | 1 |
-| 187 | Glowray | Mystic | 1 of 3 | 65 | 22 | 55 | 69 | 55 | 34 | **300** | 1 |
+| 187 | Glowray | Mystic | 1 of 3 | 63 | 21 | 54 | 68 | 54 | 33 | **293** | 1 |
 | 188 | Auroray | Mystic | 2 of 3 | 92 | 31 | 78 | 99 | 78 | 42 | **420** | 1 |
 | 189 | Borealmanta | Mystic | 3 of 3 | 120 | 41 | 102 | 128 | 102 | 49 | **542** | 2 |
 | 190 | Lunette | Mystic | 1 of 2 | 61 | 31 | 50 | 75 | 82 | 60 | **359** | 1 |
@@ -239,26 +239,26 @@ Every Nixie's base stats as the game uses them. Written by `npm run stats` from 
 | 231 | Wrathbadger | Berserker | 2 of 2 | 92 | 121 | 104 | 30 | 95 | 50 | **492** | 2 |
 | 232 | Ashmandrill | Berserker | single | 88 | 125 | 80 | 55 | 50 | 111 | **509** | 2 |
 | 233 | Glaciersaber | Berserker | single | 114 | 146 | 75 | 30 | 45 | 85 | **495** | 2 |
-| 234 | Shadekit | Trickster | 1 of 3 | 49 | 62 | 32 | 20 | 42 | 81 | **286** | 1 |
-| 235 | Duskprowl | Trickster | 2 of 3 | 75 | 95 | 50 | 31 | 64 | 107 | **422** | 1 |
-| 236 | Umbralynx | Trickster | 3 of 3 | 98 | 125 | 65 | 40 | 84 | 127 | **539** | 1 |
-| 237 | Huelet | Trickster | 1 of 3 | 40 | 25 | 42 | 60 | 50 | 67 | **284** | 1 |
-| 238 | Prismcuttle | Trickster | 2 of 3 | 61 | 38 | 64 | 92 | 76 | 88 | **419** | 1 |
-| 239 | Mirrorcuttle | Trickster | 3 of 3 | 80 | 50 | 84 | 120 | 99 | 104 | **537** | 1 |
-| 240 | Hazepup | Trickster | 1 of 2 | 50 | 64 | 41 | 64 | 44 | 108 | **371** | 1 |
-| 241 | Miragejackal | Trickster | 2 of 2 | 74 | 95 | 61 | 95 | 65 | 137 | **527** | 1 |
-| 242 | Glintfisher | Trickster | single | 56 | 125 | 47 | 90 | 47 | 150 | **515** | 1 |
-| 243 | Wispferret | Trickster | single | 103 | 70 | 63 | 100 | 73 | 124 | **533** | 1 |
-| 244 | Omenling | Saboteur | 1 of 3 | 47 | 47 | 41 | 78 | 50 | 69 | **332** | 1 |
-| 245 | Hexcrow | Saboteur | 2 of 3 | 66 | 65 | 58 | 109 | 70 | 83 | **451** | 2 |
-| 246 | Dirgeraven | Saboteur | 3 of 3 | 84 | 84 | 74 | 140 | 90 | 96 | **568** | 2 |
-| 247 | Chillspin | Saboteur | 1 of 3 | 44 | 69 | 56 | 56 | 47 | 55 | **327** | 1 |
-| 248 | Frostweaver | Saboteur | 2 of 3 | 62 | 96 | 78 | 78 | 66 | 66 | **446** | 2 |
-| 249 | Winterwidow | Saboteur | 3 of 3 | 79 | 123 | 100 | 100 | 84 | 76 | **562** | 2 |
-| 250 | Parchick | Saboteur | 1 of 2 | 76 | 83 | 52 | 46 | 55 | 65 | **377** | 1 |
-| 251 | Droughtwing | Saboteur | 2 of 2 | 111 | 121 | 76 | 67 | 79 | 81 | **535** | 2 |
-| 252 | Abyssangler | Saboteur | single | 116 | 67 | 95 | 134 | 84 | 36 | **532** | 2 |
-| 253 | Eclipsehyena | Saboteur | single | 95 | 140 | 79 | 78 | 63 | 96 | **551** | 2 |
+| 234 | Shadekit | Trickster | 1 of 3 | 50 | 64 | 33 | 20 | 43 | 83 | **293** | 1 |
+| 235 | Duskprowl | Trickster | 2 of 3 | 76 | 97 | 51 | 31 | 65 | 109 | **429** | 1 |
+| 236 | Umbralynx | Trickster | 3 of 3 | 100 | 127 | 66 | 41 | 85 | 129 | **548** | 1 |
+| 237 | Huelet | Trickster | 1 of 3 | 41 | 25 | 43 | 61 | 51 | 68 | **289** | 1 |
+| 238 | Prismcuttle | Trickster | 2 of 3 | 63 | 39 | 65 | 93 | 78 | 90 | **428** | 1 |
+| 239 | Mirrorcuttle | Trickster | 3 of 3 | 82 | 51 | 85 | 122 | 101 | 106 | **547** | 1 |
+| 240 | Hazepup | Trickster | 1 of 2 | 51 | 65 | 42 | 65 | 45 | 110 | **378** | 1 |
+| 241 | Miragejackal | Trickster | 2 of 2 | 75 | 97 | 62 | 97 | 66 | 140 | **537** | 1 |
+| 242 | Glintfisher | Trickster | single | 58 | 127 | 48 | 92 | 48 | 153 | **526** | 1 |
+| 243 | Wispferret | Trickster | single | 105 | 71 | 64 | 102 | 75 | 126 | **543** | 1 |
+| 244 | Omenling | Saboteur | 1 of 3 | 46 | 46 | 40 | 76 | 49 | 68 | **325** | 1 |
+| 245 | Hexcrow | Saboteur | 2 of 3 | 65 | 64 | 57 | 107 | 69 | 81 | **443** | 2 |
+| 246 | Dirgeraven | Saboteur | 3 of 3 | 83 | 82 | 72 | 137 | 88 | 95 | **557** | 2 |
+| 247 | Chillspin | Saboteur | 1 of 3 | 43 | 67 | 55 | 55 | 46 | 54 | **320** | 1 |
+| 248 | Frostweaver | Saboteur | 2 of 3 | 61 | 94 | 77 | 77 | 65 | 64 | **438** | 2 |
+| 249 | Winterwidow | Saboteur | 3 of 3 | 78 | 120 | 98 | 98 | 83 | 75 | **552** | 2 |
+| 250 | Parchick | Saboteur | 1 of 2 | 75 | 81 | 51 | 45 | 53 | 64 | **369** | 1 |
+| 251 | Droughtwing | Saboteur | 2 of 2 | 109 | 118 | 75 | 66 | 78 | 80 | **526** | 2 |
+| 252 | Abyssangler | Saboteur | single | 114 | 66 | 93 | 131 | 83 | 35 | **522** | 2 |
+| 253 | Eclipsehyena | Saboteur | single | 93 | 137 | 78 | 77 | 62 | 95 | **542** | 2 |
 
 ## Highest in each stat
 
@@ -269,16 +269,15 @@ Ties share a place, so a list can run past ten.
 | Place | Nixie | Total | Playstyle | Form |
 | -: | :- | -: | :- | :- |
 | 1 | #151 Dozerman | 694 | Nurturer | single |
-| 2 | #153 Corgiggle | 672 | Trickster | single |
+| 2 | #153 Corgiggle | 685 | Trickster | single |
 | 3 | #150 Melancollie | 657 | Mystic | single |
 | 4 | #152 Hangryhound | 643 | Berserker | single |
-| 5 | #141 Bureaucrat | 611 | Saboteur | 3 of 3 |
+| 5 | #141 Bureaucrat | 599 | Saboteur | 3 of 3 |
 | 6 | #67 Jaguarattle | 583 | Venom | 3 of 3 |
 | 7 | #212 Briarhart | 572 | Spiker | single |
-| 8 | #246 Dirgeraven | 568 | Saboteur | 3 of 3 |
-| 9 | #196 Scourgefin | 567 | Venom | 3 of 3 |
-| 10 | #82 Quillotine | 563 | Spiker | 3 of 3 |
-| 10 | #209 Sunthorn | 563 | Spiker | 3 of 3 |
+| 8 | #196 Scourgefin | 567 | Venom | 3 of 3 |
+| 9 | #82 Quillotine | 563 | Spiker | 3 of 3 |
+| 9 | #209 Sunthorn | 563 | Spiker | 3 of 3 |
 
 ### HP
 
@@ -291,9 +290,9 @@ Ties share a place, so a list can run past ten.
 | 5 | #70 Bufoon | 148 | Venom | 3 of 3 |
 | 6 | #38 Hippowham | 144 | Slugger | single |
 | 6 | #51 Purrloaf | 144 | Bulwark | single |
-| 8 | #148 Redtapeworm | 143 | Saboteur | single |
-| 9 | #85 Cactastrophe | 142 | Spiker | 3 of 3 |
-| 9 | #221 Grovebear | 142 | Nurturer | 2 of 2 |
+| 8 | #85 Cactastrophe | 142 | Spiker | 3 of 3 |
+| 8 | #221 Grovebear | 142 | Nurturer | 2 of 2 |
+| 10 | #148 Redtapeworm | 140 | Saboteur | single |
 
 ### Attack
 
@@ -306,10 +305,9 @@ Ties share a place, so a list can run past ten.
 | 5 | #121 Cockadoodoom | 146 | Berserker | single |
 | 5 | #233 Glaciersaber | 146 | Berserker | single |
 | 7 | #120 Tantrumpet | 142 | Berserker | single |
-| 8 | #147 Weevildoer | 140 | Saboteur | 2 of 2 |
-| 8 | #253 Eclipsehyena | 140 | Saboteur | single |
-| 10 | #67 Jaguarattle | 139 | Venom | 3 of 3 |
-| 10 | #169 Magmagator | 139 | Slugger | 3 of 3 |
+| 8 | #67 Jaguarattle | 139 | Venom | 3 of 3 |
+| 8 | #169 Magmagator | 139 | Slugger | 3 of 3 |
+| 10 | #212 Briarhart | 138 | Spiker | single |
 
 ### Defense
 
@@ -331,14 +329,14 @@ Ties share a place, so a list can run past ten.
 | Place | Nixie | Sp. Atk | Playstyle | Form |
 | -: | :- | -: | :- | :- |
 | 1 | #55 Chandelich | 158 | Mystic | 3 of 3 |
-| 2 | #143 Motheaten | 154 | Saboteur | 2 of 2 |
+| 2 | #143 Motheaten | 151 | Saboteur | 2 of 2 |
 | 3 | #150 Melancollie | 148 | Mystic | single |
 | 3 | #222 Hearthdove | 148 | Nurturer | single |
 | 5 | #109 Casserowl | 144 | Nurturer | single |
 | 6 | #186 Nebulafox | 143 | Mystic | 3 of 3 |
 | 7 | #203 Gloamloris | 141 | Venom | single |
-| 8 | #246 Dirgeraven | 140 | Saboteur | 3 of 3 |
-| 9 | #96 Llamazing | 139 | Nurturer | 3 of 3 |
+| 8 | #96 Llamazing | 139 | Nurturer | 3 of 3 |
+| 9 | #246 Dirgeraven | 137 | Saboteur | 3 of 3 |
 | 10 | #219 Solaceswan | 136 | Nurturer | 3 of 3 |
 
 ### Sp. Def
@@ -360,16 +358,16 @@ Ties share a place, so a list can run past ten.
 
 | Place | Nixie | Speed | Playstyle | Form |
 | -: | :- | -: | :- | :- |
-| 1 | #130 Polecatapult | 178 | Trickster | 3 of 3 |
-| 2 | #153 Corgiggle | 161 | Trickster | single |
-| 3 | #129 Stoatally | 151 | Trickster | 2 of 3 |
-| 4 | #12 Pecktacular | 150 | Flurry | 3 of 3 |
-| 4 | #242 Glintfisher | 150 | Trickster | single |
+| 1 | #130 Polecatapult | 182 | Trickster | 3 of 3 |
+| 2 | #153 Corgiggle | 164 | Trickster | single |
+| 3 | #129 Stoatally | 154 | Trickster | 2 of 3 |
+| 4 | #242 Glintfisher | 153 | Trickster | single |
+| 5 | #12 Pecktacular | 150 | Flurry | 3 of 3 |
+| 6 | #134 Acrobat | 149 | Trickster | 2 of 2 |
 | 6 | #162 Sunflit | 149 | Flurry | single |
-| 7 | #134 Acrobat | 146 | Trickster | 2 of 2 |
 | 8 | #117 Chihuahorror | 145 | Berserker | 2 of 2 |
 | 9 | #159 Fulgurfly | 141 | Flurry | 3 of 3 |
-| 10 | #138 Catastrophe | 140 | Saboteur | 3 of 3 |
+| 10 | #241 Miragejackal | 140 | Trickster | 2 of 2 |
 
 ## Playstyle averages (fully grown forms, legendaries included)
 
@@ -383,5 +381,5 @@ Ties share a place, so a list can run past ten.
 | Spiker | 12 | 94 | 100 | 128 | 66 | 99 | 54 | 541 |
 | Nurturer | 13 | 116 | 82 | 86 | 106 | 101 | 58 | 548 |
 | Berserker | 12 | 100 | 130 | 72 | 56 | 61 | 89 | 508 |
-| Trickster | 12 | 82 | 94 | 69 | 88 | 76 | 128 | 537 |
-| Saboteur | 12 | 99 | 101 | 82 | 95 | 86 | 78 | 541 |
+| Trickster | 12 | 84 | 95 | 70 | 90 | 77 | 131 | 547 |
+| Saboteur | 12 | 97 | 99 | 81 | 93 | 85 | 77 | 531 |
