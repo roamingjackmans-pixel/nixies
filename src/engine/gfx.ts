@@ -113,14 +113,31 @@ export function text(c: Ctx, str: string, x: number, y: number, o: TextOpts = {}
   else if (o.align === 'right') x -= w;
   x = Math.round(x);
   y = Math.round(y);
-  if (o.shadow) {
-    const s = atlas(f, o.shadow);
-    run(c, s, f, str, x + 1, y);
-    run(c, s, f, str, x, y + 1);
-    run(c, s, f, str, x + 1, y + 1);
-  }
-  run(c, atlas(f, o.color ?? INK), f, str, x, y);
+  if (w > 0) c.drawImage(line(f, str, w, o.color ?? INK, o.shadow ?? null), x, y);
   return x + w;
+}
+
+/**
+ * Each line of text drawn once into a picture of its own and kept: a letter is four little copies (three of them its
+ * shadow), so a battle screen was some 250 draws a frame and is now a few dozen.
+ */
+const lines = new Map<string, HTMLCanvasElement>();
+function line(f: FontDef, str: string, w: number, color: string, shadow: string | null): HTMLCanvasElement {
+  const key = `${f === TINY ? 't' : 'm'}${color}${shadow ?? ''}\u0000${str}`;
+  let img = lines.get(key);
+  if (img) return img;
+  if (lines.size >= 800) lines.clear();
+  img = makeCanvas(w + 2, f.h + 1);
+  const g = ctxOf(img);
+  if (shadow) {
+    const s = atlas(f, shadow);
+    run(g, s, f, str, 1, 0);
+    run(g, s, f, str, 0, 1);
+    run(g, s, f, str, 1, 1);
+  }
+  run(g, atlas(f, color), f, str, 0, 0);
+  lines.set(key, img);
+  return img;
 }
 
 /** dark text with the light FireRed shadow, for white windows */
