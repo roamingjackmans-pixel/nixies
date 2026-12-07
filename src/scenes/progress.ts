@@ -13,7 +13,7 @@ import { addBond, allStats, evolve, evolvesInto, gainXp, nameOf, shareEffort, te
 import { CAKE, cakewalk } from '../world/trainers';
 import { count } from '../game/records';
 import { capSetter, levelCap, xpTimes } from '../world/rules';
-import { G, registerCaught, stat } from '../game/state';
+import { G, flag, registerCaught, setFlag, stat } from '../game/state';
 import { STAT_SHORT, STATS, type Nixie } from '../game/types';
 
 /** offer a new move: the player picks one of the five to replace, or keeps things as they are */
@@ -182,7 +182,11 @@ export async function awardBattle(state: BattleState, me: number, trainer: boole
     // (a Nuzlocke's dead earn nothing, even from a Nixie they knocked out before they fell)
     if (!n || n.dead) continue;
     if (cap !== null && n.lv >= cap) {
-      capped.push(nameOf(n));
+      // said once for each Nixie at each cap: not again until you beat the Master Tamer and the cap goes up (2026-12-06)
+      if (flag(`capTold_${n.uid}`) !== cap) {
+        capped.push(nameOf(n));
+        setFlag(`capTold_${n.uid}`, cap);
+      }
       continue;
     }
     let total = 0;

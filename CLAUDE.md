@@ -117,7 +117,9 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   Normy (world/maps.ts, trainers.ts): each Master Tamer and the Champion exactly at their cap, the zone's wild Nixies
   and tamers below, the League Four just under the Champion. Cakewalk and Hardcore move every level along the line
   through `CAPS` (`levelIn`): Cakewalk all foes, Hardcore the bosses (route tamers get `HARD.route` levels).
-  `tests/unit/difficulty.test.ts` checks every cap. Change a written level and keep each boss on its cap.
+  `tests/unit/difficulty.test.ts` checks every cap. Change a written level and keep each boss on its cap. A Nixie at
+  the cap is told so after one battle, then not again until the cap goes up (2026-12-06: the flag `capTold_<uid>`
+  holds the cap it was told at; `awardBattle` in scenes/progress.ts).
 - Effort (2026-12-04): every foe beaten gives its full effort to every Nixie in the party but the dead, out or not,
   knocked out or not, at the level cap or not (`shareEffort` in calc.ts). Experience is still shared as before. Effort
   counts in full in Defense and Sp. Def: `DEF_SCALE` (0.7) lowers only the base and genes part of those two.
