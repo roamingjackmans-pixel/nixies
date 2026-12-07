@@ -1,7 +1,7 @@
 // Boot: set up the screen, input and sound, find a save (this device or the cloud), show the title, then play.
 // first, so the browser's one install offer is caught however early it comes
 import { isInstalledApp, isIos } from './net/install';
-import { pauseAudio, setVolume, unlockAudio } from './engine/audio';
+import { hasVolume, pauseAudio, setVolume, unlockAudio } from './engine/audio';
 import { startFullscreen } from './engine/fullscreen';
 import { pop, push, startLoop } from './engine/core';
 import { initScreen } from './engine/gfx';
@@ -9,7 +9,7 @@ import { initInput } from './engine/input';
 import { initPad, setPadAlways } from './engine/pad';
 import { fadeIn, fadeOut, uiOpts } from './engine/ui';
 import { G, type Save } from './game/state';
-import { adopt, knownCloudSaves, leaveGame, resume, retireRun, saveIsLive, saveOnExit, saveSoon } from './net/cloud';
+import { adopt, knownCloudSaves, leaveGame, readAllLocal, resume, retireRun, saveIsLive, saveOnExit, saveSoon } from './net/cloud';
 import { linkDesk } from './net/link';
 import { startUpdates } from './net/update';
 import { Overworld } from './scenes/overworld';
@@ -31,6 +31,12 @@ async function boot(): Promise<void> {
     if (document.hidden) saveOnExit();
   });
   window.addEventListener('pagehide', saveOnExit);
+  // the volume is this device's (title > Settings); a device that has none yet takes it from its newest save, where it
+  // used to be kept, so a game that was muted stays muted
+  if (!hasVolume()) {
+    const newest = readAllLocal().reduce<Save | null>((a, b) => (b && (!a || b.updated > a.updated) ? b : a), null);
+    if (newest?.opts && typeof newest.opts.sound === 'number') setVolume(newest.opts.sound, newest.opts.music);
+  }
   window.addEventListener('nx-options', () => setPadAlways(G.save.opts.pad));
   startLoop();
 
@@ -51,7 +57,6 @@ async function boot(): Promise<void> {
     adopt(save, slot);
     const o = save.opts;
     uiOpts.textSpeed = o.text;
-    setVolume(o.sound, o.music);
     setPadAlways(o.pad);
     if (save.flags.starter) setRivalStarter(save.flags.starter);
     let left!: () => void;

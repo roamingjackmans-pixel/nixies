@@ -280,6 +280,9 @@ export function installDebug(ow: Overworld): void {
       if (t.items) return { kind: 'menu', labels: t.items.map((i) => i.label), title: t.o?.title };
       if (t.lines) return { kind: 'text', text: t.lines.join(' ') };
       if (t.mode) return { kind: 'battle' };
+      // the pause menu's Map: the place under the cursor, or the place whose Nixies are open
+      const map = t as unknown as { kind?: string; place?: () => string; zone?: () => string | null };
+      if (map.kind === 'map') return { kind: 'map', title: map.zone?.() ?? undefined, text: map.place?.() };
       return { kind: 'other' };
     },
     /** wait for a menu that has this choice, pressing A through any text on the way, then choose it */

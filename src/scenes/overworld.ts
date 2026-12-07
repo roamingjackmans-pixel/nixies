@@ -22,6 +22,8 @@ import { tileAt, type MapDef, type NpcDef } from '../world/types';
 import { fightTrainer, fightWild, rollWild } from './encounter';
 import { daycare, eggScreen, hatchEgg } from './daycare';
 import { bagScreen, dexScreen, infoScreen, partyScreen } from './menus';
+import { worldMap } from './worldmap';
+import { placeOf } from '../world/habitat';
 import { bondCheck, careHeal, judge, moveTutor, playPen, shadyTrader, shop, tapeShop } from './town';
 
 const DX = [0, 0, -1, 1];
@@ -697,13 +699,14 @@ export class Overworld implements Layer {
       // no Close: B, a tap outside the menu or the Menu button again closes it ("extra" returns -2 - n for Menu)
       // Info holds the Playstyles guide, the Glossary, your Tamer Card and Options, as tabs
       // Eggs only shows while you are carrying some
-      const items = ['Nixies', ...(G.save.eggs.length ? ['Eggs'] : []), 'Bag', 'Nixipedia', 'Info', 'Save', 'Quit'];
+      const items = ['Nixies', ...(G.save.eggs.length ? ['Eggs'] : []), 'Bag', 'Nixipedia', 'Map', 'Info', 'Save', 'Quit'];
       const i = await choose(items.map((label) => ({ label, disabled: label === 'Nixipedia' && !have('nixipedia') })), { x: W - 4, right: true, y: 4, title: G.save.name, extra: true });
       const pick = items[i] ?? '';
       if (pick === 'Nixies') await partyScreen();
       else if (pick === 'Eggs') await eggScreen();
       else if (pick === 'Bag') await bagScreen();
       else if (pick === 'Nixipedia') await dexScreen();
+      else if (pick === 'Map') await worldMap(placeOf(this.map.id));
       else if (pick === 'Info') await infoScreen();
       else if (pick === 'Save') {
         this.hooks.save();

@@ -5,7 +5,9 @@ import { SPECIES, sid } from '../../src/data/species';
 import { TINY, hasGlyph, measure, wrap } from '../../src/engine/font';
 import { WHERE_TEXT } from '../../src/scenes/menus';
 import { REGION_H, REGION_W, placeAt } from '../../src/scenes/regionmap';
-import { REGION, growsFrom, habitats, placeOf, roads } from '../../src/world/habitat';
+import { REGION, areaKinds, areaWilds, growsFrom, habitats, placeOf, roads } from '../../src/world/habitat';
+import { stepFrom } from '../../src/scenes/worldmap';
+import { BANDS } from '../../src/game/clock';
 import { allMapIds, getMap, hasMap } from '../../src/world/maps';
 import { areaOf, wildAreas } from '../../src/world/rules';
 
@@ -118,5 +120,41 @@ describe('where Nixies live', () => {
     }
     // the longest "grows from" line still fits above the bottom of the panel
     expect(wrap(`${WHERE_TEXT.nowhere} It grows from Motherclucker.`, 88, TINY).length).toBeLessThanOrEqual(8);
+  });
+});
+
+describe('the pause menu Map', () => {
+  it('the arrows lead from Dozewater to every place on the map, and back', () => {
+    const all = Object.keys(REGION);
+    for (const start of ['dozewater', 'plateau']) {
+      const seen = new Set<string>([start]);
+      const todo = [start];
+      while (todo.length) {
+        const at = todo.pop()!;
+        for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
+          const to = stepFrom(at, dx, dy);
+          if (to && !seen.has(to)) {
+            seen.add(to);
+            todo.push(to);
+          }
+        }
+      }
+      expect(all.filter((a) => !seen.has(a)), start).toEqual([]);
+    }
+  });
+
+  it('shows every place with wild Nixies: at least four kinds a light, at most eight to a page, and its rare one', () => {
+    for (const a of wildAreas()) {
+      const w = areaWilds(a);
+      for (const b of BANDS) {
+        // (the water counted in, as world/maps.ts counts it)
+        expect(w[b].length, `${a} ${b}`).toBeLessThanOrEqual(8);
+        expect(w[b].length, `${a} ${b}`).toBeGreaterThanOrEqual(4);
+        expect(w[b].filter((x) => x.rare).length, `${a} ${b}`).toBeGreaterThanOrEqual(1);
+      }
+      expect(areaKinds(a).length, a).toBeGreaterThan(0);
+    }
+    // towns have none (outside a Soullocke)
+    expect(areaKinds('pebblebrook')).toEqual([]);
   });
 });

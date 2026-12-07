@@ -211,20 +211,35 @@ test('a FlashGames run under the service worker starts and leaves the save alone
   expect(errors).toEqual([]);
 });
 
-test('Fullscreen on the title goes in and out of full screen, and the choice comes back on the next start', async ({ page }) => {
+/** title (no save here): New game, Soullocke, Settings, Sign in; Settings: Sound, Music, Fullscreen, Back */
+const TITLE_ROWS = ['New game', 'Soullocke', 'Settings', 'Sign in'];
+const SETTING_ROWS = ['Sound', 'Music', 'Fullscreen'];
+/** title > Settings, onto one row of it (A on that row changes it; B goes back to the title) */
+async function toSetting(page: Page, row: string): Promise<void> {
+  for (let i = 0; i < TITLE_ROWS.indexOf('Settings'); i++) {
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(150);
+  }
+  await page.keyboard.press('z');
+  await page.waitForTimeout(400);
+  for (let i = 0; i < SETTING_ROWS.indexOf(row); i++) {
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(150);
+  }
+}
+
+test('Fullscreen in the title Settings goes in and out of full screen, and the choice comes back on the next start', async ({ page }) => {
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   live = IDS[3];
   const full = (): Promise<boolean> => page.evaluate(() => !!document.fullscreenElement).catch(() => false);
   const pick = async (label: string): Promise<void> => {
-    // the title menu (no save here): New game, Soullocke, Sign in, Fullscreen; walk down to the row, then A
-    const rows = ['New game', 'Soullocke', 'Sign in', 'Fullscreen'];
-    for (let i = 0; i < rows.indexOf(label); i++) {
-      await page.keyboard.press('ArrowDown');
-      await page.waitForTimeout(150);
-    }
+    await toSetting(page, label);
     await page.keyboard.press('z');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('x');
+    await page.waitForTimeout(300);
   };
   await page.goto(`${ORIGIN}${BASE}`);
   await page.waitForSelector('#screen');
@@ -254,5 +269,37 @@ test('Fullscreen on the title goes in and out of full screen, and the choice com
   await page.keyboard.press('x');
   await page.waitForTimeout(500);
   expect(await full()).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('Sound and music are set in the title Settings and kept on the device: muted stays muted next time', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  live = IDS[3];
+  const stored = (): Promise<{ sound: number; music: number } | null> => page.evaluate(() => JSON.parse(localStorage.getItem('nixies.volume.v1') ?? 'null'));
+  await page.goto(`${ORIGIN}${BASE}`);
+  await page.waitForSelector('#screen');
+  await page.waitForTimeout(2500);
+  await page.keyboard.press('x');
+  await page.waitForTimeout(300);
+  // Sound all the way down (from 7), then Music (from 5)
+  await toSetting(page, 'Sound');
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(100);
+  }
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(150);
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(100);
+  }
+  expect(await stored()).toEqual({ sound: 0, music: 0 });
+  await page.reload();
+  await page.waitForSelector('#screen');
+  await page.waitForTimeout(2500);
+  // still muted on the next start, before any save is chosen
+  expect(await stored()).toEqual({ sound: 0, music: 0 });
   expect(errors).toEqual([]);
 });

@@ -3,11 +3,11 @@
 import { CH_H, CH_TOP, CH_W } from '../art/chars';
 import { charSprite, nixieSprite } from '../art/sprites';
 import { SPECIES } from '../data/species';
-import { music, sfx } from '../engine/audio';
+import { music, setVolume, sfx, volumes } from '../engine/audio';
 import { pop, push, type Layer } from '../engine/core';
 import { button, h, openPanel, promptText } from '../engine/dom';
 import { H, W, box, ctxOf, ink, lit, makeCanvas, rect, text, tiny, type Ctx } from '../engine/gfx';
-import { FULLSCREEN_TEXT, fullscreenChanged, fullscreenSupported, isFullscreen, toggleFullscreen } from '../engine/fullscreen';
+import { FULLSCREEN_TEXT, fullscreenSupported, isFullscreen, toggleFullscreen } from '../engine/fullscreen';
 import { ask, choose, fadeIn, fadeOut, hint, INTERRUPTED, para, pickScreen, say } from '../engine/ui';
 import { NO_RULES, memorialOf, newSave, type Rules, type Save } from '../game/state';
 import { Api, setToken, type ApiError } from '../net/api';
@@ -320,8 +320,8 @@ export async function titleScreen(cloudSaves: (Save | null)[]): Promise<{ save: 
       if (cont >= 0) items.push({ label: SLOT_TEXT.load });
       const fallen = readMemorials();
       if (fallen.length) items.push({ label: SLOT_TEXT.memorial });
+      items.push({ label: SETTINGS_TEXT.label });
       items.push({ label: cloud.user ? 'Sign out' : 'Sign in' });
-      if (fullscreenSupported()) items.push({ label: FULLSCREEN_TEXT.label, right: isFullscreen() ? FULLSCREEN_TEXT.on : FULLSCREEN_TEXT.off });
       const offer = installOffer();
       if (offer) items.push({ label: INSTALL_TEXT.label });
       let cur = keep;
@@ -339,7 +339,7 @@ export async function titleScreen(cloudSaves: (Save | null)[]): Promise<{ save: 
         cancel: null,
         start: cur,
         onMove: (k) => (cur = k),
-        interrupt: Promise.race([installChanged(), fullscreenChanged()]),
+        interrupt: installChanged(),
       });
       setTitleIdle(false);
       if (i === INTERRUPTED) {
@@ -347,9 +347,9 @@ export async function titleScreen(cloudSaves: (Save | null)[]): Promise<{ save: 
         continue;
       }
       const label = items[i]!.label;
-      if (label === FULLSCREEN_TEXT.label) {
+      if (label === SETTINGS_TEXT.label) {
         keep = i;
-        toggleFullscreen();
+        await settingsScreen();
         continue;
       }
       if (label === INSTALL_TEXT.label) {
@@ -451,6 +451,63 @@ export async function titleScreen(cloudSaves: (Save | null)[]): Promise<{ save: 
   } finally {
     await fadeOut(250);
     pop(back);
+  }
+}
+
+export const SETTINGS_TEXT = {
+  label: 'Settings',
+  title: 'SETTINGS',
+  note: 'Kept on this device for every save, and for FlashGames: mute it here and it stays quiet next time.',
+};
+
+/** title > Settings: sound and music volume (this device's, src/engine/audio.ts) and full screen where there is one */
+export async function settingsScreen(): Promise<void> {
+  const rows: [string, () => string, (d: number) => void][] = [
+    ['Sound', () => `${Math.round(volumes().sound * 10)}`, (d) => {
+      const v = volumes();
+      setVolume(Math.max(0, Math.min(1, Math.round((v.sound + d * 0.1) * 10) / 10)), v.music);
+    }],
+    ['Music', () => `${Math.round(volumes().music * 10)}`, (d) => {
+      const v = volumes();
+      setVolume(v.sound, Math.max(0, Math.min(1, Math.round((v.music + d * 0.1) * 10) / 10)));
+    }],
+  ];
+  if (fullscreenSupported()) rows.push([FULLSCREEN_TEXT.label, () => (isFullscreen() ? FULLSCREEN_TEXT.on : FULLSCREEN_TEXT.off), () => toggleFullscreen()]);
+  const back = rows.length;
+  const rowY = (row: number): number => 28 + row * 18;
+  let cur = 0;
+  for (;;) {
+    const r = await pickScreen({
+      count: rows.length + 1,
+      start: cur,
+      lr: true,
+      onMove: (i) => (cur = i),
+      rect: (i) => [10, rowY(i) - 4, 220, 16],
+      draw(c, i) {
+        rect(c, 0, 0, W, H, '#3a6ea5');
+        for (let y = 0; y < H; y += 8) rect(c, 0, y, W, 1, '#2c5888');
+        rect(c, 0, 0, W, 14, '#283848');
+        lit(c, SETTINGS_TEXT.title, 6, 3);
+        box(c, 6, 18, 228, rowY(back) + 12 - 18, 'plain');
+        rows.forEach(([label, val], k) => {
+          const y = rowY(k);
+          if (k === i) text(c, '▶', 14, y + 1, { color: '#e04848' });
+          ink(c, label, 24, y);
+          ink(c, `◀ ${val()} ▶`, 222, y, { align: 'right', color: '#3868b0' });
+        });
+        if (i === back) text(c, '▶', 14, rowY(back) + 1, { color: '#e04848' });
+        ink(c, 'Back', 24, rowY(back), { color: '#2868b0' });
+        box(c, 6, 112, 228, 34, 'warm');
+        para(c, SETTINGS_TEXT.note, 14, 118, 212, { small: true });
+        hint(c, i < back ? '◀▶ CHANGE   B: BACK' : 'A: BACK   B: BACK');
+      },
+    });
+    if (r === -1 || (cur === back && r >= 0)) return;
+    if (cur === back) continue;
+    if (r === -10) rows[cur]![2](-1);
+    else if (r === -11 || r >= 0) rows[cur]![2](1);
+    // a blip at the new sound volume (the music, if it is playing, has already changed)
+    sfx('move');
   }
 }
 

@@ -46,13 +46,13 @@ describe('installing', () => {
 
   it('the install, update, fullscreen and quit texts use only letters the pixel font has', async () => {
     const { QUIT_ASK } = await import('../../src/scenes/overworld');
-    for (const s of [...Object.values(INSTALL_TEXT), ...Object.values(UPDATE_TEXT), ...Object.values(FULLSCREEN_TEXT), QUIT_ASK]) for (const ch of s) expect(hasGlyph(ch), `"${ch}" in "${s}"`).toBe(true);
+    const { SETTINGS_TEXT } = await import('../../src/scenes/title');
+    for (const s of [...Object.values(INSTALL_TEXT), ...Object.values(UPDATE_TEXT), ...Object.values(FULLSCREEN_TEXT), ...Object.values(SETTINGS_TEXT), QUIT_ASK]) for (const ch of s) expect(hasGlyph(ch), `"${ch}" in "${s}"`).toBe(true);
   });
 
   it('the title menu is wide enough for its longest row', () => {
     // title.ts: w 100, label at +16, the On/Off value right-aligned at w - 8
-    expect(16 + measure(FULLSCREEN_TEXT.label) + 6 + measure(FULLSCREEN_TEXT.off) + 8).toBeLessThanOrEqual(100);
-    for (const s of ['Continue', 'New game', 'Sign out', INSTALL_TEXT.label]) expect(16 + measure(s) + 8, s).toBeLessThanOrEqual(100);
+    for (const s of ['Continue', 'New game', 'Settings', 'Sign out', INSTALL_TEXT.label]) expect(16 + measure(s) + 8, s).toBeLessThanOrEqual(100);
   });
 });
 

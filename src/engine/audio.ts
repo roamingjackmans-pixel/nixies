@@ -6,13 +6,43 @@ let master: GainNode | null = null;
 let sfxGain: GainNode | null = null;
 let musGain: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
+/**
+ * Sound and music volume belong to this device, not to a save (2026-12-06): set on the title screen's Settings, kept
+ * in the browser, and in force from the first note of the title music, FlashGames included.
+ */
+const VOL_KEY = 'nixies.volume.v1';
 const vol = { sound: 0.7, music: 0.5 };
+let volStored = false;
+try {
+  const v = JSON.parse(localStorage.getItem(VOL_KEY) ?? 'null') as { sound?: unknown; music?: unknown } | null;
+  if (v && typeof v.sound === 'number' && typeof v.music === 'number') {
+    vol.sound = Math.max(0, Math.min(1, v.sound));
+    vol.music = Math.max(0, Math.min(1, v.music));
+    volStored = true;
+  }
+} catch {
+  // no storage (a private window): the defaults, for this visit only
+}
 
+/** true once this device has a volume of its own (set on Settings, or carried over from an older save) */
+export const hasVolume = (): boolean => volStored;
+
+export function volumes(): { sound: number; music: number } {
+  return { ...vol };
+}
+
+/** set both volumes now and keep them on this device */
 export function setVolume(sound: number, music: number): void {
   vol.sound = sound;
   vol.music = music;
   if (sfxGain) sfxGain.gain.value = sound * 0.5;
   if (musGain) musGain.gain.value = music * 0.32;
+  volStored = true;
+  try {
+    localStorage.setItem(VOL_KEY, JSON.stringify(vol));
+  } catch {
+    // kept for this visit only
+  }
 }
 
 /** browsers only allow sound after a key or tap: call this from one */

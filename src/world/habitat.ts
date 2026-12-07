@@ -4,7 +4,7 @@
 import { sid, species } from '../data/species';
 import { BANDS, type Band } from '../game/clock';
 import { allMapIds, getMap, hasMap } from './maps';
-import { areaName, areaOf, wildAreas } from './rules';
+import { areaName, areaOf, wildAreas, wildTable } from './rules';
 
 export type PlaceKind = 'town' | 'route' | 'cave';
 
@@ -156,4 +156,46 @@ export function roads(): [string, string][] {
     }
   }
   return (roadList = out);
+}
+
+/** one kind of wild Nixie at a place in one light, for the pause menu's Map (src/scenes/worldmap.ts) */
+export interface AreaWild {
+  sp: number;
+  /** its share of the encounters there in that light, 0 to 1 */
+  share: number;
+  /** only out on the water */
+  water: boolean;
+  /** far rarer than the rest (each light of each place has one: world/maps.ts wilds) */
+  rare: boolean;
+}
+
+/**
+ * Every wild Nixie of a place (all its maps: both floors of a cave) in each light, commonest first. In a Soullocke the
+ * towns' patches of tall grass count (wildTable decides, as it does for a real encounter).
+ */
+export function areaWilds(area: string): Record<Band, AreaWild[]> {
+  const out = { day: [], low: [], night: [] } as Record<Band, AreaWild[]>;
+  const maps = allMapIds().filter((id) => areaOf(id) === area).map((id) => getMap(id));
+  for (const band of BANDS) {
+    const by = new Map<number, { w: number; water: boolean }>();
+    let total = 0;
+    for (const m of maps)
+      for (const water of [false, true])
+        for (const s of wildTable(m, water, band) ?? []) {
+          const had = by.get(s.sp);
+          by.set(s.sp, { w: (had?.w ?? 0) + s.w, water: had ? had.water && water : water });
+          total += s.w;
+        }
+    const top = Math.max(0, ...[...by.values()].map((v) => v.w));
+    out[band] = [...by.entries()]
+      .map(([sp, v]) => ({ sp, share: total ? v.w / total : 0, water: v.water, rare: v.w * 3 < top }))
+      .sort((a, b) => Number(a.water) - Number(b.water) || b.share - a.share);
+  }
+  return out;
+}
+
+/** every kind at a place, in any light (each once) */
+export function areaKinds(area: string): number[] {
+  const w = areaWilds(area);
+  return [...new Set(BANDS.flatMap((b) => w[b].map((x) => x.sp)))];
 }

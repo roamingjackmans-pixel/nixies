@@ -6,7 +6,7 @@ import { GROUPS } from '../data/breeding';
 import { SPECIES, species } from '../data/species';
 import { GLOSSARY } from '../data/glossary';
 import { STYLES, STYLE_IDS } from '../data/styles';
-import { setVolume, sfx } from '../engine/audio';
+import { sfx } from '../engine/audio';
 import { FULLSCREEN_TEXT, fullscreenSupported, isFullscreen, toggleFullscreen } from '../engine/fullscreen';
 import { promptText } from '../engine/dom';
 import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
@@ -836,14 +836,12 @@ async function cardTab(): Promise<TabGo> {
   }
 }
 
-/** text and battle speed, sound, music, on-screen buttons, full screen, and Install app / New version when offered */
+/** text and battle speed, on-screen buttons, full screen, and Install app / New version when offered */
 async function optionsTab(): Promise<TabGo> {
   const o = G.save.opts;
   const settings: [string, () => string, (d: number) => void][] = [
     ['Text speed', () => ['Slow', 'Normal', 'Fast', 'Instant'][o.text]!, (d) => (o.text = (o.text + d + 4) % 4)],
     ['Battle speed', () => ['Relaxed', 'Normal', 'Fast', 'Very fast'][o.battle]!, (d) => (o.battle = (o.battle + d + 4) % 4)],
-    ['Sound', () => `${Math.round(o.sound * 10)}`, (d) => (o.sound = Math.max(0, Math.min(1, Math.round((o.sound + d * 0.1) * 10) / 10)))],
-    ['Music', () => `${Math.round(o.music * 10)}`, (d) => (o.music = Math.max(0, Math.min(1, Math.round((o.music + d * 0.1) * 10) / 10)))],
     ['On-screen buttons', () => (o.pad ? 'Always' : 'Touch only'), () => (o.pad = !o.pad)],
   ];
   // kept on this device, not in the save (src/engine/fullscreen.ts); not offered where the browser cannot do it
@@ -903,7 +901,6 @@ async function optionsTab(): Promise<TabGo> {
     if (r === -10) settings[cur]![2](-1);
     else if (r === -11 || r >= 0) settings[cur]![2](1);
     uiOpts.textSpeed = o.text;
-    setVolume(o.sound, o.music);
     sfx('move');
     window.dispatchEvent(new Event('nx-options'));
   }
