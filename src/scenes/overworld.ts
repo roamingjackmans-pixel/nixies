@@ -203,8 +203,9 @@ export class Overworld implements Layer {
     return this.npcs.find((n) => n.x === x && n.y === y);
   }
 
-  pickupAt(x: number, y: number): MapDef['pickups'][0] | undefined {
-    return this.map.pickups.find((p) => p.x === x && p.y === y && !flag(`p_${p.id}`));
+  /** the gift bag on a tile (one hidden on the ground too, with `hidden`: those do not stand in the way) */
+  pickupAt(x: number, y: number, hidden = false): MapDef['pickups'][0] | undefined {
+    return this.map.pickups.find((p) => p.x === x && p.y === y && (hidden || !p.hidden) && !flag(`p_${p.id}`));
   }
 
   /** can a person stand here? */
@@ -653,13 +654,15 @@ export class Overworld implements Layer {
     }
     tx = p.x + DX[p.dir]!;
     ty = p.y + DY[p.dir]!;
-    const pk = this.pickupAt(tx, ty);
+    // a hidden one is found facing it, or standing on it (there is no turning on the spot)
+    const pk = this.pickupAt(tx, ty, true) ?? this.pickupAt(p.x, p.y, true);
     if (pk) {
       const it = ITEMS[pk.item]!;
       setFlag(`p_${pk.id}`);
       give(pk.item, pk.n ?? 1);
       sfx('item');
-      await say(`You found ${(pk.n ?? 1) > 1 ? `${pk.n} ${it.name}s` : it.pocket === 'tapes' ? `${it.name}: ${it.desc}` : `a ${it.name}`}!`);
+      const what = (pk.n ?? 1) > 1 ? `${pk.n} ${it.name}s` : it.pocket === 'tapes' ? `${it.name}: ${it.desc}` : `a ${it.name}`;
+      await say(pk.hidden ? `Something was lying on the ground. You found ${what}!` : `You found ${what}!`);
       this.hooks.save();
       return;
     }
@@ -895,7 +898,7 @@ export class Overworld implements Layer {
       items.push({ key: (b.y + k.h) * TS - 2, fn: () => c.drawImage(buildingSprite(b.kind), b.x * TS - camX, b.y * TS - camY) });
     }
     for (const pk of m.pickups) {
-      if (flag(`p_${pk.id}`)) continue;
+      if (pk.hidden || flag(`p_${pk.id}`)) continue;
       items.push({ key: (pk.y + 1) * TS - 3, fn: () => c.drawImage(giftSprite(), pk.x * TS - camX, pk.y * TS - camY) });
     }
     for (const n of this.npcs) {

@@ -61,9 +61,13 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
   mother's kind in its first form, gets a gene from each parent, and sometimes knows moves they know. Carry the egg
   and it hatches. Breeder gear handed to the Nanny makes eggs come or hatch twice as fast, or passes on more genes.
   The Four Good Boys are one of a kind and cannot be bred.
-- **Roads are labyrinths.** The way between two towns is a maze of narrow paths through the trees (or rocks, or
-  snow), in sections that meet at one gap each. Most tamers stand right beside a gap with their backs to the wall, so
-  you will not slip past them, and some stretches of tall grass fill the path where there is no other way on.
+- **Roads are labyrinths.** The way between two towns is a maze of paths through the trees (or rocks, or snow), in
+  sections that meet at one gap each; Mulchwood's are the narrowest. Most tamers stand right beside a gap with their
+  backs to the wall, so you will not slip past them, and some stretches of tall grass fill the path where there is no
+  other way on. Every dead end has a gift bag at the end, and some hide something more on the ground.
+- **A map** in the pause menu: every town, route and cave, and for each the wild Nixies of each time of day, shown
+  as a grey dot until you have seen one, its shadow until you have befriended it, and then itself.
+- **Settings** on the title screen: sound and music volume for this device, and full screen.
 - **Key items instead of field moves:** a katana for bamboo, fireworks for cracked boulders, an inflatable flamingo
   for water, a headlamp for the dark. **Mixtapes** teach moves and never wear out.
 - **Eight Master Tamers** (the first will not see you with fewer than four Nixies), **Synergy Solutions LLC**, a rival

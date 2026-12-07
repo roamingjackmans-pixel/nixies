@@ -47,6 +47,8 @@ export interface Pickup {
   y: number;
   item: string;
   n?: number;
+  /** nothing to see: lies on the ground and is found by facing it and pressing A (the ends of dead ends) */
+  hidden?: boolean;
 }
 
 export interface SignDef {

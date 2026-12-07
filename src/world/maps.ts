@@ -298,7 +298,7 @@ def('route2', () => genRoute({
   npcs: [npc('r2a', 'ranger', ['The bamboo grows back every time you leave. We\'ve stopped fighting it.'])],
 }));
 def('mulchwood', () => genRoute({
-  id: 'mulchwood', name: 'Mulchwood', orient: 'h', len: 54, wid: 28, biome: 'forest', grass: 1.1, trees: 2.6, water: 2, zone: 2, music: 'cave',
+  id: 'mulchwood', name: 'Mulchwood', orient: 'h', len: 54, wid: 28, tight: true, biome: 'forest', grass: 1.1, trees: 2.6, water: 2, zone: 2, music: 'cave',
   trainers: [...tr('mw', 5, 2, [10, 14]), ...tr('mws', 2, 10, [11, 14]), 'syn_admin1'], pickups: [['smoothie', 1], ['goodsnack', 2], ['plantfood', 1], ['tape_slaphappy', 1], ['shinyrock', 1]],
   sign: 'MULCHWOOD. Stay on the path. The path does not stay on you.',
   ...wilds([10, 13], MULCHWOOD),

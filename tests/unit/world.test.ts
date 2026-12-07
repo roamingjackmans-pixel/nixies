@@ -316,3 +316,58 @@ describe('the roads between towns are labyrinths (the owner, 2026-12-04)', () =>
       expect(must, 'patches of grass on the way').toBeGreaterThanOrEqual(2);
     });
 });
+
+describe('the routes (the owner, 2026-12-06)', () => {
+  const ROUTES = ['route1', 'route2', 'mulchwood', 'route3', 'route4', 'route5', 'route6', 'route7', 'route8', 'route9'];
+  for (const id of ROUTES)
+    it(`${id}: every person can be talked to and every gift picked up, with everybody else standing where they stand`, () => {
+      const m = getMap(id);
+      // people and the gift bags you can see stand in the way; hidden finds lie on the ground and do not
+      const tiles = m.tiles.slice();
+      for (const p of [...m.npcs, ...m.pickups.filter((k) => !k.hidden)]) tiles[p.y * m.w + p.x] = T.TREE;
+      const copy = { ...m, tiles } as MapDef;
+      const [sx, sy] = entry(m);
+      const open = reach(copy, sx, sy, THROUGH);
+      const beside = (x: number, y: number): boolean => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !!open[(y + dy!) * m.w + x + dx!]);
+      for (const n of m.npcs) expect(beside(n.x, n.y), `${id} ${n.id} at ${n.x},${n.y}`).toBe(true);
+      for (const p of m.pickups) expect(p.hidden ? !!open[p.y * m.w + p.x] : beside(p.x, p.y), `${id} ${p.id} at ${p.x},${p.y}`).toBe(true);
+    });
+
+  it('the numbered routes have corridors three wide; Mulchwood keeps its tight two-wide maze', () => {
+    // a corridor's width: the run of open ground across the route, in the middle of the map, most often seen
+    const widths = (id: string): number => {
+      const m = getMap(id);
+      const v = m.gates.s !== undefined;
+      const runs = new Map<number, number>();
+      const along = v ? m.h : m.w;
+      for (let a = 2; a < along - 2; a++) {
+        let run = 0;
+        const across = v ? m.w : m.h;
+        for (let c = 0; c <= across; c++) {
+          const t = c < across ? (v ? tileAt(m, c, a) : tileAt(m, a, c)) : T.TREE;
+          if (c < across && walkable(t)) run++;
+          else {
+            if (run) runs.set(run, (runs.get(run) ?? 0) + 1);
+            run = 0;
+          }
+        }
+      }
+      return [...runs.entries()].sort((p, q) => q[1] - p[1])[0]![0];
+    };
+    for (const id of ['route1', 'route2', 'route3', 'route4', 'route5', 'route7', 'route8', 'route9']) expect(widths(id), id).toBe(3);
+    expect(widths('mulchwood')).toBe(2);
+  });
+
+  it('dead ends hide things, on the ground where you can stand', () => {
+    let hidden = 0;
+    for (const id of ROUTES) {
+      const m = getMap(id);
+      for (const p of m.pickups.filter((k) => k.hidden)) {
+        hidden++;
+        expect(walkable(tileAt(m, p.x, p.y)), `${id} ${p.id}`).toBe(true);
+        expect(ITEMS[p.item], p.item).toBeTruthy();
+      }
+    }
+    expect(hidden).toBeGreaterThanOrEqual(8);
+  });
+});

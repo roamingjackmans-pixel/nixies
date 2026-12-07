@@ -106,3 +106,40 @@ test('on Route 3 the Map opens there, and its water Nixies are marked blue, its 
   expect(colours[1]).toBe('3888e8');
   expect(errors).toEqual([]);
 });
+
+test('a hidden find at the end of a Route 1 dead end: nothing to see, found facing it, or standing on it', async ({ page }) => {
+  const errors = await newGame(page);
+  await bot(page, `b.warp('route1')`);
+  await bot(page, 'b.waitIdle()');
+  await bot(page, 'b.auto(false)');
+  // the hidden ones, and a free tile beside each with the direction that faces it
+  type Spot = { id: string; item: string; x: number; y: number; dir: number; hx: number; hy: number };
+  const spots = await bot<Spot[]>(page, `(() => {
+    const m = b.ow.map;
+    const DX = [0, 0, -1, 1], DY = [1, -1, 0, 0];
+    const out = [];
+    for (const p of m.pickups.filter((k) => k.hidden))
+      for (let d = 0; d < 4; d++) {
+        const x = p.x - DX[d], y = p.y - DY[d];
+        if (b.ow.free(x, y)) { out.push({ id: p.id, item: p.item, x, y, dir: d, hx: p.x, hy: p.y }); break; }
+      }
+    return out;
+  })()`);
+  expect(spots.length).toBeGreaterThanOrEqual(1);
+  const s = spots[0]!;
+  // nothing is drawn there and you can walk onto it
+  expect(await bot<boolean>(page, `b.ow.free(${s.hx}, ${s.hy})`)).toBe(true);
+  const before = await bot<number>(page, `b.G.save.bag['${s.item}'] ?? 0`);
+  await bot(page, `b.ow.run(() => b.ow.go('route1', [${s.x}, ${s.y}, ${s.dir}]))`);
+  await bot(page, 'b.waitIdle()');
+  await key(page, 'z', 500);
+  await expect.poll(async () => (await top(page)).text ?? '').toContain('Something was lying on the ground');
+  await shot(page, 'hidden-find');
+  for (let i = 0; i < 6 && (await top(page)).kind === 'text'; i++) await key(page, 'z', 400);
+  expect(await bot<number>(page, `b.G.save.bag['${s.item}'] ?? 0`)).toBeGreaterThan(before);
+  expect(await bot<number>(page, `b.G.save.flags['p_${s.id}'] ?? 0`)).toBe(1);
+  // once found it is gone: A there again finds nothing
+  await key(page, 'z', 500);
+  expect((await top(page)).kind).toBe('world');
+  expect(errors).toEqual([]);
+});
