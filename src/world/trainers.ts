@@ -5,7 +5,7 @@ import { SPECIES, movesAt, sid, species } from '../data/species';
 import { EASIER } from '../game/ai';
 import type { AiLevel } from '../game/battle';
 import { Rng, hash } from '../game/rng';
-import { G } from '../game/state';
+import { G, PARTY_MAX } from '../game/state';
 import type { Species, StyleId } from '../game/types';
 
 export interface TeamSlot {
@@ -361,6 +361,15 @@ export function pickTeam(rng: Rng, style: StyleId, lo: number, hi: number, n: nu
 
 const made = new Map<string, TrainerDef>();
 
+/**
+ * Route tamers who field fewer Nixies than their zone would give them: the strongest are left at home. The team is
+ * still rolled at full size first, so everything else about the tamer (name, lines, the rest of the team) stays.
+ */
+const TEAM_SIZE: Record<string, number> = {
+  // Dolores, the first tamer on Route 4, was four strong straight out of Port Brine (owner's call, 2026-12-07)
+  r4_1: 3,
+};
+
 /** a route tamer: `id` looks like "r1_3" and always gives the same person */
 function routeTrainer(id: string, zone: number, levels?: [number, number], idx = 0): TrainerDef {
   const z = ZONES[zone] ?? ZONES[1]!;
@@ -374,7 +383,7 @@ function routeTrainer(id: string, zone: number, levels?: [number, number], idx =
   const mood = ZONE_MOOD[zone];
   const say = new Rng(hash(id) ^ 0x51ab);
   if (mood && say.chance(MOOD_SHARE[zone] ?? 0)) line = mood[(idx + say.int(mood.length)) % mood.length]!;
-  const team = pickTeam(rng, zone === 10 && rng.chance(0.4) ? 'trickster' : z.style, lo, hi, n);
+  const team = pickTeam(rng, zone === 10 && rng.chance(0.4) ? 'trickster' : z.style, lo, hi, n).slice(0, TEAM_SIZE[id] ?? PARTY_MAX);
   const top = team[team.length - 1]!.lv;
   return {
     id, name: rng.pick(c.names), cls: c.cls, look: c.look, team, intro: line[0], outro: line[1], after: line[2],
