@@ -154,6 +154,8 @@ test('Nuzlocke and Level cap: one Nixie per area, a death, the cap, and a funera
   await bot(page, 'b.auto(false)');
   void bot(page, 'b.talkTo("pen")').catch(() => undefined);
   await readOn(page, (t) => t.kind === 'other');
+  // the Play Pen opens to the saved parties, with the cursor on the one you walk with: A opens it
+  await key(page, 'z', 400);
   await key(page, 'z', 400);
   expect(await bot<boolean>(page, 'b.menu("Swap")')).toBe(true);
   await page.waitForTimeout(400);
@@ -173,6 +175,8 @@ test('Nuzlocke and Level cap: one Nixie per area, a death, the cap, and a funera
   expect(s.fallen).toHaveLength(1);
   expect(s.fallen[0]).toMatchObject({ name: 'Chipmunch', lv: 3 });
   expect(await seen(page)).toContain('Rest well, Chipmunch');
+  // out of the party, then out of the list of saved parties
+  await key(page, 'x', 600);
   await key(page, 'x', 600);
   expect(await bot<boolean>(page, 'b.waitIdle()')).toBe(true);
   // Info has a sixth tab, the Nuzlocke log: left from the first tab

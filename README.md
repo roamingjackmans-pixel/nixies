@@ -43,6 +43,10 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
 - **Every zone plays one style.** Its tamers and its Master Tamer lean on it, so a team that is a bad match has to
   change: catch something that isn't, and swap at a Care Club's Play Pen. You always keep four; a Nixie only leaves
   your party when another takes its place.
+- **Ten saved parties.** The Play Pen opens to Party 1 to Party 10. Name them ("Poison", "Poi Tri"), fill each with
+  any four of your Nixies (the same Nixie can be in several), and press MENU on one to take it out: its Nixies come out
+  of the pen and the others go in for a nap. A party that can't field four (one is at the Daycare, or has died) stays
+  in. The party you walk with is always one of the ten, so a swap in the Play Pen or a new catch changes it too.
 - **Nobody shows their next move**, computer or friend: watch what their Nixies are building up, and guess. (FlashGames
   runs still show the other tamer's next move, except on No Peeking days.)
 - **No two alike.** Nixies of one playstyle share a theme, not a stat spread: one Flurry is a glass speedster, another
@@ -117,7 +121,9 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
     area is lost for both: the other's Nixie from there is let go, or they get no chance there. If either whole party
     falls, the run is over for both, and goes to both Memorials.
   - **One team.** Both field the Nixies from the same four areas. To change it, both stand at a Play Pen (any Care
-    Club's): the host picks who is swapped, and the joined player watches the same swap happen to their own.
+    Club's): the host picks who is swapped, and the joined player watches the same swap happen to their own. Only
+    the host has saved parties; taking one out swaps the same areas on the partner's save, and a party with a Nixie
+    still waiting for its soul partner stays in.
   Only in a Soullocke, Dozewater and Pebblebrook each have a small patch of tall grass with Route 1's Nixies in it:
   two more areas, so two more pairs to start with. A wild Nixie is only announced when it is an area's one chance; for
   the rest, the Bag's line in the battle says why there is no befriending.

@@ -306,7 +306,7 @@ export const SCRIPTS: Record<string, Script> = {
 
   async pen(w) {
     if (!G.save.party.length) return void (await w.say('The Play Pen is where your extra Nixies wait. You have no Nixies. So. It\'s just a pen.', 'Pen Pal'));
-    await w.say(`This is the Play Pen! You keep ${PARTY_MAX} Nixies with you; the rest play here. Swap any time. Nobody leaves your party unless someone takes their place.`, 'Pen Pal');
+    await w.say(`This is the Play Pen! You keep ${PARTY_MAX} Nixies with you; the rest play here. Make up to ten parties, mix and match, and press MENU on one to take it out. Nobody leaves your party unless someone takes their place.`, 'Pen Pal');
     await w.pen();
     w.save();
   },

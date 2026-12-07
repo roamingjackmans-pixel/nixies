@@ -89,6 +89,16 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   crosses the lake; on the other six roads two people stand in the town's gate until you have that stamp, then one
   waits beside the road and says why they moved (`ROADBLOCKS` in `world/maps.ts`). A new town with a Master Tamer
   needs one or the other.
+- Saved parties (2026-12-07): the Play Pen opens to ten saved parties (`Save.parties`, a name and up to four uids
+  each; `PARTIES`). A opens one, MENU makes it the party you walk with, and only at a Play Pen. The party you walk
+  with is always one of the ten (`Save.active`): its Nixies are `Save.party` itself, and its stored uids are only
+  brought up to date when you switch away (`tidyParties`). A Nixie can be in several. A party is refused (with the
+  reason, `whyNotActive`) when it has fewer than four (or fewer than every living Nixie you have, when that is under
+  four), or one of its Nixies is at the Daycare or dead; a Nixie that leaves the save (traded, let go, laid to rest)
+  drops out of every saved party. Switching lays the party's dead to rest. Soullocke: only the host has them, a party
+  with a Nixie waiting for its soul partner stays in, and the partner's save follows by area (`reconcile`).
+  Names up to 12 letters; "Party n" for none. The rules are pure, in `src/game/parties.ts`; the screens are
+  `playPen` (the list), `editActive` (the old swaps) and `editSaved` in `src/scenes/town.ts`.
 - A save opened with every Nixie in the party knocked out starts where you last rested, fed, as after any lost
   battle (2026-12-02; `Overworld.begin`). In a Nuzlocke the run is over.
 - Soullocke (2026-12-02): a Nuzlocke two friends play together, each on their own save (title screen > Soullocke >
@@ -199,6 +209,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - A Nixie's sex comes from its uid (`sexFor` in `calc.ts`), not from the random stream: `makeNixie` must go on using
   exactly the random numbers it always did, or battles, sims and FlashGames days all shift. Eggs roll theirs.
 - Nixies now live in four places: the party, the Play Pen, the Daycare pair, and eggs (`everyNixie` in `state.ts`).
+  Saved parties only point at them by uid, so a Nixie object can be replaced (a trade, a Soullocke reconcile) as long
+  as its uid stays; a uid found nowhere is dropped by `tidyParties`.
   Anything that walks "every Nixie in the save" (like `migrate`) must use it.
 - The Play Pen holds 500 (`PEN_MAX`, 2026-12-06). A full save is about 140 KB on the device and five of them about
   147 KB gzipped in the cloud, under half the server's 400,000 (`tests/unit/cloudslots.test.ts`). With the party and

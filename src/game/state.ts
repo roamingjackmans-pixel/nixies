@@ -7,10 +7,36 @@ import { Rng, hash } from './rng';
 import { STARTER, cleanSoul, type Soul } from './soul';
 import type { Daycare, Egg, Nixie } from './types';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export const PARTY_MAX = 4;
 /** how many the Play Pen holds (500 since 2026-12-06: a full pen is about 140 KB of save, 36 KB in the cloud) */
 export const PEN_MAX = 500;
+/** how many saved parties the Play Pen keeps (2026-12-07; the rules are in src/game/parties.ts) */
+export const PARTIES = 10;
+/** how long a saved party's name may be (as long as a nickname) */
+export const PARTY_NAME_MAX = 12;
+
+/** a saved party: its name ('' for "Party n") and its Nixies (Nixie.uid), at most four */
+export interface SavedParty {
+  name: string;
+  uids: string[];
+}
+
+/** ten empty saved parties, the first holding `party` (a new game, or a save from before saved parties) */
+export function newParties(party: Nixie[] = []): SavedParty[] {
+  return Array.from({ length: PARTIES }, (_, k) => ({ name: '', uids: k === 0 ? party.map((n) => n.uid) : [] }));
+}
+
+/** saved parties read from a save: always ten, names that fit, no uid twice in one */
+export function cleanParties(raw: unknown, party: Nixie[]): SavedParty[] {
+  if (!Array.isArray(raw)) return newParties(party);
+  return Array.from({ length: PARTIES }, (_, k) => {
+    const p = raw[k] as Partial<SavedParty> | undefined;
+    const name = typeof p?.name === 'string' ? p.name.replace(/[^\x20-\x7e]/g, '').trim().slice(0, PARTY_NAME_MAX) : '';
+    const uids = Array.isArray(p?.uids) ? [...new Set(p.uids.filter((u): u is string => typeof u === 'string' && !!u))].slice(0, PARTY_MAX) : [];
+    return { name, uids };
+  });
+}
 
 /**
  * Challenge rules, chosen at New game and never changed afterwards. cap: Nixies stop gaining experience at the top
@@ -155,6 +181,11 @@ export interface Save {
   soul?: Soul;
   /** the game's own clock: minutes past midnight, 0 to 1440 (version 7; src/game/clock.ts) */
   time: number;
+  /** the saved parties (version 8; src/game/parties.ts). The active one's Nixies are `party` itself; its own uids
+   * are brought up to date when you switch away from it */
+  parties: SavedParty[];
+  /** which saved party you walk with (0 to 9) */
+  active: number;
 }
 
 /** an empty Daycare (the rules are in src/game/breed.ts) */
@@ -172,6 +203,7 @@ export function newSave(name: string, look = 0, rules: Rules = NO_RULES): Save {
     rules: { ...rules }, areas: {}, fallen: [],
     daycare: newDaycare(), eggs: [],
     time: START_TIME,
+    parties: newParties(), active: 0,
   };
 }
 
@@ -217,6 +249,10 @@ export function migrate(raw: unknown): Save | null {
   } else delete s.soul;
   // version 7: the game's own clock. A save from before it opens at two in the afternoon, like a new game
   s.time = Number.isFinite(s.time) ? Math.max(0, Math.min(1439.99, s.time)) : START_TIME;
+  // version 8: saved parties. A save from before them has its party as Party 1, and nine empty ones
+  s.parties = cleanParties(s.parties, s.party);
+  s.active = Number.isInteger(s.active) && s.active >= 0 && s.active < PARTIES ? s.active : 0;
+  s.parties[s.active]!.uids = s.party.map((n) => n.uid);
   s.v = SAVE_VERSION;
   for (const n of everyNixie(s)) {
     n.ev ??= [0, 0, 0, 0, 0, 0];

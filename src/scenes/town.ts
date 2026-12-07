@@ -6,11 +6,13 @@ import { learnedBy, species } from '../data/species';
 import { STYLES, STYLE_IDS } from '../data/styles';
 import { music, sfx } from '../engine/audio';
 import { pop, push, wait, type Layer } from '../engine/core';
+import { promptText } from '../engine/dom';
 import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { PICK_INTERRUPTED, ask, choose, closeSay, fadeIn, hint, para, pickNumber, pickScreen, say } from '../engine/ui';
 import { addBond, evolvesInto, ivRating, maxHp, nameOf } from '../game/calc';
 import { count } from '../game/records';
-import { G, PARTY_MAX, PEN_MAX, give, have, healParty, stamps, take } from '../game/state';
+import { clearSeat, makeActive, partyName, renameParty, seats, setSeat, tidyParties, whyNotActive, type Seat } from '../game/parties';
+import { G, PARTIES, PARTY_MAX, PARTY_NAME_MAX, PEN_MAX, give, have, healParty, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie, type StyleId } from '../game/types';
 import { shopStock, tapeStock } from '../world/maps';
 import { layToRest, lightHere } from '../world/rules';
@@ -95,22 +97,52 @@ export function penShown(style: StyleId | null | undefined): Nixie[] {
   return style ? G.save.pen.filter((n) => species(n.sp).style === style) : G.save.pen;
 }
 
+/** what the Play Pen screen shows (drawPen) */
+export interface PenView {
+  col: number;
+  i: number;
+  held: { col: number; i: number } | null;
+  t: number;
+  hint: string;
+  /** a word in place of a Nixie's level, on the right (the pen's side) */
+  tag?: (n: Nixie) => string;
+  title?: string;
+  style?: StyleId | null;
+  chip?: boolean;
+  /** the left column (the party, unless a saved party is being chosen) */
+  left?: (Nixie | undefined)[];
+  /** the same as `tag`, for the left column */
+  leftTag?: (n: Nixie) => string;
+  /** the right column (the pen of `style`, unless given) */
+  shown?: Nixie[];
+  /** the party's name over the left column, where you can rename it (i = -1 in column 0 is the cursor on it) */
+  name?: string;
+  /** the Nixie picked up on the right, when that is not the pen's `held.i` */
+  heldN?: Nixie;
+}
+
 /**
  * The Play Pen as it looks: the party on the left, the pen on the right, the highlighted Nixie's card underneath.
  * `i` in the pen column counts the Nixies shown (those of `style`); with `chip` the playstyle filter sits over the
  * pen, and i = -1 there means the cursor is on it. `held.i` is a place in the party or the whole pen.
  */
-export function drawPen(c: Ctx, o: { col: number; i: number; held: { col: number; i: number } | null; t: number; hint: string; tag?: (n: Nixie) => string; title?: string; style?: StyleId | null; chip?: boolean }): void {
+export function drawPen(c: Ctx, o: PenView): void {
   const s = G.save;
   const { col, i, held, t } = o;
-  const shown = penShown(o.style);
-  const heldN = held?.col === 1 ? s.pen[held.i] : undefined;
+  const shown = o.shown ?? penShown(o.style);
+  const left = o.left ?? s.party;
+  const heldN = o.heldN ?? (held?.col === 1 ? s.pen[held.i] : undefined);
   rect(c, 0, 0, W, H, '#78b868');
   for (let y = 0; y < H; y += 16) for (let x = (y / 16) % 2 ? 8 : 0; x < W; x += 16) rect(c, x, y, 2, 2, '#68a858');
   rect(c, 0, 0, W, 14, '#284830');
   lit(c, o.title ?? 'THE PLAY PEN', 6, 3);
   tiny(c, `${s.pen.length}/${PEN_MAX} IN THE PEN`, W - 6, 5, '#c8e8c8', 'right');
-  tiny(c, 'YOUR PARTY', 8, 21, col === 0 ? '#ffffff' : '#c8e8c8');
+  if (o.name !== undefined) {
+    // the party's name: A there renames it
+    const on = col === 0 && i === -1;
+    panel(c, 4, 17, 100, 12, on ? '#f8f8f8' : '#d0dcec', on ? '#e04848' : '#283848');
+    tiny(c, o.name.toUpperCase(), 8, 21, on ? '#283848' : '#485868');
+  } else tiny(c, 'YOUR PARTY', 8, 21, col === 0 ? '#ffffff' : '#c8e8c8');
   if (o.chip) {
     // the filter: which playstyle the pen is showing
     const on = col === 1 && i === -1;
@@ -119,14 +151,17 @@ export function drawPen(c: Ctx, o: { col: number; i: number; held: { col: number
     tiny(c, `SHOW: ${o.style ? STYLES[o.style].name.toUpperCase() : 'EVERY PLAYSTYLE'}`, 116, 21, on ? '#283848' : '#485868');
     tiny(c, `${shown.length}`, 232, 21, '#606878', 'right');
   } else tiny(c, 'IN THE PEN', 112, 21, col === 1 ? '#ffffff' : '#c8e8c8');
-  for (let k = 0; k < PARTY_MAX; k++) penRow(c, s.party[k], 4, 30 + k * 17, 100, col === 0 && k === i, held?.col === 0 && held.i === k);
+  for (let k = 0; k < PARTY_MAX; k++) {
+    const n = left[k];
+    penRow(c, n, 4, 30 + k * 17, 100, col === 0 && k === i, held?.col === 0 && held.i === k, n ? o.leftTag?.(n) : '');
+  }
   const top = Math.max(0, Math.min(shown.length - 7, (col === 1 ? i : 0) - 3));
   for (let k = 0; k < 7; k++) {
     const n = shown[top + k];
     if (!n && k > 0) break;
     penRow(c, n, 108, 30 + k * 17, 128, col === 1 && top + k === i, !!n && n === heldN, n ? o.tag?.(n) : '');
   }
-  const n = col === 0 ? s.party[i] : shown[i];
+  const n = col === 0 ? left[i] : shown[i];
   box(c, 4, 100, 100, 48, 'warm');
   if (n) {
     c.drawImage(nixieIcon(n.sp, n.glitter, Math.floor(t / 300) % 2), 6, 104);
@@ -142,25 +177,302 @@ export function drawPen(c: Ctx, o: { col: number; i: number; held: { col: number
 /** which playstyle the Play Pen shows (null: every one). Kept until the page closes, not saved. */
 let penStyle: StyleId | null = null;
 
+/** where the party list's rows are */
+const listRow = (k: number): [number, number, number, number] => [4, 17 + k * 13, 100, 12];
+
+/** the ten saved parties on the left, the highlighted one's Nixies on the right, and whether it can be taken out */
+function drawParties(c: Ctx, cur: number, t: number, all: Seat[][], why: string): void {
+  const s = G.save;
+  rect(c, 0, 0, W, H, '#78b868');
+  for (let y = 0; y < H; y += 16) for (let x = (y / 16) % 2 ? 8 : 0; x < W; x += 16) rect(c, x, y, 2, 2, '#68a858');
+  rect(c, 0, 0, W, 14, '#284830');
+  lit(c, 'THE PLAY PEN', 6, 3);
+  tiny(c, `${s.pen.length}/${PEN_MAX} IN THE PEN`, W - 6, 5, '#c8e8c8', 'right');
+  for (let k = 0; k < PARTIES; k++) {
+    const [x, y, w, h] = listRow(k);
+    const sel = k === cur;
+    const on = k === s.active;
+    panel(c, x, y, w, h, sel ? '#f8f8f8' : on ? '#f8e8a0' : '#d0dcec', sel ? '#e04848' : '#283848');
+    // the number of the party you walk with is lit up, wherever the cursor is
+    if (on) rect(c, x + 2, y + 2, 12, h - 4, '#3868b0');
+    tiny(c, `${k + 1}`, x + 11, y + 3, on ? '#ffffff' : '#808898', 'right');
+    tiny(c, partyName(s, k).toUpperCase(), x + 18, y + 3, on ? '#283848' : '#485868');
+    // a pip for each Nixie in it, in its playstyle's colour
+    all[k]!.forEach(({ n, at }, j) => rect(c, x + w - 23 + j * 5, y + 3, 3, 6, n.dead ? '#9098a8' : at === 'daycare' ? '#c8c0a8' : STYLES[species(n.sp).style].color[0]));
+  }
+  box(c, 108, 17, 128, 131, 'warm');
+  const on = cur === s.active;
+  tiny(c, partyName(s, cur).toUpperCase(), 113, 22, '#504030');
+  if (on) tiny(c, 'ACTIVE', 231, 22, '#3868b0', 'right');
+  const list = all[cur]!;
+  for (let j = 0; j < PARTY_MAX; j++) {
+    const cx = 140 + (j % 2) * 64;
+    const cy = 31 + Math.floor(j / 2) * 48;
+    const seat = list[j];
+    if (!seat) {
+      rect(c, cx - 10, cy + 14, 20, 2, '#d8c8a8');
+      continue;
+    }
+    const { n, at } = seat;
+    c.drawImage(nixieIcon(n.sp, n.glitter, Math.floor(t / 300 + j) % 2), cx - 16, cy);
+    tiny(c, nameOf(n).toUpperCase(), cx, cy + 33, n.dead ? '#9098a8' : '#504030', 'center');
+    tiny(c, n.dead ? 'DEAD' : at === 'daycare' ? 'AT THE DAYCARE' : `LV${n.lv}`, cx, cy + 40, n.dead ? '#c03030' : at === 'daycare' ? '#a07838' : '#806850', 'center');
+  }
+  para(c, on ? 'You are walking with these.' : why || 'Press MENU and these four are your party.', 113, 128, 118, { small: true, max: 2, color: '#806850' });
+  hint(c, 'A: CHOOSE NIXIES   MENU: MAKE ACTIVE   B: LEAVE');
+}
+
 /**
- * The Play Pen: swap Nixies between your party and the pen. The party never shrinks: a Nixie only leaves it when
- * another takes its place (or joins, if you have fewer than four). In a Soullocke the host's Play Pen gets `soul`:
- * only Nixies whose soul partners are alive can come in, nobody is let go, and the partner watches every move.
+ * The Play Pen opens to the ten saved parties (src/game/parties.ts). A chooses a party's Nixies: the active one with
+ * the pen's swaps (`editActive`), any other from every Nixie you have (`editSaved`), the same Nixie in as many as you
+ * like. MENU makes one the party you walk with. In a Soullocke only the host gets here (`soul`): a party is only taken
+ * out when every soul partner is there, and the partner's save follows it area for area.
  */
 export async function playPen(soul?: PenSoul): Promise<void> {
   const s = G.save;
+  let closed = false;
+  void soul?.closed.then(() => (closed = true), () => (closed = true));
+  let cur = s.active;
+  for (;;) {
+    if (closed) return;
+    tidyParties(s);
+    soul?.cursor(undefined, undefined, 0);
+    // nothing changes while the list is up: each party's Nixies are looked up once, and why it can't go out as needed
+    const all = Array.from({ length: PARTIES }, (_, k) => seats(s, k));
+    const whys = new Map<number, string>();
+    const why = (k: number): string => {
+      if (!whys.has(k)) whys.set(k, k === s.active ? '' : whyNotActive(s, k, soul?.blocked));
+      return whys.get(k)!;
+    };
+    const r = await pickScreen({
+      count: PARTIES,
+      start: cur,
+      extra: true,
+      ...(soul ? { interrupt: soul.closed } : {}),
+      onMove: (i) => (cur = i),
+      rect: listRow,
+      draw: (c, i, t) => drawParties(c, i, t, all, why(i)),
+    });
+    if (r === PICK_INTERRUPTED || r === -1) return;
+    if (r >= 0) {
+      cur = r;
+      if (r === s.active) await editActive(soul);
+      else await editSaved(r, soul);
+      continue;
+    }
+    // MENU: this one becomes the party you walk with
+    const k = -2 - r;
+    cur = k;
+    if (k === s.active) {
+      await say(`${partyName(s, k)} is already your party.`);
+      continue;
+    }
+    const no = why(k);
+    if (no) {
+      sfx('nope');
+      await say(no);
+      continue;
+    }
+    const next = all[k]!.map((x) => x.n);
+    const dead = s.party.filter((n) => n.dead && !next.includes(n));
+    // Nuzlocke: the dead do not go back to the pen. They are laid to rest as the new party comes out.
+    if (dead.length && !(await ask(`Lay ${listNames(dead)} to rest, and take out ${partyName(s, k)}?`, {}, false))) continue;
+    const gone = makeActive(s, k);
+    sfx('item');
+    G.onChange();
+    soul?.swapped();
+    for (const n of gone) {
+      await funeral(layToRest(n), s.look);
+      music('care');
+      void fadeIn(400);
+    }
+    if (!gone.length) await say(`${partyName(s, k)} is your party now. The others went for a nap in the pen.`);
+  }
+}
+
+/** "Ana", "Ana and Bo", "Ana, Bo and Cy" */
+function listNames(ns: Nixie[]): string {
+  const names = ns.map(nameOf);
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/** asks for a saved party's new name */
+async function rename(k: number): Promise<void> {
+  const s = G.save;
+  const name = await promptText('Party name', `What should ${partyName(s, k)} be called? (Type Party ${k + 1} to give it back its number.)`, partyName(s, k), PARTY_NAME_MAX);
+  if (name === null) return;
+  renameParty(s, k, name);
+  sfx('select');
+  G.onChange();
+}
+
+/** the playstyles among `list`, how many of each, and "every playstyle"; the screen `under` stays up underneath */
+async function pickStyle(list: Nixie[], under: (c: Ctx, style: StyleId | null) => void): Promise<void> {
+  const here = STYLE_IDS.filter((id) => list.some((n) => species(n.sp).style === id));
+  const items = [{ label: 'All', right: String(list.length) }, ...here.map((id) => ({ label: STYLES[id].name, right: String(list.filter((n) => species(n.sp).style === id).length) }))];
+  const k = await choose(items, { x: 4, y: 18, title: 'Show in the pen', start: penStyle ? Math.max(0, here.indexOf(penStyle) + 1) : 0, under: (c, i) => under(c, i === 0 ? null : here[i - 1]!) });
+  if (k < 0) return;
+  penStyle = k === 0 ? null : here[k - 1]!;
+  sfx('select');
+}
+
+/**
+ * Choosing the Nixies of a saved party you are not walking with. On the left its four seats, on the right every
+ * living Nixie you have that is not in it yet (your party's too: a Nixie can be in several saved parties). Nothing
+ * moves between the party and the pen here; that happens when the party is made active.
+ */
+async function editSaved(k: number, soul?: PenSoul): Promise<void> {
+  const s = G.save;
+  const p = s.parties[k]!;
+  let col = 0;
+  // row 0 of each column is its chip (the name, the playstyle filter); the Nixies start at 1
+  let cur = 1;
+  let held: { col: number; i: number; n?: Nixie } | null = null;
+  for (;;) {
+    tidyParties(s);
+    const left = seats(s, k);
+    const lefts = left.map((x) => x.n);
+    const others = [...s.party, ...s.pen].filter((n) => !n.dead && !p.uids.includes(n.uid));
+    if (penStyle && !others.some((n) => species(n.sp).style === penStyle)) penStyle = null;
+    const shown = penStyle ? others.filter((n) => species(n.sp).style === penStyle) : others;
+    const count = col === 0 ? 1 + PARTY_MAX : 1 + Math.max(1, shown.length);
+    cur = Math.min(cur, count - 1);
+    const leftTag = (n: Nixie): string => (left.find((x) => x.n === n)?.at === 'daycare' ? 'DAYCARE' : soul?.blocked(n) ? 'WAITING' : '');
+    const tag = soul ? (n: Nixie): string => (soul.blocked(n) ? 'WAITING' : '') : undefined;
+    const view = (c: Ctx, i: number, t: number, hintText: string, style = penStyle, list = shown): void =>
+      drawPen(c, { col, i, held, t, hint: hintText, style, chip: true, left: lefts, leftTag, shown: list, name: partyName(s, k), ...(held?.n ? { heldN: held.n } : {}), ...(tag ? { tag } : {}) });
+    const r = await pickScreen({
+      count,
+      start: cur,
+      lr: true,
+      extra: true,
+      ...(soul ? { interrupt: soul.closed } : {}),
+      onMove: (i) => (cur = i),
+      rect: (i) => {
+        if (i === 0) return col === 0 ? [4, 17, 100, 12] : [108, 17, 128, 12];
+        if (col === 0) return [4, 30 + (i - 1) * 17, 100, 15];
+        const top = Math.max(0, Math.min(shown.length - 7, cur - 4));
+        return [108, 30 + (i - 1 - top) * 17, 128, 15];
+      },
+      draw: (c, i, t) => {
+        const help = i === 0 ? (col === 0 ? 'A: RENAME   ◀▶ SIDE   B: DONE' : 'A: SHOW ONE PLAYSTYLE   ◀▶ SIDE   B: DONE') : held ? (held.col === 0 && col === 0 ? 'A: CHANGE PLACES   B: PUT DOWN' : 'A: PUT IN THIS SEAT   B: PUT DOWN') : col === 0 ? '◀▶ SIDE   A: PICK UP   MENU: SUMMARY   B: DONE' : '◀▶ SIDE   A: ADD   MENU: SUMMARY   B: DONE';
+        view(c, i - 1, t, help);
+      },
+    });
+    if (r === PICK_INTERRUPTED) return;
+    if (r === -10 || r === -11) {
+      col = 1 - col;
+      cur = 1;
+      continue;
+    }
+    if (r === -1) {
+      if (held) {
+        held = null;
+        continue;
+      }
+      return;
+    }
+    if (r <= -2) {
+      const i = -2 - r - 1;
+      if (col === 0 && lefts[i]) await summary(lefts, i);
+      else if (col === 1 && shown[i]) await summary(shown, i);
+      continue;
+    }
+    cur = r;
+    if (r === 0) {
+      if (col === 0) await rename(k);
+      else await pickStyle(others, (c, style) => view(c, -1, 0, 'A: SHOW THESE   B: BACK', style, style ? others.filter((n) => species(n.sp).style === style) : others));
+      continue;
+    }
+    const i = r - 1;
+    if (col === 0) {
+      const n = lefts[i];
+      if (held?.col === 1 && held.n) {
+        // a Nixie from the right goes into this seat (or the first empty one)
+        setSeat(s, k, i, held.n);
+        held = null;
+        sfx('item');
+        G.onChange();
+        continue;
+      }
+      if (held?.col === 0) {
+        if (n && held.n && n !== held.n) setSeat(s, k, i, held.n);
+        held = null;
+        sfx('select');
+        G.onChange();
+        continue;
+      }
+      if (!n) {
+        // an empty seat: choose who sits in it
+        col = 1;
+        cur = 1;
+        continue;
+      }
+      const act = await choose(['Swap with another', 'Change places', 'Take out', 'Cancel'], { x: W - 4, right: true, y: 40, under: (c) => view(c, i, 0, '') });
+      if (act === 0) {
+        held = { col: 0, i, n };
+        col = 1;
+        cur = 1;
+        sfx('select');
+      } else if (act === 1) {
+        held = { col: 0, i, n };
+        sfx('select');
+      } else if (act === 2) {
+        clearSeat(s, k, i);
+        sfx('back');
+        G.onChange();
+      }
+      continue;
+    }
+    const n = shown[i];
+    if (!n) {
+      sfx('nope');
+      continue;
+    }
+    if (held?.col === 0) {
+      // the seat picked up on the left gets this one
+      setSeat(s, k, held.i, n);
+      held = null;
+      col = 0;
+      cur = 1;
+      sfx('item');
+      G.onChange();
+      continue;
+    }
+    if (p.uids.length < PARTY_MAX) {
+      setSeat(s, k, PARTY_MAX, n);
+      sfx('item');
+      G.onChange();
+      continue;
+    }
+    // the party is full: pick the seat it takes
+    held = { col: 1, i, n };
+    col = 0;
+    cur = 1;
+    sfx('select');
+  }
+}
+
+/**
+ * The party you walk with: swap Nixies between it and the pen. The party never shrinks: a Nixie only leaves it when
+ * another takes its place (or joins, if you have fewer than four). In a Soullocke the host's Play Pen gets `soul`:
+ * only Nixies whose soul partners are alive can come in, nobody is let go, and the partner watches every move.
+ */
+async function editActive(soul?: PenSoul): Promise<void> {
+  const s = G.save;
   let col = s.pen.length ? 1 : 0;
-  // in the pen column row 0 is the playstyle filter, and the Nixies start at 1
-  let cur = col;
+  // row 0 of each column is its chip (the party's name, the pen's playstyle filter); the Nixies start at 1
+  let cur = 1;
   let held: { col: number; i: number } | null = null;
   for (;;) {
     // a filter that matches nobody any more (the last of that style was swapped out) shows everybody again
     if (penStyle && !penShown(penStyle).length) penStyle = null;
     const shown = penShown(penStyle);
-    const count = col === 0 ? Math.max(s.party.length, 1) : 1 + Math.max(1, shown.length);
+    const count = col === 0 ? 1 + Math.max(s.party.length, 1) : 1 + Math.max(1, shown.length);
     cur = Math.min(cur, count - 1);
-    const under = (i: number): Nixie | undefined => (col === 0 ? s.party[i] : shown[i - 1]);
+    const under = (i: number): Nixie | undefined => (col === 0 ? s.party[i - 1] : shown[i - 1]);
     const heldNixie = (): Nixie | undefined => (held ? (held.col === 0 ? s.party : s.pen)[held.i] : undefined);
+    const tag = soul ? { tag: (n: Nixie) => (soul.blocked(n) ? 'WAITING' : '') } : {};
     soul?.cursor(under(cur), heldNixie(), col);
     const r = await pickScreen({
       count,
@@ -173,22 +485,22 @@ export async function playPen(soul?: PenSoul): Promise<void> {
         soul?.cursor(under(i), heldNixie(), col);
       },
       rect: (i) => {
-        if (col === 0) return [4, 30 + i * 17, 100, 15];
-        if (i === 0) return [108, 17, 128, 12];
+        if (i === 0) return col === 0 ? [4, 17, 100, 12] : [108, 17, 128, 12];
+        if (col === 0) return [4, 30 + (i - 1) * 17, 100, 15];
         const top = Math.max(0, Math.min(shown.length - 7, cur - 4));
         return [108, 30 + (i - 1 - top) * 17, 128, 15];
       },
       draw(c, i, t) {
-        const onChip = col === 1 && i === 0;
-        const help = onChip ? (held ? 'A: SHOW ONE PLAYSTYLE   B: PUT DOWN' : 'A: SHOW ONE PLAYSTYLE   ◀▶ SIDE   B: LEAVE') : held ? 'A: SWAP WITH THIS ONE   B: PUT DOWN' : '◀▶ SIDE   A: PICK UP   MENU: SUMMARY   B: LEAVE';
-        drawPen(c, { col, i: col === 1 ? i - 1 : i, held, t, hint: help, style: penStyle, chip: true, ...(soul ? { tag: (n: Nixie) => (soul.blocked(n) ? 'WAITING' : '') } : {}) });
+        const onChip = i === 0;
+        const help = onChip ? (col === 0 ? (held ? 'A: RENAME   B: PUT DOWN' : 'A: RENAME   ◀▶ SIDE   B: DONE') : held ? 'A: SHOW ONE PLAYSTYLE   B: PUT DOWN' : 'A: SHOW ONE PLAYSTYLE   ◀▶ SIDE   B: DONE') : held ? 'A: SWAP WITH THIS ONE   B: PUT DOWN' : '◀▶ SIDE   A: PICK UP   MENU: SUMMARY   B: DONE';
+        drawPen(c, { col, i: i - 1, held, t, hint: help, style: penStyle, chip: true, name: partyName(s, s.active), ...tag });
       },
     });
     // Soullocke: the partner left their Play Pen, so this one closes
     if (r === PICK_INTERRUPTED) return;
     if (r === -10 || r === -11) {
       col = 1 - col;
-      cur = col;
+      cur = 1;
       continue;
     }
     if (r === -1) {
@@ -199,20 +511,20 @@ export async function playPen(soul?: PenSoul): Promise<void> {
       return;
     }
     if (r <= -2) {
-      const i = -2 - r;
+      const i = -2 - r - 1;
       if (col === 0 && s.party[i]) await summary(s.party, i);
-      else if (col === 1 && shown[i - 1]) await summary(shown, i - 1);
+      else if (col === 1 && shown[i]) await summary(shown, i);
       continue;
     }
     cur = r;
-    if (col === 1 && r === 0) {
-      await pickStyle();
-      cur = 1;
+    if (r === 0) {
+      if (col === 0) await rename(s.active);
+      else await pickStyle(s.pen, (c, style) => drawPen(c, { col: 1, i: -1, held, t: 0, hint: 'A: SHOW THESE   B: BACK', style, chip: true, name: partyName(s, s.active), ...tag }));
       continue;
     }
     // where the picked one really is: a place in the party, or in the whole pen
     const list = col === 0 ? s.party : s.pen;
-    const at = col === 0 ? r : s.pen.indexOf(shown[r - 1]!);
+    const at = col === 0 ? r - 1 : s.pen.indexOf(shown[r - 1]!);
     if (!held) {
       if (!list[at]) {
         sfx('nope');
@@ -259,7 +571,7 @@ export async function playPen(soul?: PenSoul): Promise<void> {
       }
       held = { col, i: at };
       col = 1 - col;
-      cur = col;
+      cur = 1;
       sfx('select');
       continue;
     }
@@ -315,20 +627,7 @@ export async function playPen(soul?: PenSoul): Promise<void> {
 
   /** the pen as it stands, with the cursor on the i-th Nixie shown, under a choice made about it */
   function penUnder(i: number): (c: Ctx) => void {
-    return (c) => drawPen(c, { col: 1, i, held, t: 0, hint: '', style: penStyle, chip: true });
-  }
-
-  /** the playstyles in the pen, how many of each, and "every playstyle" */
-  async function pickStyle(): Promise<void> {
-    const here = STYLE_IDS.filter((id) => s.pen.some((n) => species(n.sp).style === id));
-    const items = [{ label: 'All', right: String(s.pen.length) }, ...here.map((id) => ({ label: STYLES[id].name, right: String(penShown(id).length) }))];
-    // the pen stays up underneath and shows each playstyle as the cursor passes it
-    const tag = soul ? { tag: (n: Nixie) => (soul.blocked(n) ? 'WAITING' : '') } : {};
-    const under = (c: Ctx, i: number): void => drawPen(c, { col: 1, i: -1, held, t: 0, hint: 'A: SHOW THESE   B: BACK', style: i === 0 ? null : here[i - 1], chip: true, ...tag });
-    const k = await choose(items, { x: 4, y: 18, title: 'Show in the pen', start: penStyle ? here.indexOf(penStyle) + 1 : 0, under });
-    if (k < 0) return;
-    penStyle = k === 0 ? null : here[k - 1]!;
-    sfx('select');
+    return (c) => drawPen(c, { col: 1, i, held, t: 0, hint: '', style: penStyle, chip: true, name: partyName(s, s.active) });
   }
 
   async function release(i: number): Promise<void> {
@@ -337,8 +636,11 @@ export async function playPen(soul?: PenSoul): Promise<void> {
       await say(`${nameOf(n)} looks at you. It is one of the Four Good Boys. You cannot possibly.`);
       return;
     }
-    if (await ask(`Let ${nameOf(n)} go back to the wild for good?`, {}, false)) {
+    const saved = s.parties.filter((p, k) => k !== s.active && p.uids.includes(n.uid)).length;
+    const also = saved ? ` It is in ${saved === 1 ? 'one of your saved parties' : `${saved} of your saved parties`} too.` : '';
+    if (await ask(`Let ${nameOf(n)} go back to the wild for good?${also}`, {}, false)) {
       s.pen.splice(i, 1);
+      tidyParties(s);
       await say(`${nameOf(n)} waved, sort of, and wandered off. It will be fine. It has your number.`);
       G.onChange();
     }

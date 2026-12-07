@@ -296,6 +296,8 @@ test('a Soullocke: host and join, shared deaths, a shared swap, finding each oth
   } else await both([a, b], toPen);
   await both([a, b], (p) => soon(async () => !!(await link(p))?.theirPen).toBe(true));
   await a.waitForTimeout(500);
+  // the host's Play Pen opens to the saved parties: A opens the one Ann walks with
+  await key(a, 'z', 400);
   // Ann picks up the one in the pen, then the dead one in the party
   await key(a, 'z', 400);
   const at = (await save(a)).party.findIndex((n) => !!n.dead);
