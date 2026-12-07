@@ -909,9 +909,9 @@ class BattleView implements Layer {
     else {
       const first = this.side(this.me) && this.view[this.me]!.stage.spe >= -9;
       const p = this.plan(m, first);
-      // the most it can do (a roll can take a little off; a critical hit adds half)
-      const same = p.hiDmg.every((d) => d === p.hiDmg[0]);
-      mid = p.hiDmg.length > 1 ? (same && w >= 38 ? `${p.hiDmg[0]}×${p.hiDmg.length}` : `${p.hi}`) : `${p.hi}`;
+      // the most it can do, every hit added up: always one number (a roll can take a little off; a critical hit adds
+      // half). The HITS box over the cards says how many hits it is.
+      mid = `${p.hi}`;
       if (p.floor.every(Boolean)) color = '#9098a8';
       else if (p.soft.some(Boolean)) color = '#d86818';
     }
