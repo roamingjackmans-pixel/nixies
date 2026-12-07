@@ -9,10 +9,10 @@ import { addBond, makeNixie, maxHp, nameOf, relevel, toBattler } from '../game/c
 import { soloSession } from '../game/session';
 import { count } from '../game/records';
 import { legendArea, linked } from '../game/soul';
-import { G, PARTY_MAX, addNixie, see, setFlag, stat } from '../game/state';
+import { G, PARTY_MAX, addNixie, penFull, see, setFlag, stat } from '../game/state';
 import type { Nixie } from '../game/types';
 import { soul } from '../net/soul';
-import { areaOf, chanceText, isDark, isSunny, markDead, recordArea, soulAreaName, soulPeer, whyNot, wildChance, wildTable } from '../world/rules';
+import { PEN_FULL_TEXT, areaOf, chanceText, isDark, isSunny, markDead, recordArea, soulAreaName, soulPeer, whyNot, wildChance, wildTable } from '../world/rules';
 import { cakewalk, lowerLevel, slotMoves, trainer, type TrainerDef } from '../world/trainers';
 import type { MapDef } from '../world/types';
 import { battleScene } from './battle';
@@ -53,19 +53,21 @@ export async function fightWild(wild: Nixie, map: MapDef, opts: { legend?: boole
   const bound = G.save.soul;
   const area = bound && opts.legend ? legendArea(wild.sp) : areaOf(map.id);
   const chance = wildChance(map.id, wild.sp, opts.legend, area);
+  // no room in the party or the Play Pen: nothing can be befriended (and a Nuzlocke area's one chance is kept)
+  const full = penFull();
   // Cakewalk: met a fifth lower, and sloppier (world/trainers.ts CAKE)
   if (cakewalk()) relevel(wild, lowerLevel(wild.lv));
   const session = soloSession('wild', G.rng.int(1e9), { name: G.save.name, team: myTeam() }, { name: 'Wild', team: [toBattler(wild)], handSize: opts.legend ? 4 : 2, ai: cakewalk() ? EASIER[opts.legend ? 'ace' : 'wild'] : opts.legend ? 'ace' : 'wild' });
   const end = await battle({
-    session, kind: 'wild', backdrop: opts.water ? 'lake' : map.backdrop, tune: opts.legend ? 'league' : 'battle', foeTitle: '', canCatch: chance === 'free' || chance === 'first', canRun: !opts.legend, canItems: true, dark: isDark(map),
+    session, kind: 'wild', backdrop: opts.water ? 'lake' : map.backdrop, tune: opts.legend ? 'league' : 'battle', foeTitle: '', canCatch: !full && (chance === 'free' || chance === 'first'), canRun: !opts.legend, canItems: true, dark: isDark(map),
     // a Soullocke only says so for an area's one chance: the rest would be said at nearly every wild Nixie, and
     // the Bag says why there is no befriending
     intro: chance === 'first' || (!bound && (chance === 'dupe' || chance === 'done')) ? chanceText(chance, map.id, wild.sp) : undefined,
-    noCatch: chance === 'free' || chance === 'first' ? undefined : whyNot(chance, map.id),
+    noCatch: full ? PEN_FULL_TEXT : chance === 'free' || chance === 'first' ? undefined : whyNot(chance, map.id),
   });
   writeBack(session.state.sides[0].team);
   stat('battles');
-  if (chance === 'first') recordArea(map.id, wild.sp, end.result === 'caught' ? 'befriended' : end.result === 'win' ? 'fainted' : 'got away', end.result === 'caught' ? wild.uid : undefined);
+  if (chance === 'first' && !full) recordArea(map.id, wild.sp, end.result === 'caught' ? 'befriended' : end.result === 'win' ? 'fainted' : 'got away', end.result === 'caught' ? wild.uid : undefined);
   const died = markDead(`fell to a wild ${sp.name} in ${map.name}`);
   // the partner hears now, not after the nickname
   soulTouch();

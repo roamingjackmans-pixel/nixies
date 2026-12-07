@@ -162,6 +162,9 @@ export function chanceText(chance: 'first' | 'dupe' | 'done', mapId: string, sp:
   return `A wild ${name}. You have met your Nixie for ${area}. No befriending here.`;
 }
 
+/** the Bag's line when the Play Pen has no room left */
+export const PEN_FULL_TEXT = 'No befriending: the Play Pen is full. Let a few go at any Care Club to make room.';
+
 /** why this wild Nixie cannot be befriended, for the line under the Bag in a battle */
 export function whyNot(chance: 'dupe' | 'done' | 'shut', mapId: string): string {
   if (chance === 'shut') return `No befriending: ${soulPeer()} has no Nixie from here, so neither do you.`;

@@ -9,7 +9,8 @@ import type { Daycare, Egg, Nixie } from './types';
 
 export const SAVE_VERSION = 7;
 export const PARTY_MAX = 4;
-export const PEN_MAX = 240;
+/** how many the Play Pen holds (500 since 2026-12-06: a full pen is about 140 KB of save, 36 KB in the cloud) */
+export const PEN_MAX = 500;
 
 /**
  * Challenge rules, chosen at New game and never changed afterwards. cap: Nixies stop gaining experience at the top
@@ -293,6 +294,11 @@ export function stamps(): number {
 /** make a Nixie that belongs to the player */
 export function mint(sp: number, lv: number, o: MakeOpts = {}): Nixie {
   return makeNixie(sp, lv, G.rng, { ot: G.save.name, otId: G.save.id, map: G.save.map, ...o });
+}
+
+/** no room for one more: the party is full (or it is a Soullocke, where newcomers wait in the pen) and so is the pen */
+export function penFull(): boolean {
+  return G.save.pen.length >= PEN_MAX && (!!G.save.soul || G.save.party.length >= PARTY_MAX);
 }
 
 /** add a Nixie: to the party if there is room, otherwise to the Play Pen. Returns where it went. */

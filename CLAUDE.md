@@ -192,6 +192,9 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   exactly the random numbers it always did, or battles, sims and FlashGames days all shift. Eggs roll theirs.
 - Nixies now live in four places: the party, the Play Pen, the Daycare pair, and eggs (`everyNixie` in `state.ts`).
   Anything that walks "every Nixie in the save" (like `migrate`) must use it.
+- The Play Pen holds 500 (`PEN_MAX`, 2026-12-06). A full save is about 140 KB on the device and five of them about
+  147 KB gzipped in the cloud, under half the server's 400,000 (`tests/unit/cloudslots.test.ts`). With the party and
+  the pen full no wild Nixie can be befriended (`penFull`; a Nuzlocke area's chance is kept).
 - `BattleState` and `Save` stay plain JSON. Change the save shape -> bump `SAVE_VERSION` and extend `migrate()`.
 - The page saves whenever it is hidden or closed, in the middle of anything: between a lost battle and waking up, for
   one. Whatever a script leaves half done must make sense when the save is opened again (`Overworld.begin`).

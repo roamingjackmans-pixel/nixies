@@ -86,7 +86,7 @@ describe('the cloud bundle', () => {
 });
 
 describe('the size of the cloud bundle', () => {
-  it('five full slots (240 Nixies in the pen, 4 in the party, the whole Nixipedia) go out gzipped, well under 400 KB', async () => {
+  it('five full slots (500 Nixies in the pen, 4 in the party, the whole Nixipedia) go out gzipped, well under 400 KB', async () => {
     const { makeNixie } = await import('../../src/game/calc');
     const { Rng } = await import('../../src/game/rng');
     const { SPECIES } = await import('../../src/data/species');
@@ -119,7 +119,8 @@ describe('the size of the cloud bundle', () => {
     const body = JSON.stringify({ profile: sent, rev }).length;
     // each full save is tens of KB as text; all five together, gzipped, stay far below the server's 400 KB
     expect(plain).toBeGreaterThan(50_000);
-    expect(body).toBeLessThan(150_000);
+    // (about 147 KB with 500 in every pen: under half the server's limit)
+    expect(body).toBeLessThan(200_000);
     for (const s of sent.slots) {
       expect(typeof s?.z).toBe('string');
       expect(s && 'json' in s).toBe(false);
