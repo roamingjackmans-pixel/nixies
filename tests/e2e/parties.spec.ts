@@ -103,6 +103,8 @@ test('two saved parties share Nixies, one is renamed, and MENU switches between 
   await key(page, 'ArrowLeft');
   await key(page, 'ArrowUp');
   await key(page, 'z', 400);
+  // a saved party's name has a little menu of its own
+  expect(await bot<boolean>(page, 'b.menu("Rename")')).toBe(true);
   await typeName(page, 'Poi Tri');
   await key(page, 'ArrowDown');
   await shot(page, 'parties-4-saved');
@@ -126,6 +128,14 @@ test('two saved parties share Nixies, one is renamed, and MENU switches between 
   expect((await top(page)).text ?? '').toContain('nobody in it yet');
   await readOn(page, (t) => t.kind === 'other');
   expect((await save()).active).toBe(1);
+  // Party 3 is filled from the party you walk with in one go
+  await key(page, 'z', 400);
+  await key(page, 'ArrowUp');
+  await key(page, 'z', 400);
+  expect(await bot<boolean>(page, 'b.menu("Fill with your party")')).toBe(true);
+  await page.waitForTimeout(300);
+  expect((await save()).parties[2]!.uids).toEqual([toad, rat, fawn, chick]);
+  await key(page, 'x', 400);
 
   // and back to Poison
   await key(page, 'ArrowUp');

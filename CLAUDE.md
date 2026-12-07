@@ -97,7 +97,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   four), or one of its Nixies is at the Daycare or dead; a Nixie that leaves the save (traded, let go, laid to rest)
   drops out of every saved party. Switching lays the party's dead to rest. Soullocke: only the host has them, a party
   with a Nixie waiting for its soul partner stays in, and the partner's save follows by area (`reconcile`).
-  Names up to 12 letters; "Party n" for none. The rules are pure, in `src/game/parties.ts`; the screens are
+  Names up to 12 letters; "Party n" for none. A saved party's name opens Rename / Fill with your party / Empty it;
+  the pause menu's party screen shows the name. The rules are pure, in `src/game/parties.ts`; the screens are
   `playPen` (the list), `editActive` (the old swaps) and `editSaved` in `src/scenes/town.ts`.
 - A save opened with every Nixie in the party knocked out starts where you last rested, fed, as after any lost
   battle (2026-12-02; `Overworld.begin`). In a Nuzlocke the run is over.

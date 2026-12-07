@@ -43,8 +43,9 @@ Plays at **https://josephjackman.com/games/nixies/** on desktop (keyboard or gam
 - **Every zone plays one style.** Its tamers and its Master Tamer lean on it, so a team that is a bad match has to
   change: catch something that isn't, and swap at a Care Club's Play Pen. You always keep four; a Nixie only leaves
   your party when another takes its place.
-- **Ten saved parties.** The Play Pen opens to Party 1 to Party 10. Name them ("Poison", "Poi Tri"), fill each with
-  any four of your Nixies (the same Nixie can be in several), and press MENU on one to take it out: its Nixies come out
+- **Ten saved parties.** The Play Pen opens to Party 1 to Party 10, the one you walk with lit up. Name them ("Poison",
+  "Poi Tri"), fill each with any four of your Nixies (the same Nixie can be in several; a party's name also offers
+  to fill it from the party you have, or empty it), and press MENU on one to take it out: its Nixies come out
   of the pen and the others go in for a nap. A party that can't field four (one is at the Daycare, or has died) stays
   in. The party you walk with is always one of the ten, so a swap in the Play Pen or a new catch changes it too.
 - **Nobody shows their next move**, computer or friend: watch what their Nixies are building up, and guess. (FlashGames

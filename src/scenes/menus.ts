@@ -211,7 +211,9 @@ export async function partyScreen(): Promise<void> {
       await say('You have no Nixies yet.');
       return;
     }
-    cur = await pickParty('YOUR NIXIES', () => true, cur);
+    // a saved party with a name of its own shows it (src/game/parties.ts)
+    const named = G.save.parties?.[G.save.active]?.name;
+    cur = await pickParty(named ? named.toUpperCase() : 'YOUR NIXIES', () => true, cur);
     if (cur < 0) return;
     const n = p[cur]!;
     const act = await choose(['Summary', cur === 0 ? 'Send to the back' : 'Put first', 'Give a nickname', 'Back'], { x: W - 4, right: true, y: 30 });

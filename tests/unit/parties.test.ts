@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { sid } from '../../src/data/species';
 import { hasGlyph } from '../../src/engine/font';
 import { makeNixie } from '../../src/game/calc';
-import { clearSeat, findNixie, makeActive, partyName, renameParty, seats, seatsNeeded, setSeat, tidyParties, whyNotActive } from '../../src/game/parties';
+import { clearSeat, fillFromParty, findNixie, makeActive, partyName, renameParty, seats, seatsNeeded, setSeat, tidyParties, whyNotActive } from '../../src/game/parties';
 import { Rng } from '../../src/game/rng';
 import { PARTIES, SAVE_VERSION, migrate, newSave, type Save } from '../../src/game/state';
 import type { Nixie } from '../../src/game/types';
@@ -85,6 +85,16 @@ describe('saved parties', () => {
     // the active party is never changed this way (the Play Pen's swaps do that, and it never shrinks)
     setSeat(s, 0, 0, n.Fawnd!);
     clearSeat(s, 0, 0);
+    tidyParties(s);
+    expect(s.parties[0]!.uids).toEqual(uids(s.party));
+  });
+
+  it('a saved party can be filled from the party you walk with (not the dead), and the active one is never changed so', () => {
+    const { s, n } = poison();
+    n.Hissyfit!.dead = 'fell in a test';
+    fillFromParty(s, 4);
+    expect(s.parties[4]!.uids).toEqual(uids([n.Toadstool!, n.Rattlynx!, n.Blightnewt!]));
+    fillFromParty(s, 0);
     tidyParties(s);
     expect(s.parties[0]!.uids).toEqual(uids(s.party));
   });

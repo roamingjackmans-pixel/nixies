@@ -119,6 +119,12 @@ export function clearSeat(s: Save, k: number, i: number): void {
   if (k !== s.active) s.parties[k]?.uids.splice(i, 1);
 }
 
+/** saved party k (not the active one) gets the living Nixies of the party you walk with, in its order */
+export function fillFromParty(s: Save, k: number): void {
+  const p = s.parties[k];
+  if (p && k !== s.active) p.uids = s.party.filter((n) => !n.dead).map((n) => n.uid);
+}
+
 /** renames saved party k ('' or its own default gives it back "Party n") */
 export function renameParty(s: Save, k: number, name: string): void {
   const p = s.parties[k];

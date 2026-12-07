@@ -11,7 +11,7 @@ import { H, W, bar, box, hpColor, ink, lit, panel, rect, text, tiny, type Ctx } 
 import { PICK_INTERRUPTED, ask, choose, closeSay, fadeIn, hint, para, pickNumber, pickScreen, say } from '../engine/ui';
 import { addBond, evolvesInto, ivRating, maxHp, nameOf } from '../game/calc';
 import { count } from '../game/records';
-import { clearSeat, makeActive, partyName, renameParty, seats, setSeat, tidyParties, whyNotActive, type Seat } from '../game/parties';
+import { clearSeat, fillFromParty, makeActive, partyName, renameParty, seats, setSeat, tidyParties, whyNotActive, type Seat } from '../game/parties';
 import { G, PARTIES, PARTY_MAX, PARTY_NAME_MAX, PEN_MAX, give, have, healParty, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie, type StyleId } from '../game/types';
 import { shopStock, tapeStock } from '../world/maps';
@@ -277,16 +277,17 @@ export async function playPen(soul?: PenSoul): Promise<void> {
     const dead = s.party.filter((n) => n.dead && !next.includes(n));
     // Nuzlocke: the dead do not go back to the pen. They are laid to rest as the new party comes out.
     if (dead.length && !(await ask(`Lay ${listNames(dead)} to rest, and take out ${partyName(s, k)}?`, {}, false))) continue;
-    const gone = makeActive(s, k);
+    // the dead are laid to rest before anything is saved or the soul partner is told, as with a single swap
+    const fallen = makeActive(s, k).map(layToRest);
     sfx('item');
     G.onChange();
     soul?.swapped();
-    for (const n of gone) {
-      await funeral(layToRest(n), s.look);
+    for (const f of fallen) {
+      await funeral(f, s.look);
       music('care');
       void fadeIn(400);
     }
-    if (!gone.length) await say(`${partyName(s, k)} is your party now. The others went for a nap in the pen.`);
+    if (!fallen.length) await say(`${partyName(s, k)} is your party now. The others went for a nap in the pen.`);
   }
 }
 
@@ -355,7 +356,7 @@ async function editSaved(k: number, soul?: PenSoul): Promise<void> {
         return [108, 30 + (i - 1 - top) * 17, 128, 15];
       },
       draw: (c, i, t) => {
-        const help = i === 0 ? (col === 0 ? 'A: RENAME   ◀▶ SIDE   B: DONE' : 'A: SHOW ONE PLAYSTYLE   ◀▶ SIDE   B: DONE') : held ? (held.col === 0 && col === 0 ? 'A: CHANGE PLACES   B: PUT DOWN' : 'A: PUT IN THIS SEAT   B: PUT DOWN') : col === 0 ? '◀▶ SIDE   A: PICK UP   MENU: SUMMARY   B: DONE' : '◀▶ SIDE   A: ADD   MENU: SUMMARY   B: DONE';
+        const help = i === 0 ? (col === 0 ? 'A: RENAME, FILL OR EMPTY   ◀▶ SIDE   B: DONE' : 'A: SHOW ONE PLAYSTYLE   ◀▶ SIDE   B: DONE') : held ? (held.col === 0 && col === 0 ? 'A: CHANGE PLACES   B: PUT DOWN' : 'A: PUT IN THIS SEAT   B: PUT DOWN') : col === 0 ? '◀▶ SIDE   A: PICK UP   MENU: SUMMARY   B: DONE' : '◀▶ SIDE   A: ADD   MENU: SUMMARY   B: DONE';
         view(c, i - 1, t, help);
       },
     });
@@ -380,8 +381,20 @@ async function editSaved(k: number, soul?: PenSoul): Promise<void> {
     }
     cur = r;
     if (r === 0) {
-      if (col === 0) await rename(k);
-      else await pickStyle(others, (c, style) => view(c, -1, 0, 'A: SHOW THESE   B: BACK', style, style ? others.filter((n) => species(n.sp).style === style) : others));
+      if (col === 0) {
+        // the name: rename it, or start it again from the party you walk with, or from nothing
+        const act = await choose(['Rename', 'Fill with your party', 'Empty it', 'Cancel'], { x: 4, y: 30, under: (c) => view(c, -1, 0, '') });
+        if (act === 0) await rename(k);
+        else if (act === 1) {
+          fillFromParty(s, k);
+          sfx('item');
+          G.onChange();
+        } else if (act === 2 && p.uids.length && (await ask(`Take everybody out of ${partyName(s, k)}? They stay yours, in the pen or your party.`, {}, false))) {
+          p.uids.length = 0;
+          sfx('back');
+          G.onChange();
+        }
+      } else await pickStyle(others, (c, style) => view(c, -1, 0, 'A: SHOW THESE   B: BACK', style, style ? others.filter((n) => species(n.sp).style === style) : others));
       continue;
     }
     const i = r - 1;
