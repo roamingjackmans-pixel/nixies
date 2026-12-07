@@ -81,3 +81,28 @@ test('the Map: from Route 1 up to Pebblebrook and back, and Route 1 by day shows
   expect((await top(page)).labels).toContain('Map');
   expect(errors).toEqual([]);
 });
+
+test('on Route 3 the Map opens there, and its water Nixies are marked blue, its grass ones green', async ({ page }) => {
+  const errors = await newGame(page);
+  await bot(page, `b.warp('route3')`);
+  await bot(page, 'b.waitIdle()');
+  await bot(page, 'b.auto(false)');
+  await bot(page, 'b.time(12 * 60)');
+  await key(page, 'm', 400);
+  expect(await bot<boolean>(page, `b.menu('Map')`)).toBe(true);
+  await expect.poll(async () => (await top(page)).text).toBe('route3');
+  await key(page, 'z', 400);
+  expect((await top(page)).title).toBe('route3');
+  await shot(page, 'map-route3-day');
+  // the water one's badge is blue, the first (grass) one's green: read the pixels of the slots' corners
+  const colours = await page.evaluate(() => {
+    const cv = document.querySelector('#screen') as HTMLCanvasElement;
+    const g = cv.getContext('2d')!;
+    const sx = cv.width / 240;
+    const px = (x: number, y: number): string => Array.from(g.getImageData(Math.floor(x * sx), Math.floor(y * sx), 1, 1).data.slice(0, 3)).map((v) => v.toString(16).padStart(2, '0')).join('');
+    return [px(10, 37), px(10, 37 + 54)];
+  });
+  expect(colours[0]).toBe('48b048');
+  expect(colours[1]).toBe('3888e8');
+  expect(errors).toEqual([]);
+});

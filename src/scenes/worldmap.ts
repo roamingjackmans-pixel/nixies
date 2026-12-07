@@ -225,15 +225,31 @@ function drawZone(c: Ctx, area: string, band: Band, t: number): void {
     ink(c, pr.kinds ? 'Nothing comes out then.' : 'No wild Nixies live here.', 120, 70, { align: 'center' });
   }
   const frame = Math.floor(t / 400) % 2;
-  list.forEach((w, k) => slot(c, w, 4 + (k % 4) * 58, 31 + Math.floor(k / 4) * 54, frame));
+  const cave = REGION[area]?.kind === 'cave';
+  list.forEach((w, k) => slot(c, w, 4 + (k % 4) * 58, 31 + Math.floor(k / 4) * 54, frame, cave));
   hint(c, '◀▶ TIME OF DAY   B: BACK');
+  // the key to the colour beside each Nixie: where you find it
+  let kx = W - 4;
+  for (const [label, col] of [['WATER', WHERE_COL.water], [cave ? 'CAVE' : 'GRASS', cave ? WHERE_COL.cave : WHERE_COL.grass]] as const) {
+    kx -= measure(label, TINY);
+    tiny(c, label, kx, H - 7, '#d8e0f0');
+    kx -= 8;
+    rect(c, kx, H - 7, 5, 5, col);
+    kx -= 8;
+  }
 }
 
-function slot(c: Ctx, w: AreaWild, x: number, y: number, frame: number): void {
+/** the colour beside a Nixie on the Map: where it is found */
+export const WHERE_COL = { grass: '#48b048', water: '#3888e8', cave: '#a08868' } as const;
+
+function slot(c: Ctx, w: AreaWild, x: number, y: number, frame: number, cave: boolean): void {
   const tamed = G.save.caught.includes(w.sp);
   const seen = tamed || G.save.seen.includes(w.sp);
   panel(c, x, y, 56, 52, '#f8f8f8', '#404858');
-  if (w.water) for (let k = 0; k < 3; k++) rect(c, x + 6 + k * 16, y + 33, 8, 1, '#68a8e8');
+  // where it is found: green in the tall grass, blue on the water, stone in a cave
+  const col = w.water ? WHERE_COL.water : cave ? WHERE_COL.cave : WHERE_COL.grass;
+  rect(c, x + 3, y + 3, 7, 7, '#404858');
+  rect(c, x + 4, y + 4, 5, 5, col);
   if (tamed) c.drawImage(nixieIcon(w.sp, false, frame), x + 12, y + 1);
   else if (seen) c.drawImage(flatSprite(nixieIcon(w.sp), '#485060', `i${w.sp}`), x + 12, y + 1);
   else {
