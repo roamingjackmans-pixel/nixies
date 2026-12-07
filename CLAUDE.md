@@ -9,6 +9,10 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 
 ## How we work
 - The owner works on Windows 11 + PowerShell 5.1: commands you give them are exact PowerShell (chain with `;`).
+- Browser tests (owner's rule, 2026-12-07): run only the specs, or the single tests (`-g`), that the change could
+  affect, never the whole `npm run test:e2e` (about 15 minutes) by habit. A battle screen change runs the battle
+  tests, a Play Pen change the Play Pen ones, and so on: well under a minute. Typecheck and `npm test` still run
+  in full (seconds).
 - Project path `C:\dev\Nixies`. The account server is `C:\dev\Shoallhell` (`server/index.js`: `/nx/me`, `/nx/profile`,
   and the room relay). The games site is `C:\dev\GamesSite` (card, clip recipe `deploy/previews/recipes/nixies.mjs`).
 - Tone: funny, adult, cheeky PG-13 (innuendo and mild swearing at most; nothing explicit).
@@ -27,7 +31,10 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   twenty is a critical hit, 1.5x after defense (`Move.crit` changes the chance, Focus adds to it, Braced stops it).
   A move can miss: one roll for the whole move (`Move.acc`). Since 2026-12-06 moves miss at every stage, not only the
   strongest: 50 to 95%, the chancier one of two alike hitting or poisoning harder (Sneeze 90%; Cough Poison 5 always,
-  Hay Fever Poison 8 half the time). Cards and the party's move list show the chance when it is under 100. Accuracy
+  Hay Fever Poison 8 half the time). Cards and the party's move list show the chance when it is under 100. In a battle the strip over
+  the cards has boxes for the highlighted move (2026-12-07): DMG. (its power %, blue special, red-orange physical,
+  green and 0 for utility), ACC. (the chance it lands now, always neutral), HITS, and a wide box with the rest
+  (`moreText` in moves.ts). There is no deck count. Accuracy
   is the attacker's own stage: moves only raise your own, lower the foe's, or lower your own. No evasion, nothing
   that makes a Nixie hard to hit. Every roll from the battle's seed; the AI thinks on a `calm` copy (averages, no
   rolls; an effect on the foe from a move that may miss counts for its chance: `calmFx`). A move's rules text says its

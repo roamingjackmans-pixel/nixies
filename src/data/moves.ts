@@ -801,6 +801,17 @@ const SCALE_TEXT: Record<string, (pct: number) => string> = {
 
 
 const described = new Map<Move, string>();
+const extras = new Map<Move, string>();
+
+/**
+ * The rules text without what the battle screen's boxes show (damage, accuracy, hits): what else the move does.
+ * '' for a plain attack.
+ */
+export function moreText(m: Move): string {
+  let t = extras.get(m);
+  if (t === undefined) extras.set(m, (t = describeNow(m, true)));
+  return t;
+}
 /** the rules text of a move, written from its fields */
 export function describe(m: Move): string {
   let t = described.get(m);
@@ -808,15 +819,17 @@ export function describe(m: Move): string {
   return t;
 }
 
-function describeNow(m: Move): string {
+function describeNow(m: Move, boxed = false): string {
   if (m.text) return m.text;
   const parts: string[] = [];
   if (m.cat !== 'util') {
     const stat = m.stat === 'def' ? 'DEF' : m.stat === 'spe' ? 'SPE' : m.stat === 'hp' ? 'max HP' : m.stat === 'thorns' ? 'Thorns' : m.cat === 'phys' ? 'ATK' : 'SPA';
     const kind = m.cat === 'phys' ? 'Physical' : 'Special';
-    parts.push(`${kind}. ${m.pow}% of ${stat}${(m.hits ?? 1) > 1 ? `, ${m.hits} hits` : ''}`);
+    // (boxed: the damage, the accuracy and the hits have boxes of their own; only an unusual stat is said)
+    if (!boxed) parts.push(`${kind}. ${m.pow}% of ${stat}${(m.hits ?? 1) > 1 ? `, ${m.hits} hits` : ''}`);
+    else if (m.stat) parts.push(`Works off ${stat}, not ${m.cat === 'phys' ? 'ATK' : 'SPA'}`);
     if (m.sure) parts.push('Never misses');
-    else if ((m.acc ?? 100) < 100) parts.push(`Lands ${m.acc}% of the time`);
+    else if ((m.acc ?? 100) < 100 && !boxed) parts.push(`Lands ${m.acc}% of the time`);
     if (m.crit === 0) parts.push('Never a critical hit');
     else if (m.crit !== undefined && m.crit !== 5) parts.push(`Critical hit ${m.crit}% of the time`);
     if (m.growHits) parts.push('+1 hit each time it is played');
@@ -828,14 +841,14 @@ function describeNow(m: Move): string {
   }
   if (m.cat === 'util') {
     if (m.sure) parts.push('Never misses');
-    else if ((m.acc ?? 100) < 100) parts.push(`Lands ${m.acc}% of the time`);
+    else if ((m.acc ?? 100) < 100 && !boxed) parts.push(`Lands ${m.acc}% of the time`);
   }
   if (m.cost) parts.push(`Costs ${m.cost}% HP`);
   parts.push(...fxTexts(m.fx ?? []));
   if (m.prio) parts.push(m.prio > 0 ? 'Goes first' : 'Goes last');
   if (m.quick) parts.push('Quick: play one more move this turn');
   if (m.exhaust) parts.push('Once per battle');
-  return `${parts.join('. ')}.`;
+  return parts.length ? `${parts.join('. ')}.` : '';
 }
 
 /** a few words for the face of a card */

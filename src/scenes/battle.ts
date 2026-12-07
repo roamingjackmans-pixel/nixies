@@ -3,7 +3,7 @@
 // computer opponents show the move they are about to play.
 import { CH_H, CH_TOP, charSprite, flatSprite, nixieIcon, nixieSprite } from '../art/sprites';
 import { item as itemDef, ITEM_LIST } from '../data/items';
-import { MOVES, describe, shortLine } from '../data/moves';
+import { MOVES, describe, moreText, shortLine } from '../data/moves';
 import { STYLES } from '../data/styles';
 import { music, sfx, type TuneId } from '../engine/audio';
 import { Input, clock, ease, pop, push, tween, wait, type Layer } from '../engine/core';
@@ -949,23 +949,34 @@ class BattleView implements Layer {
     const n = hand.length;
     rect(c, 0, 92, W, 68, '#283040');
     rect(c, 0, 92, W, 1, '#101820');
-    // what the highlighted thing does
+    // what the highlighted thing does. A move: its damage, accuracy and hits in boxes, and the rest beside them
     let line = '';
+    let tx = 4;
     if (this.cur < n) {
       const card = hand[this.cur]!;
       const m = MOVES[card.m]!;
-      line = describe(m);
+      line = moreText(m);
+      let hits = m.cat === 'util' ? 0 : m.hits ?? 1;
       if (m.cat !== 'util') {
         const p = this.plan(m, true);
+        hits = p.hiDmg.length;
         if (p.hiDmg.length > 1 && !p.hiDmg.every((d) => d === p.hiDmg[0])) line = `${p.hiDmg.join('+')}=${p.hi}. ${line}`;
-        // the luck in it, as things stand: the roll, and the chances when they are not the usual ones
+        // the luck in it, as things stand: the crit chance when it is not the usual one
         const cc = critChance(this.st, this.me, m);
         if (cc !== CRIT_BASE) line = `Crit ${cc}% now. ${line}`;
       }
-      if (aimed(m)) {
-        const lands = hitChance(this.st, this.me, m);
-        if (lands !== (m.sure ? 100 : m.acc ?? 100)) line = `Lands ${lands}% now. ${line}`;
-      }
+      const lands = aimed(m) ? hitChance(this.st, this.me, m) : 100;
+      const cell = (x: number, w: number, label: string, value: string, fill: string, ink2: string): void => {
+        panel(c, x, 93, w, 13, fill, '#101820');
+        tiny(c, label, x + w / 2, 94, ink2, 'center');
+        tiny(c, value, x + w / 2, 100, '#ffffff', 'center');
+      };
+      cell(2, 30, 'DMG.', m.cat === 'util' ? '0' : `${m.pow}%`, KIND_COLOR[m.cat], '#e8eef8');
+      cell(34, 27, 'ACC.', `${lands}%`, '#485468', '#d8e0f0');
+      cell(63, 24, 'HITS', hits ? `${hits}${m.growHits ? '+' : ''}` : '-', '#485468', '#d8e0f0');
+      panel(c, 89, 93, 149, 13, '#384252', '#101820');
+      if (!line) line = m.cat === 'util' ? '' : 'Nothing fancy. It just hits.';
+      tx = 92;
     } else {
       const b = this.buttons()[this.cur - n];
       line = b?.id === 'swap' ? 'Bring in a teammate. The one leaving loses all its boosts; its moves stay in the deck.' : b?.id === 'bag' ? (this.setup.canCatch ? 'Use an item, or offer the wild Nixie a snack.' : `Use an item.${this.setup.noCatch ? ` ${this.setup.noCatch}` : ''}`) : this.setup.kind === 'pvp' ? 'Give up the battle.' : this.setup.canRun ? 'Try to get away.' : 'There is no running from a tamer battle.';
@@ -976,12 +987,14 @@ class BattleView implements Layer {
       this.descFor = this.cur;
       this.descAt = this.t;
     }
-    const lines = wrap(line, W - 62, TINY);
+    const room = tx > 4 ? 142 : W - 8;
+    let lines = wrap(line, room, TINY);
+    // more than two lines: the pages turn, and say which one this is in the corner
+    if (lines.length > 2) lines = wrap(line, room - 14, TINY);
     const pages = Math.ceil(lines.length / 2);
     const page = pages > 1 ? Math.floor((this.t - this.descAt) / 2600) % pages : 0;
-    lines.slice(page * 2, page * 2 + 2).forEach((ln, k) => tiny(c, ln, 4, 93 + k * 6, '#e8ecf4'));
-    // under the deck count, where the second line leaves room
-    if (pages > 1) tiny(c, `PAGE ${page + 1}/${pages}`, 236, 100, '#8898b0', 'right');
+    lines.slice(page * 2, page * 2 + 2).forEach((ln, k) => tiny(c, ln, tx, 94 + k * 6, '#e8ecf4'));
+    if (pages > 1) tiny(c, `${page + 1}/${pages}`, 236, 100, '#8898b0', 'right');
     hand.forEach((card, i) => {
       if (i !== this.cur) this.drawCard(c, card, i, n);
     });
@@ -991,7 +1004,6 @@ class BattleView implements Layer {
       panel(c, 198, 108 + i * 17, 40, 15, b.on ? (sel ? '#ffffff' : '#d8e0f0') : '#58606c', sel ? '#e04848' : '#101820');
       tiny(c, b.label, 218, 113 + i * 17, b.on ? '#283040' : '#8890a0', 'center');
     });
-    tiny(c, `DECK ${side.deck.length}  USED ${side.discard.length}`, 236, 94, '#8898b0', 'right');
   }
 
   draw(c: Ctx): void {

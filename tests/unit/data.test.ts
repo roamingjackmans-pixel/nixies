@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_NAMES, renderNixie } from '../../src/art/nixieart';
-import { MOVES, MOVE_LIST, describe as describeMove } from '../../src/data/moves';
+import { MOVES, MOVE_LIST, describe as describeMove, moreText } from '../../src/data/moves';
 import { SPECIES, bst, movesAt } from '../../src/data/species';
 import { STYLE_IDS } from '../../src/data/styles';
 import { hasGlyph } from '../../src/engine/font';
@@ -118,6 +118,20 @@ describe('the moves', () => {
       for (const ch of text + m.name) expect(hasGlyph(ch), `${m.id}: "${ch}"`).toBe(true);
       expect(m.name.length, m.name).toBeLessThanOrEqual(20);
     }
+  });
+
+  it("the battle screen's wide box says what the DMG., ACC. and HITS boxes don't, in letters the font has", () => {
+    for (const m of MOVE_LIST) {
+      const more = moreText(m);
+      for (const ch of more) expect(hasGlyph(ch), `${m.id}: "${ch}"`).toBe(true);
+      if (m.text) continue;
+      // the damage, how often it lands and the hits are in their own boxes, not said again
+      expect(more, m.id).not.toMatch(/Physical\.|Special\.|Lands \d+%|% of (ATK|SPA)/);
+      // a utility move always does something; a plain attack may say nothing more
+      if (m.cat === 'util') expect(more.length, m.id).toBeGreaterThan(3);
+    }
+    expect(moreText(MOVES.unravel!)).toBe("Lowers the foe's Sp. Atk by one stage.");
+    expect(moreText(MOVES.bonk!)).toBe('');
   });
 });
 
