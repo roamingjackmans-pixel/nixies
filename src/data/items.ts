@@ -52,7 +52,7 @@ const list: ItemDef[] = [
   { id: 'fireworks', name: 'Box of Fireworks', pocket: 'key', desc: 'Blows cracked boulders apart. Technically illegal in this county.' },
   { id: 'flamingo', name: 'Inflatable Flamingo', pocket: 'key', desc: 'Paddle across water in style. Seats one, plus dignity, which it does not seat.' },
   { id: 'headlamp', name: 'Headlamp', pocket: 'key', desc: 'Lights up dark caves. Makes you look like a dentist.' },
-  { id: 'scooter', name: 'Mom\'s Scooter', pocket: 'key', desc: 'Hold B to go fast. She wants it back with a full charge.' },
+  { id: 'scooter', name: 'Mom\'s Scooter', pocket: 'key', desc: 'Hold B to go fast (or set it to always on in the title Settings, and hold B to walk). She wants it back with a full charge.' },
   { id: 'leaguepass', name: 'League Lanyard', pocket: 'key', desc: 'Gets you into the World Tamer League. Do not laminate it.' },
   { id: 'staffbadge', name: 'Synergy Badge', pocket: 'key', desc: 'Your old Synergy Solutions staff badge. Nobody ever switched it off. The photo is you, two years and one haircut ago.' },
 ];

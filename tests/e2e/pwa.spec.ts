@@ -213,7 +213,7 @@ test('a FlashGames run under the service worker starts and leaves the save alone
 
 /** title (no save here): New game, Soullocke, Settings, Sign in; Settings: Sound, Music, Fullscreen, Back */
 const TITLE_ROWS = ['New game', 'Soullocke', 'Settings', 'Sign in'];
-const SETTING_ROWS = ['Sound', 'Music', 'Fullscreen'];
+const SETTING_ROWS = ['Sound', 'Music', 'Fullscreen', 'Scooter'];
 /** title > Settings, onto one row of it (A on that row changes it; B goes back to the title) */
 async function toSetting(page: Page, row: string): Promise<void> {
   for (let i = 0; i < TITLE_ROWS.indexOf('Settings'); i++) {
@@ -301,5 +301,36 @@ test('Sound and music are set in the title Settings and kept on the device: mute
   await page.waitForTimeout(2500);
   // still muted on the next start, before any save is chosen
   expect(await stored()).toEqual({ sound: 0, music: 0 });
+  expect(errors).toEqual([]);
+});
+
+test('Scooter in the title Settings: always on (B to walk) or hold B, kept on the device', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  live = IDS[3];
+  const stored = (): Promise<string | null> => page.evaluate(() => localStorage.getItem('nixies.scooter.v1'));
+  await page.goto(`${ORIGIN}${BASE}`);
+  await page.waitForSelector('#screen');
+  await page.waitForTimeout(2500);
+  await page.keyboard.press('x');
+  await page.waitForTimeout(300);
+  expect(await stored()).toBe(null);
+  await toSetting(page, 'Scooter');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+  expect(await stored()).toBe('always');
+  if (process.env.SHOTS) await page.locator('#screen').screenshot({ path: `${process.env.SHOTS}/settings-scooter.png` });
+  await page.reload();
+  await page.waitForSelector('#screen');
+  await page.waitForTimeout(2500);
+  expect(await stored()).toBe('always');
+  // and back: A changes it too
+  await page.keyboard.press('x');
+  await page.waitForTimeout(300);
+  await toSetting(page, 'Scooter');
+  await page.keyboard.press('z');
+  await page.waitForTimeout(200);
+  expect(await stored()).toBe('hold');
   expect(errors).toEqual([]);
 });

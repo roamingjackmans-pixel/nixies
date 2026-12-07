@@ -1,4 +1,5 @@
 // Walking around: the map, people, doors, tall grass, tamers who spot you, key items, and the pause menu.
+import { scooting } from '../engine/scooter';
 import { BUILDINGS, INFO, T, TS, groundUnder } from '../art/tiles';
 import { CH_TOP, alertSprite, buildingSprite, charSprite, flamingoSprite, giftSprite, nixieIcon, tileset } from '../art/sprites';
 import { ITEMS } from '../data/items';
@@ -482,7 +483,8 @@ export class Overworld implements Layer {
     const wasSurf = p.surf;
     p.surf = !!info.water;
     if (p.surf && !wasSurf) sfx('jump');
-    const run = Input.held('b') && !!flag('scooter') && !p.surf;
+    // the scooter: hold B to scoot, or (title > Settings) always on, with B held to walk
+    const run = scooting(Input.held('b')) && !!flag('scooter') && !p.surf;
     this.startMove(p, tx, ty, p.surf ? 170 : run ? 105 : 185);
   }
 

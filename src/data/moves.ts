@@ -205,7 +205,7 @@ U('gaslight', 'Gaslight', 'saboteur', 2, [down('spa', 2), down('spe')]);
 U('confiscate', 'Confiscate', 'saboteur', 3, [{ k: 'strip' }]);
 U('paperjam', 'Paper Jam', 'saboteur', 3, [add('jam', 1, 'foe'), down('spe')]);
 P('kneecap', 'Kneecap', 'saboteur', 3, 264, 1, { fx: [con(-2, 2, 'foe')] });
-P('pileon', 'Pile On', 'saboteur', 2, 209, 1, { scale: { per: 'foeDebuffs', pct: 30, max: 240 } });
+P('pileon', 'Pile On', 'saboteur', 2, 209, 1, { acc: 90, scale: { per: 'foeDebuffs', pct: 30, max: 240 } });
 S('jinx', 'Jinx', 'saboteur', 2, 224, 1, { scale: { per: 'foeDebuffs', pct: 30, max: 240 } });
 U('burstbubble', 'Burst Bubble', 'saboteur', 3, [{ k: 'pop' }, add('expose', 1, 'foe')], { quick: true });
 P('demolition', 'Demolition', 'saboteur', 4, 278, 1, { fx: [add('expose', 2, 'foe'), con(-1, 3, 'foe')] });

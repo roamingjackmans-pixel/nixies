@@ -1,5 +1,6 @@
 // The title screen, starting a new game, and the account panel (sign in, make an account, reset a password).
 // Soullocke (a Nuzlocke two friends play together) starts here too: its own screens are in src/scenes/soul.ts.
+import { scooterMode, setScooterMode } from '../engine/scooter';
 import { CH_H, CH_TOP, CH_W } from '../art/chars';
 import { charSprite, nixieSprite } from '../art/sprites';
 import { SPECIES } from '../data/species';
@@ -454,10 +455,12 @@ export async function titleScreen(cloudSaves: (Save | null)[]): Promise<{ save: 
   }
 }
 
+export const SCOOTER_TEXT = { label: 'Scooter', hold: 'Hold B', always: 'Always on' };
+
 export const SETTINGS_TEXT = {
   label: 'Settings',
   title: 'SETTINGS',
-  note: 'Kept on this device for every save, and for FlashGames: mute it here and it stays quiet next time.',
+  note: 'Kept on this device for every save, and for FlashGames. Scooter always on: hold B to walk instead.',
 };
 
 /** title > Settings: sound and music volume (this device's, src/engine/audio.ts) and full screen where there is one */
@@ -473,6 +476,8 @@ export async function settingsScreen(): Promise<void> {
     }],
   ];
   if (fullscreenSupported()) rows.push([FULLSCREEN_TEXT.label, () => (isFullscreen() ? FULLSCREEN_TEXT.on : FULLSCREEN_TEXT.off), () => toggleFullscreen()]);
+  // Mom's scooter: hold B to scoot, or always on with B to walk (src/engine/scooter.ts)
+  rows.push([SCOOTER_TEXT.label, () => (scooterMode() === 'always' ? SCOOTER_TEXT.always : SCOOTER_TEXT.hold), () => setScooterMode(scooterMode() === 'always' ? 'hold' : 'always')]);
   const back = rows.length;
   const rowY = (row: number): number => 28 + row * 18;
   let cur = 0;

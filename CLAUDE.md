@@ -179,7 +179,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   cave), with RARE and WATER written under it.
 - Sound and music volume are the device's, not a save's (2026-12-06): title > Settings (`settingsScreen` in
   scenes/title.ts, kept by `setVolume` in engine/audio.ts under `nixies.volume.v1`), in force from the title music on
-  and in FlashGames. Full screen moved into Settings too. A device without a volume takes its newest save's old one.
+  and in FlashGames. Full screen moved into Settings too. So did the Scooter (2026-12-07, `src/engine/scooter.ts`, `nixies.scooter.v1`): Hold B (B
+  scoots, as it always did) or Always on (it scoots, and holding B walks); the device's choice, not a save's. A device without a volume takes its newest save's old one.
 - `src/art/` — `raster.ts` (pixel rasterizer), `nixieparts.ts` + `nixieart.ts` (Nixies drawn from recipes),
   `tiles.ts`, `chars.ts`, `sprites.ts` (canvas cache). The young forms share the bodies in `nixieart.ts` and say what
   they are doing with the recipe's `pose` (the tables above each body: `PUP`, `ARMS`, `BIRD`, `QUAD`, `SQUAT`, ...).
