@@ -95,16 +95,16 @@ export const STYLE_IDS = Object.keys(STYLES) as StyleId[];
  */
 // tune:style-begin (scripts/apply-tune.mjs rewrites the lines between these markers)
 export const STYLE_TUNE: Record<StyleId, number[]> = {
-  flurry: [1.037, 1.037, 1.037, 1.007, 1.037, 0.976],
-  slugger: [0.958, 0.929, 0.958, 0.958, 0.958, 0.958],
-  bulwark: [1.039, 1.039, 1.039, 1.039, 1.039, 1.039],
-  mystic: [1.054, 1.054, 1.054, 1.023, 1.054, 1.054],
-  venom: [1.166, 1.126, 1.166, 1.126, 1.166, 1.032],
-  spiker: [1.064, 1.113, 1.033, 1.064, 1.083, 0.994],
-  nurturer: [1.019, 1.16, 1.06, 1.16, 1.039, 0.999],
-  berserker: [1.021, 0.97, 1.021, 1.021, 1.021, 1.021],
-  trickster: [0.971, 0.943, 0.988, 0.943, 0.988, 1.014],
-  saboteur: [1.046, 1.105, 1.046, 1.105, 1.046, 1.005],
+  flurry: [1.032, 1.032, 1.032, 1.002, 1.032, 0.971],
+  slugger: [0.946, 0.917, 0.946, 0.946, 0.946, 0.946],
+  bulwark: [1.073, 1.073, 1.073, 1.073, 1.073, 1.073],
+  mystic: [1.045, 1.045, 1.045, 1.014, 1.045, 1.045],
+  venom: [1.169, 1.129, 1.169, 1.129, 1.169, 1.034],
+  spiker: [1.076, 1.126, 1.045, 1.076, 1.095, 1.005],
+  nurturer: [1.026, 1.168, 1.068, 1.168, 1.046, 1.006],
+  berserker: [1.035, 0.984, 1.035, 1.035, 1.035, 1.035],
+  trickster: [0.963, 0.935, 0.98, 0.935, 0.98, 1.005],
+  saboteur: [1.013, 1.07, 1.013, 1.07, 1.013, 0.973],
 };
 // tune:style-end
 
@@ -115,15 +115,15 @@ export const STYLE_TUNE: Record<StyleId, number[]> = {
  */
 // tune:growth-begin
 export const GROWTH_TUNE: Record<StyleId, [number, number]> = {
-  flurry: [1.139, 1.012],
-  slugger: [1.076, 1.041],
-  bulwark: [1.011, 0.964],
-  mystic: [1.005, 1.061],
-  venom: [1.061, 1.035],
-  spiker: [0.855, 0.986],
-  nurturer: [0.986, 1.049],
-  berserker: [1.071, 1.066],
-  trickster: [1.076, 0.959],
-  saboteur: [0.967, 0.986],
+  flurry: [1.17, 1.011],
+  slugger: [1.078, 1.03],
+  bulwark: [0.955, 0.962],
+  mystic: [0.994, 1.071],
+  venom: [1.029, 1.019],
+  spiker: [0.891, 1.027],
+  nurturer: [0.985, 0.991],
+  berserker: [1.038, 1.058],
+  trickster: [1.102, 0.985],
+  saboteur: [1.003, 1.002],
 };
 // tune:growth-end
