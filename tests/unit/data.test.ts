@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_NAMES, renderNixie } from '../../src/art/nixieart';
-import { KITS } from '../../src/data/kits';
 import { MOVES, MOVE_LIST, describe as describeMove } from '../../src/data/moves';
 import { SPECIES, bst, movesAt } from '../../src/data/species';
 import { STYLE_IDS } from '../../src/data/styles';
@@ -112,8 +111,7 @@ describe('the moves', () => {
     }
   });
 
-  it('every kit move exists and every move has rules text that can be drawn', () => {
-    for (const [name, kit] of Object.entries(KITS)) for (const m of [...kit.start, ...kit.learn.map((l) => l[1])]) expect(MOVES[m], `${name}: ${m}`).toBeTruthy();
+  it('every move has rules text that can be drawn', () => {
     for (const m of MOVE_LIST) {
       const text = describeMove(m);
       expect(text.length).toBeGreaterThan(5);
@@ -143,6 +141,50 @@ describe('the playstyles', () => {
       const five = movesAt(sp, lv);
       expect(five.length, `${sp.name} L${lv}`).toBe(5);
       expect(five.filter((m) => MOVES[m]!.cat !== 'util').length, `${sp.name} L${lv}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
+
+describe('every family learns its own moves (the owner, 2026-12-06)', () => {
+  /** a family's moves and the level each comes at (its first moves at 1), leaving out the basics anybody knows */
+  const learnset = (s: (typeof SPECIES)[number]): Map<string, number> => {
+    const out = new Map<string, number>();
+    for (const m of s.start) if (MOVES[m]!.style !== 'any') out.set(m, 1);
+    for (const [lv, m] of s.learn) if (!out.has(m) && MOVES[m]!.style !== 'any') out.set(m, lv);
+    return out;
+  };
+  it('two families of one style almost never learn the same move at about the same level', () => {
+    for (const st of STYLE_IDS) {
+      const fams = SPECIES.filter((s) => s.style === st && s.stage === 1).map((s) => [s.name, learnset(s)] as const);
+      let pairs = 0;
+      let close = 0;
+      for (let i = 0; i < fams.length; i++)
+        for (let j = i + 1; j < fams.length; j++) {
+          const [an, a] = fams[i]!;
+          const [bn, b] = fams[j]!;
+          const near = [...a].filter(([m, lv]) => b.has(m) && Math.abs(b.get(m)! - lv) <= 5).map(([m]) => m);
+          // at most two moves in common within five levels, for any two families of a style
+          expect(near.length, `${an} and ${bn}: ${near.join(', ')}`).toBeLessThanOrEqual(2);
+          pairs++;
+          close += near.length;
+        }
+      // and on average far less than one
+      expect(close / pairs, st).toBeLessThan(0.5);
+    }
+  });
+  it('every family has its learnset frozen in learnsets.gen.ts (rerun the learnsets sim after adding a family or moves)', async () => {
+    const { LEARNSETS } = await import('../../src/data/learnsets.gen');
+    for (const s of SPECIES.filter((x) => x.stage === 1)) {
+      const set = LEARNSETS[s.name];
+      expect(set, s.name).toBeTruthy();
+      for (const m of [...set!.start, ...set!.learn.map((l) => l[1])]) expect(MOVES[m], `${s.name}: ${m}`).toBeTruthy();
+    }
+  });
+  it('every style has moves that can miss, early and late', () => {
+    for (const st of STYLE_IDS) for (const tier of [1, 2, 3, 4]) {
+      const learnt = new Set(SPECIES.filter((s) => s.style === st).flatMap((s) => [...s.start, ...s.learn.map((l) => l[1])]));
+      const misses = [...learnt].filter((m) => MOVES[m]!.style === st && MOVES[m]!.tier === tier && !MOVES[m]!.sure && (MOVES[m]!.acc ?? 100) < 100);
+      expect(misses.length, `${st} tier ${tier}`).toBeGreaterThanOrEqual(1);
     }
   });
 });

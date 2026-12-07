@@ -222,3 +222,20 @@ describe('luck and the rest of the game', () => {
     expect(describeMove(MOVES.lk_self!)).toContain('Raises Accuracy by one stage');
   });
 });
+
+describe('thinking ahead about moves that can miss (2026-12-06)', () => {
+  it('Hay Fever (Poison 8, lands half the time) counts as about Poison 4 to the AI, under Cough (Poison 5, always)', () => {
+    const poisonAfter = (move: string): number => {
+      const st = duel(move, 3);
+      const after = simulate(st, 0, { t: 'cards', idx: [0] });
+      return act(after.sides[1]).c.poison ?? 0;
+    };
+    expect(MOVES.hayfever!.acc).toBe(50);
+    expect(poisonAfter('hayfever')).toBe(4);
+    expect(poisonAfter('cough')).toBe(5);
+  });
+  it('Sneeze lands nine times in ten', () => {
+    expect(MOVES.sneeze!.acc).toBe(90);
+    expect(describeMove(MOVES.sneeze!)).toContain('90%');
+  });
+});

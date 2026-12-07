@@ -6,9 +6,8 @@
 // It writes the suggested numbers to docs/balance/autotune.json; `node scripts/apply-tune.mjs` puts them in the source.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { test } from 'vitest';
-import { KITS } from '../../src/data/kits';
 import { MOVES } from '../../src/data/moves';
-import { SPECIES, fieldFive } from '../../src/data/species';
+import { SPECIES, movesAt } from '../../src/data/species';
 import { GROWTH_TUNE, STYLES, STYLE_IDS, STYLE_TUNE } from '../../src/data/styles';
 import { autoBattle } from '../../src/game/autoplay';
 import type { BattlerInit } from '../../src/game/battle';
@@ -82,12 +81,11 @@ function rates(lv: number, seed: number): Record<string, number> {
   return wins;
 }
 
-function deck(kit: string, lv: number): string[] {
-  const k = KITS[kit]!;
-  const known = [...k.start];
-  for (const [l, m] of k.learn) if (l <= lv && !known.includes(m)) known.push(m);
-  return fieldFive(known);
+/** what a family fields at a level (every family has its own learnset since 2026-12-06) */
+function deck(first: Species, lv: number): string[] {
+  return movesAt(formAt(first, lv), lv);
 }
+const FIRSTS = SPECIES.filter((s) => s.stage === 1 && !s.legendary);
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
@@ -128,12 +126,13 @@ test('autotune', () => {
     if (it === ITER) break;
 
     const err: Record<string, { sum: number; w: number }> = {};
-    for (const kit of Object.keys(KITS)) {
-      const style = kit.replace(/[A-D]$/, '') as StyleId;
+    for (const first of FIRSTS) {
+      const style = first.style as StyleId;
       for (const lv of BANDS) {
+        if (!availableAt(first, lv)) continue;
         const e = table[lv]![style]! - 0.5;
         const w = WEIGHT[lv] ?? 1;
-        for (const m of deck(kit, lv)) if (m in factor) {
+        for (const m of deck(first, lv)) if (m in factor) {
           err[m] ??= { sum: 0, w: 0 };
           err[m]!.sum += e * w;
           err[m]!.w += w;

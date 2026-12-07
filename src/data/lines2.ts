@@ -237,7 +237,7 @@ export const LINES_B: LineDef[] = [
     f('Hangryhound', 'Good Boy of Dinner', 'One of the Four Good Boys. It is six o\'clock somewhere and nobody has fed it. Empires have fallen over less.',
       A('dinner', ['#b83828', '#f8d090', '#f87820'], { ears: 'point', snout: 'long', mouth: 'fang', marks: 'scar', eyes: 'fierce', eye: '#f8e030', size: 1.06 })),
   ], { legendary: true, sig: [[45, 'worldender']] }),
-  L('trickster', 'tricksterB', [95, 115, 85, 115, 90, 150], [2], 3, [
+  L('trickster', 'tricksterB', [97, 117, 87, 117, 92, 152], [2], 3, [
     f('Corgiggle', 'Good Boy of Zoomies', 'One of the Four Good Boys. Runs so fast it arrives before it leaves. The laughing never stops. Short legs; do not mention it.',
       A('zoomies', ['#f0a848', '#fff8e8', '#58d0e8'], { ears: 'point', snout: 'button', mouth: 'open', marks: 'blaze', eyes: 'sparkle', eye: '#58d0e8' })),
   ], { legendary: true, sig: [[45, 'timeskip']] }),

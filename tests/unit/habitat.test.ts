@@ -85,9 +85,9 @@ describe('where Nixies live', () => {
   it('matches the wild tables: grass, water, gifts and the Good Boys', () => {
     const at = (name: string): Record<string, string> => Object.fromEntries(habitats(sid(name)).map((h) => [h.area, h.how]));
     expect(at('Peepsqueak')).toEqual({ route1: 'wild' });
-    // in the grass on Route 2; by Route 5 they have grown into Toadstool, and are out on the water
-    expect(at('Polliwart')).toEqual({ route2: 'wild' });
-    expect(at('Toadstool')).toEqual({ route5: 'water' });
+    // in the grass on Route 2, and out on the water of Route 5 (Toadstool only from 25 since 2026-12-06: none wild)
+    expect(at('Polliwart')).toEqual({ route2: 'wild', route5: 'water' });
+    expect(at('Toadstool')).toEqual({});
     expect(at('Piranhappy')).toEqual({ route3: 'water', route5: 'water' });
     expect(at('Chipmunch')).toEqual({ dozewater: 'gift' });
     expect(at('Dozerman')).toEqual({ seacave1: 'legend' });

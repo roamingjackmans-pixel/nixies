@@ -2,37 +2,37 @@
 
 Teams of four fully grown Nixies of one style, level 50, best AI on both sides, 40 battles per pairing.
 
-Average battle: 15.3 turns. Unfinished battles (100 turns): 4.
+Average battle: 15.7 turns. Unfinished battles (100 turns): 9.
 
 ## Overall win rate (target: 35% to 65%)
 
 | Style | Win rate | Relative to average |
 | :- | -: | -: |
-| Spiker | 55.8% | +12% |
-| Mystic | 55.6% | +11% |
-| Flurry | 55.0% | +10% |
-| Venom | 53.5% | +7% |
-| Saboteur | 51.7% | +3% |
-| Bulwark | 47.6% | -5% |
-| Berserker | 46.9% | -6% |
-| Trickster | 46.1% | -8% |
-| Slugger | 44.2% | -12% |
-| Nurturer | 43.6% | -13% |
+| Trickster | 76.9% | +54% |
+| Spiker | 62.2% | +24% |
+| Bulwark | 51.2% | +2% |
+| Berserker | 48.3% | -3% |
+| Venom | 47.8% | -4% |
+| Saboteur | 47.2% | -6% |
+| Slugger | 45.6% | -9% |
+| Flurry | 41.7% | -17% |
+| Nurturer | 39.9% | -20% |
+| Mystic | 39.2% | -22% |
 
 ## Pairings (row beats column, % of battles)
 
 | | Flurr | Slugg | Bulwa | Mysti | Venom | Spike | Nurtu | Berse | Trick | Sabot |
 | :- | -: | -: | -: | -: | -: | -: | -: | -: | -: | -: |
-| Flurry | - | 85 | 10 | 75 | 63 | 0 | 75 | 83 | 28 | 78 |
-| Slugger | 15 | - | 68 | 28 | 25 | 65 | 83 | 43 | 43 | 30 |
-| Bulwark | 90 | 33 | - | 20 | 23 | 33 | 79 | 35 | 80 | 38 |
-| Mystic | 25 | 73 | 80 | - | 57 | 57 | 57 | 68 | 53 | 30 |
-| Venom | 38 | 75 | 78 | 43 | - | 83 | 29 | 53 | 43 | 43 |
-| Spiker | 100 | 35 | 68 | 43 | 18 | - | 70 | 63 | 60 | 48 |
-| Nurturer | 25 | 18 | 21 | 43 | 71 | 30 | - | 55 | 80 | 50 |
-| Berserker | 18 | 57 | 65 | 33 | 48 | 38 | 45 | - | 63 | 57 |
-| Trickster | 73 | 57 | 20 | 48 | 57 | 40 | 20 | 38 | - | 63 |
-| Saboteur | 23 | 70 | 63 | 70 | 57 | 53 | 50 | 43 | 38 | - |
+| Flurry | - | 43 | 5 | 70 | 63 | 0 | 65 | 43 | 23 | 65 |
+| Slugger | 57 | - | 53 | 43 | 50 | 48 | 78 | 43 | 0 | 40 |
+| Bulwark | 95 | 48 | - | 45 | 40 | 30 | 79 | 57 | 23 | 45 |
+| Mystic | 30 | 57 | 55 | - | 43 | 40 | 73 | 35 | 5 | 15 |
+| Venom | 38 | 50 | 60 | 57 | - | 57 | 23 | 45 | 55 | 45 |
+| Spiker | 100 | 53 | 70 | 60 | 43 | - | 88 | 73 | 28 | 48 |
+| Nurturer | 35 | 23 | 21 | 28 | 78 | 13 | - | 38 | 38 | 88 |
+| Berserker | 57 | 57 | 43 | 65 | 55 | 28 | 63 | - | 18 | 50 |
+| Trickster | 78 | 100 | 78 | 95 | 45 | 73 | 63 | 83 | - | 80 |
+| Saboteur | 35 | 60 | 55 | 85 | 55 | 53 | 13 | 50 | 20 | - |
 
 ## Stat totals of fully grown Nixies by style
 

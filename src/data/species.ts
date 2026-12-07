@@ -2,7 +2,9 @@
 // forms are scaled down from them. Final forms are deliberately uneven: a line's stat total says how good it is.
 import type { EvoRule, Species } from '../game/types';
 import { femaleChance, groupOfLine } from './breeding';
-import { KITS, SIG_OF } from './kits';
+import { SIG_OF } from './kits';
+import { buildLearnsets, type Learnset } from './learnsets';
+import { LEARNSETS } from './learnsets.gen';
 import { MOVES } from './moves';
 import { GROWTH_TUNE, STYLE_TUNE } from './styles';
 import { LINES_A } from './lines1';
@@ -41,30 +43,23 @@ function sigLevel(line: LineDef): number {
   return byLevel ? lv : Math.max(34, lv);
 }
 
-/**
- * Families of one style may share a kit, but not its levels (the owner's rule, 1.1.0): each learns every move of it up
- * to two levels earlier or later than the kit says, the same every time for the same family, and still in order.
- */
-function jittered(learn: [number, string][], li: number): [number, string][] {
-  let last = 1;
-  return learn.map(([lv, m], i) => {
-    const j = ((li * 7 + i * 3) % 5) - 2;
-    last = Math.max(last + 1, lv + j, 2);
-    return [last, m] as [number, string];
-  });
-}
+/** every family's learnset (data/learnsets.ts): its own, picked so that no two of a style learn alike */
+export const LINES = [...LINES_A, ...LINES_B, ...LINES_C];
+export const SIG_MOVES = new Set<string>([...Object.values(SIG_OF), ...LINES.flatMap((l) => (l.sig ?? []).map(([, m]) => m))]);
+/** frozen by tests/sim/learnsets.sim.ts; a family not in it yet (just added) gets one built now */
+const learnsetOf = (li: number): Learnset => LEARNSETS[LINES[li]!.forms[0]!.name] ?? (built ??= buildLearnsets(LINES, SIG_MOVES))[li]!;
+let built: Learnset[] | undefined;
 
 function build(): Species[] {
   const out: Species[] = [];
   // new families are only ever added at the end: a Nixie's number is its place in this list, and saves hold numbers
-  const lines = [...LINES_A, ...LINES_B, ...LINES_C];
+  const lines = LINES;
   lines.forEach((line, li) => {
     const n = line.forms.length as 1 | 2 | 3;
-    const kit = KITS[line.kit];
-    if (!kit) throw new Error(`no kit ${line.kit}`);
+    const kit = learnsetOf(li);
     const own = SIG_OF[line.forms[0]!.name];
     const sig: [number, string][] = [...(line.sig ?? []), ...(own ? [[sigLevel(line), own] as [number, string]] : [])];
-    const learn = [...jittered(kit.learn, li), ...sig].sort((a, b) => a[0] - b[0]);
+    const learn = [...kit.learn, ...sig].sort((a, b) => a[0] - b[0]);
     const firstId = out.length + 1;
     line.forms.forEach((form, i) => {
       const k = SCALE[n]![i]!;

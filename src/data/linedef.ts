@@ -14,6 +14,7 @@ export interface FormDef {
 
 export interface LineDef {
   style: StyleId;
+  /** what was once its shared kit of moves; a label only since every family got its own learnset (2026-12-06) */
   kit: string;
   /** final form's base HP, Atk, Def, SpA, SpD, Spe */
   stats: [number, number, number, number, number, number];

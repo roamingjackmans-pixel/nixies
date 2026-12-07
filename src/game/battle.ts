@@ -223,6 +223,20 @@ export function accOf(b: Battler): number {
 }
 
 /** true when an effect is done to the foe (so it fails when the move misses) */
+/**
+ * Thinking ahead (`calm`), an effect on the foe from a move that may miss counts for as often as it lands: a counter
+ * (Poison, Exposed, ...) for that share of itself, anything else only if the move lands at least half the time.
+ * Without this the AI took Hay Fever (Poison 8, half the time) for better than Cough (Poison 5, always).
+ */
+function calmFx(f: Fx, chance: number): Fx | null {
+  if (chance >= 100 || !fxAtFoe(f)) return f;
+  if (f.k === 'add') {
+    const n = Math.round((f.n * chance) / 100);
+    return n ? { ...f, n } : null;
+  }
+  return chance >= 50 ? f : null;
+}
+
 function fxAtFoe(f: Fx): boolean {
   switch (f.k) {
     case 'stage': case 'con': case 'add': case 'acc': return f.who === 'foe';
@@ -750,7 +764,10 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
           u.hp -= td;
           ev.push({ e: 'thorn', s, dmg: td, v: snaps(st) });
         }
-        for (const f of m.onHit ?? []) applyFx(st, s, f, ev, true);
+        for (const f0 of m.onHit ?? []) {
+          const f = st.calm ? calmFx(f0, chance) : f0;
+          if (f) applyFx(st, s, f, ev, true);
+        }
       }
       if (landed && n > 1 && (side.res.flurry ?? 0) >= 2) addCtr(st, s, 'mom', 1, ev);
       if (dealt > 0 && alive(u)) {
@@ -774,9 +791,10 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
   if (!missed) side.played[m.id] = (side.played[m.id] ?? 0) + 1;
   if (missed && m.cat === 'util') ev.push({ e: 'miss', s, v: snaps(st) });
   // a missed attack does none of the rest; a missed utility move still does what it does to its user
-  if (alive(u)) for (const f of m.fx ?? []) {
-    if (missed && (m.cat !== 'util' || fxAtFoe(f))) continue;
-    applyFx(st, s, f, ev);
+  if (alive(u)) for (const f0 of m.fx ?? []) {
+    if (missed && (m.cat !== 'util' || fxAtFoe(f0))) continue;
+    const f = st.calm ? calmFx(f0, chance) : f0;
+    if (f) applyFx(st, s, f, ev);
   }
   checkFaint(st, fs, ev);
   const fainted = checkFaint(st, s, ev);

@@ -218,9 +218,9 @@ export const LINES_A: LineDef[] = [
   ], { sig: [[50, 'lastcall']] }),
   L('venom', 'venomB', [129, 61, 76, 105, 87, 42], [1, 2, 2], 200, [
     f('Polliwart', 'Blemish', 'A tadpole with one wart and a lot of confidence. Do not lick it. People keep licking it.',
-      A('fish', ['#70b8a0', '#d8f0c0', '#a058c8'], { eyes: 'sparkle', marks: 'belly+spots', pose: 'wiggle' }), 16),
+      A('fish', ['#70b8a0', '#d8f0c0', '#a058c8'], { eyes: 'sparkle', marks: 'belly+spots', pose: 'wiggle' }), 25),
     f('Toadstool', 'Fun Guy', 'Grew a mushroom on its head and now it is all anyone talks about. Lovely at parties. Do not eat the hat.',
-      A('squat', ['#78a858', '#e8f0b0', '#e84858'], { ears: 'bulge', eyes: 'bead', marks: 'belly+spots', top: 'shroom', pose: 'leap' }), 34),
+      A('squat', ['#78a858', '#e8f0b0', '#e84858'], { ears: 'bulge', eyes: 'bead', marks: 'belly+spots', top: 'shroom', pose: 'leap' }), 46),
     f('Bufoon', 'Court Jester', 'Tells jokes so bad they are technically toxic. The warts are load-bearing. Somebody keeps kissing it anyway.',
       A('jester', ['#588848', '#d8e0a0', '#c838a8'])),
   ]),

@@ -95,16 +95,16 @@ export const STYLE_IDS = Object.keys(STYLES) as StyleId[];
  */
 // tune:style-begin (scripts/apply-tune.mjs rewrites the lines between these markers)
 export const STYLE_TUNE: Record<StyleId, number[]> = {
-  flurry: [1.052, 1.052, 1.052, 1.021, 1.052, 0.99],
+  flurry: [1.037, 1.037, 1.037, 1.007, 1.037, 0.976],
   slugger: [0.958, 0.929, 0.958, 0.958, 0.958, 0.958],
-  bulwark: [1.025, 1.025, 1.025, 1.025, 1.025, 1.025],
-  mystic: [1.017, 1.017, 1.017, 0.987, 1.017, 1.017],
-  venom: [1.145, 1.105, 1.145, 1.105, 1.145, 1.013],
-  spiker: [1.084, 1.134, 1.053, 1.084, 1.104, 1.013],
-  nurturer: [1.015, 1.155, 1.055, 1.155, 1.035, 0.995],
-  berserker: [0.995, 0.945, 0.995, 0.995, 0.995, 0.995],
-  trickster: [1.048, 1.018, 1.067, 1.018, 1.067, 1.095],
-  saboteur: [1.035, 1.094, 1.035, 1.094, 1.035, 0.995],
+  bulwark: [1.039, 1.039, 1.039, 1.039, 1.039, 1.039],
+  mystic: [1.054, 1.054, 1.054, 1.023, 1.054, 1.054],
+  venom: [1.166, 1.126, 1.166, 1.126, 1.166, 1.032],
+  spiker: [1.064, 1.113, 1.033, 1.064, 1.083, 0.994],
+  nurturer: [1.019, 1.16, 1.06, 1.16, 1.039, 0.999],
+  berserker: [1.021, 0.97, 1.021, 1.021, 1.021, 1.021],
+  trickster: [0.971, 0.943, 0.988, 0.943, 0.988, 1.014],
+  saboteur: [1.046, 1.105, 1.046, 1.105, 1.046, 1.005],
 };
 // tune:style-end
 
@@ -115,15 +115,15 @@ export const STYLE_TUNE: Record<StyleId, number[]> = {
  */
 // tune:growth-begin
 export const GROWTH_TUNE: Record<StyleId, [number, number]> = {
-  flurry: [1.151, 0.976],
-  slugger: [1.1, 1.075],
-  bulwark: [1.047, 0.974],
-  mystic: [0.96, 1],
-  venom: [1.035, 0.997],
-  spiker: [0.943, 0.991],
-  nurturer: [1.02, 1.086],
-  berserker: [1.062, 1.053],
-  trickster: [0.908, 0.993],
-  saboteur: [1.015, 1.013],
+  flurry: [1.139, 1.012],
+  slugger: [1.076, 1.041],
+  bulwark: [1.011, 0.964],
+  mystic: [1.005, 1.061],
+  venom: [1.061, 1.035],
+  spiker: [0.855, 0.986],
+  nurturer: [0.986, 1.049],
+  berserker: [1.071, 1.066],
+  trickster: [1.076, 0.959],
+  saboteur: [0.967, 0.986],
 };
 // tune:growth-end

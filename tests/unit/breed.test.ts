@@ -173,14 +173,23 @@ describe('the baby', () => {
 
   it('a father passes on a move only when the mother\'s family could know it', () => {
     const r = new Rng(6);
-    // both Flurries, different kits: Tickles comes late to both, Double Time only to the father's family (and by tape)
+    // both Flurries: since every family learns its own moves (2026-12-06), take one the mother's family learns late and
+    // four of the father's that it never does (and that no tape teaches)
     const mom = make('Chipmunch', 5, 'f');
     const dad = make('Gnawty', 60, 'm');
     const momSp = species(mom.sp);
-    dad.moves = ['stampede', 'tickles', 'zoomies', 'doubletime', 'rhythm'];
+    const theirs = everLearns(momSp);
+    const late = theirs.filter((m) => MOVES[m]!.style === 'flurry' && !mom.moves.includes(m)).at(-1)!;
+    const strange = everLearns(species(dad.sp)).filter((m) => !theirs.includes(m) && !ITEMS[`tape_${m}`] && MOVES[m]!.style === 'flurry').slice(0, 4);
+    expect(strange.length).toBe(4);
+    dad.moves = [late, ...strange];
     for (const m of dad.moves) expect(couldLearn(momSp, m), m).toBe(everLearns(momSp).includes(m) || (!!ITEMS[`tape_${m}`] && (MOVES[m]!.style === 'any' || MOVES[m]!.style === momSp.style)));
     let got = 0;
-    for (let i = 0; i < 60; i++) if (makeBaby(mom, dad, [], 'f', r).moves.includes('stampede')) got++;
+    for (let i = 0; i < 60; i++) {
+      const baby = makeBaby(mom, dad, [], 'f', r);
+      if (baby.moves.includes(late)) got++;
+      for (const m of strange) expect(baby.moves, m).not.toContain(m);
+    }
     expect(got).toBeGreaterThan(10);
     expect(got).toBeLessThan(50);
     // a move from another playstyle never crosses over

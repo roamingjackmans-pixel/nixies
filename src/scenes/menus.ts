@@ -137,6 +137,8 @@ export async function summary(list: Nixie[], start = 0): Promise<void> {
             if (i === cur) text(c, '▶', x - 4, y + 1, { color: '#e04848' });
             ink(c, m.name, x + 4, y);
             tiny(c, m.cat === 'phys' ? 'PHY' : m.cat === 'spec' ? 'SPC' : 'UTL', x + 144, y + 2, m.cat === 'phys' ? '#d86838' : m.cat === 'spec' ? '#6878e0' : '#48a068', 'right');
+            // how often it lands, when that is not always
+            if (!m.sure && (m.acc ?? 100) < 100) tiny(c, `${m.acc}%`, x + 128, y + 2, (m.acc ?? 100) < 70 ? '#c03030' : '#c07818', 'right');
             y += 12;
           });
           rect(c, x - 4, y + 1, 150, 1, '#c8d0d8');
