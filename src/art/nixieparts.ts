@@ -174,11 +174,12 @@ export function pattern(k: K, cx: number, cy: number, rx: number, ry: number, he
     if (m.has('diamonds')) {
       // small diamonds of the accent colour, a rattlesnake's pattern, in place of the head's spots: on the face they
       // sit clear of the eyes and the forehead, on the back of the head and on the body they are scattered about
+      // (only a face seen straight on has room for two beside the forehead diamond; a smaller head gets fewer)
       const at: [number, number][] = head
         ? k.back
-          ? [[-0.5, -0.55], [0.15, -0.68], [0.62, -0.3], [-0.68, 0.05], [-0.1, -0.12], [0.4, 0.22], [-0.38, 0.45]]
-          : [[-0.56, -0.6], [0.56, -0.6]]
-        : [[-0.55, -0.35], [0.5, -0.45], [0, 0.05], [-0.6, 0.45], [0.55, 0.4]];
+          ? ([[-0.5, -0.55], [0.4, 0.22], [0.15, -0.68], [-0.38, 0.45], [0.62, -0.3], [-0.68, 0.05], [-0.1, -0.12]] as [number, number][]).slice(0, Math.max(3, Math.min(7, Math.round((rx * ry) / 22))))
+          : k.a.plan === 'pup' ? [[-0.56, -0.6], [0.56, -0.6]] : []
+        : ([[-0.55, -0.35], [0.5, -0.45], [0, 0.05], [-0.6, 0.45], [0.55, 0.4], [-0.05, -0.62], [-0.1, 0.62], [0.85, 0]] as [number, number][]).slice(0, Math.max(5, Math.min(8, Math.round((rx * ry) / 18))));
       for (const [ax, ay] of at) {
         const x = cx + ax * rx + (k.rnd() - 0.5);
         const y = cy + ay * ry + (k.rnd() - 0.5);

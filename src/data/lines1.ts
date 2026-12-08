@@ -212,9 +212,9 @@ export const LINES_A: LineDef[] = [
     f('Ocelattle', 'Rattle', 'An ocelot kitten with a rattle on its tail and a ribbon it tied itself. Shakes it when happy, nervous, or plotting.',
       A('pup', ['#ecc880', '#8a5a30', '#b070d8'], { ears: 'point', eyes: 'sparkle', mouth: 'kitty', tail: 'rattle', marks: 'eyepatch+diamond+ruff+whiskers+rosettes+diamonds', extra: 'ribbon', eye: '#7850c8', pose: 'pounce' }), 18),
     f('Rattlynx', 'Warning Shot', 'The rattle got louder and the patience got shorter. You get one warning. It is not a long one.',
-      A('quad', ['#dca850', '#6a3c20', '#a058d0'], { ears: 'lynx', eyes: 'big', snout: 'button', mouth: 'fang', tail: 'rattle', marks: 'rosettes+diamond+tufts+ruff+belly', eye: '#7850c8', pose: 'proud' }), 36),
+      A('quad', ['#dca850', '#6a3c20', '#a058d0'], { ears: 'lynx', eyes: 'big', snout: 'button', mouth: 'fang', tail: 'rattle', marks: 'diamonds+diamond+tufts+ruff+belly', eye: '#7850c8', pose: 'proud' }), 36),
     f('Jaguarattle', 'Last Sound', 'Moves without a sound until it wants you to hear it. By then the rattle is a courtesy.',
-      A('prowler', ['#c88c30', '#4a2810', '#9040c8'], { ears: 'lynx', snout: 'long', mouth: 'fang', marks: 'rosettes+diamond+tufts', eyes: 'fierce', eye: '#c060f0' })),
+      A('prowler', ['#c88c30', '#4a2810', '#9040c8'], { ears: 'lynx', snout: 'long', mouth: 'fang', marks: 'diamonds+diamond+tufts', eyes: 'fierce', eye: '#c060f0' })),
   ], { sig: [[50, 'lastcall']] }),
   L('venom', 'venomB', [129, 61, 76, 105, 87, 42], [1, 2, 2], 200, [
     f('Polliwart', 'Blemish', 'A tadpole with one wart and a lot of confidence. Do not lick it. People keep licking it.',
