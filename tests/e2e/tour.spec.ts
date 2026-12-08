@@ -65,7 +65,7 @@ test('world tour', async ({ page }) => {
       return ok;
     };
     void (async () => {
-      for (const who of ['Squirrage', 'Armadillord', 'Axolunar', 'Jaguarattle']) nx.give(who, 95);
+      for (const who of ['Squirrage', 'Armadillord', 'Axolunar', 'Cobraguar']) nx.give(who, 95);
       for (const it of ['katana', 'fireworks', 'flamingo', 'headlamp', 'scooter', 'leaguepass']) nx.item(it);
       // the second pass also opens the story gates: a starter, the Synergy tower cleared, all eight stamps
       if (clear) {

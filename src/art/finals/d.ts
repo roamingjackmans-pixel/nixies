@@ -45,7 +45,7 @@ function rose(k: K, x: number, y: number, dx: number, dy: number): void {
 
 // ------------------------------------------------------------------ Venom
 
-/** Jaguarattle: mid stalk, belly to the ground, one paw off the floor, and now it lets you hear the rattle */
+/** Cobraguar: mid stalk, belly to the ground, one paw off the floor, and now it lets you hear the rattle */
 const prowler: Plan = (k) => {
   const p = k.p;
   const c = k.c1;
@@ -73,7 +73,6 @@ const prowler: Plan = (k) => {
   coat(k, 37, 42.5, 12.5, 7.6);
   coat(k, 46, 43, 8, 8.4, c, 'outer');
   coat(k, 26.5, 38.5, 9.6, 9.8, c, 'outer');
-  if (!k.back) p.part(null, () => p.oval(37, 49, 10, 2, c.l, true), 'outer');
   for (const [x, y] of [[27, 28], [33, 31.5], [39, 33.5], [45, 34]] as [number, number][]) shape(k, k.c3, [[x - 2, y + 2.5], [x + 2.5, y + 3], [x + 2.5, y - 2.5]]);
   arm(k, c, 46, 49, 43.5, 55.5, 3.6, 2.8, 'outer');
   paw(k, 42.5, 57.3, 4.6, 2.3, c, true);

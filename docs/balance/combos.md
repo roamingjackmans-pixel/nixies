@@ -72,20 +72,20 @@ Out: Cosmole (ATK 98, SP.ATK 134, DEF 72), Nebulafox (ATK 86, SP.ATK 183, DEF 51
 
 ## Venom
 
-Out: Jaguarattle (ATK 161, SP.ATK 122, DEF 66), Gloamloris (ATK 66, SP.ATK 164, DEF 62), Scornpion (ATK 153, SP.ATK 56, DEF 127). Best two plain attacks: Fangs Out, then Last Bite: 906 (Jaguarattle).
+Out: Cobraguar (ATK 161, SP.ATK 122, DEF 66), Gloamloris (ATK 66, SP.ATK 164, DEF 62), Scornpion (ATK 153, SP.ATK 56, DEF 127). Best two plain attacks: Fangs Out, then Last Bite: 906 (Cobraguar).
 
 | # | Out | Turn 1 | Turn 2 | Damage |
 |---|---|---|---|---|
-| 1 | Jaguarattle | Fangs Out | Last Bite | 906 |
+| 1 | Cobraguar | Fangs Out | Last Bite | 906 |
 | 2 | Gloamloris | Last Call | Aftertaste | 806 |
 | 3 | Gloamloris | Blight | Aftertaste | 804 |
-| 4 | Jaguarattle | Fangs Out | Aftertaste | 793 |
+| 4 | Cobraguar | Fangs Out | Aftertaste | 793 |
 | 5 | Gloamloris | Goop Wave | Aftertaste | 791 |
 | 6 | Gloamloris | Plague Party | Aftertaste | 778 |
 | 7 | Gloamloris | Toad Toxin | Aftertaste | 770 |
 | 8 | Gloamloris | Corrode | Aftertaste | 770 |
-| 9 | Jaguarattle | Rusty Nail | Last Bite | 768 |
-| 10 | Jaguarattle | Scorn Sting | Last Bite | 768 |
+| 9 | Cobraguar | Rusty Nail | Last Bite | 768 |
+| 10 | Cobraguar | Scorn Sting | Last Bite | 768 |
 
 ## Spiker
 

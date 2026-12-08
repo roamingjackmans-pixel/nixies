@@ -72,7 +72,7 @@ Every Nixie's base stats as the game uses them. Written by `npm run stats` from 
 | 64 | Cosmole | Mystic | single | 118 | 84 | 89 | 106 | 49 | 26 | **472** | 1 |
 | 65 | Ocelattle | Venom | 1 of 3 | 48 | 81 | 46 | 54 | 41 | 87 | **357** | 1 |
 | 66 | Rattlynx | Venom | 2 of 3 | 67 | 112 | 63 | 75 | 57 | 103 | **477** | 2 |
-| 67 | Jaguarattle | Venom | 3 of 3 | 85 | 142 | 81 | 96 | 72 | 119 | **595** | 2 |
+| 67 | Cobraguar | Venom | 3 of 3 | 85 | 142 | 81 | 96 | 72 | 119 | **595** | 2 |
 | 68 | Polliwart | Venom | 1 of 3 | 85 | 39 | 50 | 67 | 58 | 32 | **331** | 1 |
 | 69 | Toadstool | Venom | 2 of 3 | 118 | 54 | 70 | 93 | 80 | 38 | **453** | 2 |
 | 70 | Bufoon | Venom | 3 of 3 | 151 | 69 | 89 | 119 | 102 | 43 | **573** | 2 |
@@ -272,7 +272,7 @@ Ties share a place, so a list can run past ten.
 | 2 | #150 Melancollie | 674 | Mystic | single |
 | 3 | #152 Hangryhound | 668 | Berserker | single |
 | 4 | #153 Corgiggle | 651 | Trickster | single |
-| 5 | #67 Jaguarattle | 595 | Venom | 3 of 3 |
+| 5 | #67 Cobraguar | 595 | Venom | 3 of 3 |
 | 6 | #141 Bureaucrat | 586 | Saboteur | 3 of 3 |
 | 7 | #196 Scourgefin | 579 | Venom | 3 of 3 |
 | 8 | #44 Boulderdash | 576 | Bulwark | 3 of 3 |
@@ -306,7 +306,7 @@ Ties share a place, so a list can run past ten.
 | 6 | #21 Piranhavoc | 148 | Flurry | 2 of 2 |
 | 6 | #120 Tantrumpet | 148 | Berserker | single |
 | 8 | #44 Boulderdash | 142 | Bulwark | 3 of 3 |
-| 8 | #67 Jaguarattle | 142 | Venom | 3 of 3 |
+| 8 | #67 Cobraguar | 142 | Venom | 3 of 3 |
 | 10 | #112 Wolverrage | 138 | Berserker | 3 of 3 |
 | 10 | #169 Magmagator | 138 | Slugger | 3 of 3 |
 
