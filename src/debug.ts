@@ -202,8 +202,11 @@ export function installDebug(ow: Overworld): void {
       for (let i = 0; i < n; i++) stepDaycare(G.save.daycare, G.save.eggs, G.rng, { ot: G.save.name, otId: G.save.id });
     },
     warp: (map: string) => ow.run(() => ow.go(map)),
-    wild: (who: string | number, lv = 5) => ow.run(async () => {
-      const r = await fightWild(mint(typeof who === 'number' ? who : sid(who), lv), ow.map);
+    /** a wild battle with that Nixie here and now (`glitter` makes it a glittering one) */
+    wild: (who: string | number, lv = 5, glitter = false) => ow.run(async () => {
+      const n = mint(typeof who === 'number' ? who : sid(who), lv);
+      if (glitter) n.glitter = true;
+      const r = await fightWild(n, ow.map);
       await fadeIn(200);
       // as in the game: losing carries you back to a Care Club (or, in a Nuzlocke, ends the run)
       if (r === 'lose') await ow.blackout();
@@ -279,7 +282,7 @@ export function installDebug(ow: Overworld): void {
       if (fx.effects) return { kind: 'effects', text: fx.text?.() };
       if (t.items) return { kind: 'menu', labels: t.items.map((i) => i.label), title: t.o?.title };
       if (t.lines) return { kind: 'text', text: t.lines.join(' ') };
-      if (t.mode) return { kind: 'battle' };
+      if (t.mode) return { kind: 'battle', text: (t as unknown as { message?: string }).message };
       // the pause menu's Map: the place under the cursor, or the place whose Nixies are open
       const map = t as unknown as { kind?: string; place?: () => string; zone?: () => string | null };
       if (map.kind === 'map') return { kind: 'map', title: map.zone?.() ?? undefined, text: map.place?.() };

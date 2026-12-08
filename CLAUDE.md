@@ -157,6 +157,10 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 ## Where things are
 - A wild or tamer's Nixie fields its three newest attacks and two newest utility moves (`fieldFive` in
   `data/species.ts`), so the order of a family's learnset (data/learnsets.ts) decides what a tamer's deck looks like.
+- Glittering Nixies (2026-12-07): 1 in 800 (`GLITTER_ODDS` in calc.ts, eggs too; a glittering parent still makes it
+  8x likelier). Its colours are its own turned 150 degrees round the wheel, never random. A wild one all but blows up
+  in stars as it appears, and any glittering Nixie sent out throws off a few (`glitterBurst` in scenes/battle.ts;
+  `__nx.wild(who, lv, true)` calls one up, glitter.spec).
 - `src/game/battle.ts` — the battle rules: pure, deterministic, plain-JSON state, returns events. Never looks at a
   move's id. `ai.ts` picks computer moves by trying each on a copy. `calc.ts` — stats, XP, evolving.
 - `src/data/` — `moves.ts` (moves are data; `describe()` writes the rules text from the same fields), `learnsets.ts`

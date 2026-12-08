@@ -150,8 +150,24 @@ interface Float {
   big?: boolean;
 }
 
+/** a star or a speck of glitter flying off a glittering Nixie */
+interface Spark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  t: number;
+  life: number;
+  size: number;
+  color: string;
+}
+const SPARK_COLORS = ['#ffffff', '#fff8b0', '#f8d048', '#b8e8ff', '#f8b0e8', '#fff8b0'];
+
 class BattleView implements Layer {
   opaque = true;
+  sparks: Spark[] = [];
+  /** a glittering Nixie keeps throwing off sparkles for a while: which side, and for how long yet (ms) */
+  sparkling: { side: number; left: number; rate: number } | null = null;
   s: Session;
   me: number;
   foe: number;
@@ -333,6 +349,24 @@ class BattleView implements Layer {
     this.t += dt;
     for (const f of this.floats) f.t += dt * clock.speed;
     this.floats = this.floats.filter((f) => f.t < 900);
+    if (this.sparkling) {
+      const s = this.sparkling;
+      s.left -= dt;
+      // a steady shower while it lasts, thinning out towards the end
+      const n = Math.random() < (dt / 16) * s.rate * Math.min(1, s.left / 600) ? 2 : 0;
+      if (n) this.spray(s.side, n, 0.55);
+      if (s.left <= 0) this.sparkling = null;
+    }
+    if (this.sparks.length) {
+      for (const p of this.sparks) {
+        p.t += dt;
+        p.x += (p.vx * dt) / 1000;
+        p.y += (p.vy * dt) / 1000;
+        p.vx *= Math.pow(0.12, dt / 1000);
+        p.vy = p.vy * Math.pow(0.12, dt / 1000) + (40 * dt) / 1000;
+      }
+      this.sparks = this.sparks.filter((p) => p.t < p.life);
+    }
     for (let i = 0; i < 2; i++) {
       const target = this.view[i]!.hp;
       const d = target - this.hpShown[i]!;
@@ -585,7 +619,8 @@ class BattleView implements Layer {
     a.flash = 0;
   }
 
-  async sendOut(side: number, idx: number): Promise<void> {
+  /** sparkle: a glittering Nixie throws off a few stars as it comes out (the wild one's big entrance does its own) */
+  async sendOut(side: number, idx: number, sparkle = true): Promise<void> {
     this.out[side] = idx;
     const a = this.an[side]!;
     a.sink = 0;
@@ -597,6 +632,66 @@ class BattleView implements Layer {
     });
     a.a = 1;
     a.dy = 0;
+    if (sparkle && this.side(side).team[idx]?.glitter) void this.glitterBurst(side, false);
+  }
+
+  /** n sparks flung out from the middle of side's Nixie; power scales how far they fly */
+  spray(side: number, n: number, power = 1, huge = false): void {
+    const [x0, y0] = this.pos(side);
+    const cx = x0 + 32;
+    const cy = y0 + 36;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (60 + Math.random() * 190) * power;
+      this.sparks.push({
+        x: cx + Math.cos(a) * 6,
+        y: cy + Math.sin(a) * 6,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v - 30 * power,
+        t: 0,
+        life: 600 + Math.random() * 900,
+        size: huge && Math.random() < 0.2 ? 4 : Math.random() < 0.35 ? 3 : Math.random() < 0.6 ? 2 : 1,
+        color: SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)]!,
+      });
+    }
+  }
+
+  /**
+   * A glittering Nixie shows itself: it all but blows up in stars. A ring of big ones, a second wave, and a shower that
+   * keeps coming off it for a while; the Nixie itself flashes white with each wave. `big` for a wild one turning up.
+   */
+  async glitterBurst(side: number, big: boolean): Promise<void> {
+    const a = this.an[side]!;
+    const waves = big ? 3 : 1;
+    this.sparkling = { side, left: big ? 2600 : 900, rate: big ? 1 : 0.5 };
+    for (let w = 0; w < waves; w++) {
+      this.spray(side, big ? 90 - w * 25 : 22, big ? 1.7 - w * 0.3 : 0.8, big && w === 0);
+      if (big) this.shake = 220;
+      a.flash = 1;
+      await tween(big ? 240 : 200, (k) => (a.flash = 1 - k));
+      a.flash = 0;
+    }
+  }
+
+  drawSparks(c: Ctx): void {
+    for (const p of this.sparks) {
+      const k = p.t / p.life;
+      c.globalAlpha = k > 0.65 ? Math.max(0, 1 - (k - 0.65) / 0.35) : 1;
+      const x = Math.round(p.x);
+      const y = Math.round(p.y);
+      // twinkling: the bigger stars pulse between a cross and a dot
+      const s = p.size >= 2 && Math.floor((p.t + p.life * 7) / 90) % 3 === 0 ? 1 : p.size;
+      if (s === 1) rect(c, x, y, 1, 1, p.color);
+      else {
+        rect(c, x - s, y, s * 2 + 1, 1, p.color);
+        rect(c, x, y - s, 1, s * 2 + 1, p.color);
+        if (s >= 3) {
+          rect(c, x - 1, y - 1, 3, 3, p.color);
+          rect(c, x, y, 1, 1, '#ffffff');
+        }
+      }
+    }
+    c.globalAlpha = 1;
   }
 
   async recall(side: number): Promise<void> {
@@ -1023,6 +1118,8 @@ class BattleView implements Layer {
     }
     this.drawInfo(c, this.foe, 2, 2);
     this.drawInfo(c, this.me, 126, 58);
+    // a glittering Nixie's stars fly over everything but the cards and the text box
+    if (this.sparks.length) this.drawSparks(c);
     // what the computer is about to do (FlashGames runs only: soloSession's `tell`)
     const intent = this.mode === 'pick' ? this.s.intent() : null;
     if (intent && !this.hidden[this.foe]) {
@@ -1080,12 +1177,18 @@ export async function battleScene(setup: BattleSetup): Promise<BattleEnd> {
     const mySide = st.sides[v.me]!;
     if (setup.kind === 'wild') {
       v.message = `A wild ${act(foeSide).name} appeared!`;
-      await v.sendOut(v.foe, foeSide.active);
       if (act(foeSide).glitter) {
+        // it all but blows up in stars as it appears
+        const appear = v.sendOut(v.foe, foeSide.active, false);
         sfx('caught');
-        await flash('#fff8b0', 200);
+        await flash('#fff8b0', 160);
+        await v.glitterBurst(v.foe, true);
+        await appear;
         await v.say('It glitters! You have never seen one this colour!', 900);
-      } else await wait(650);
+      } else {
+        await v.sendOut(v.foe, foeSide.active);
+        await wait(650);
+      }
       // Nuzlocke: whether this one counts (src/world/rules.ts chanceText)
       if (setup.intro) await v.say(setup.intro, 1400);
     } else {

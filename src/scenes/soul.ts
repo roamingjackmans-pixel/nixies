@@ -42,7 +42,7 @@ export const SOUL_TEXT = {
   nameTaken: (name: string) => `Another pair is called ${name} already. That is how custody battles start. Pick another.`,
   namedFor: (kind: string, name: string, peer: string, from: string) => `${peer} named their Nixie from ${from} first, so your ${kind} is called ${name} too. Soul partners share a name.`,
   noRename: (name: string) => `Soul partners share a name, and it is for keeps. ${name} it is.`,
-  rulesNote: 'A Soullocke is a Nuzlocke already. These three are for both of you, and cannot be changed once the game starts.',
+  rulesNote: 'A Soullocke is a Nuzlocke already. These three are for both of you, and cannot be changed once the game starts. Talk it over first. Friendships have ended for less.',
   inviteTitle: 'SOULLOCKE: INVITE A FRIEND',
   joinTitle: 'SOULLOCKE: JOIN A FRIEND',
   code: 'ROOM CODE',

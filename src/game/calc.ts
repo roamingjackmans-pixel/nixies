@@ -114,7 +114,7 @@ export interface MakeOpts {
   ot?: string;
   otId?: string;
   map?: string;
-  /** chance of the rare sparkly colouring (default 1 in 400) */
+  /** chance of the rare sparkly colouring (default 1 in GLITTER_ODDS) */
   glitter?: number;
   /** fixed individual values (trainers) */
   iv?: number;
@@ -135,6 +135,9 @@ export function sexFor(sp: Species, uid: string): Sex | undefined {
   if (sp.female === null) return undefined;
   return new Rng(hash(`sex:${uid}`)).next() < sp.female ? 'f' : 'm';
 }
+
+/** one wild Nixie (or egg) in this many glitters: 800 since 2026-12-07 (it was 400) */
+export const GLITTER_ODDS = 800;
 
 export function makeNixie(spId: number, lv: number, rng: Rng, o: MakeOpts = {}): Nixie {
   const sp = species(spId);
@@ -159,7 +162,7 @@ export function makeNixie(spId: number, lv: number, rng: Rng, o: MakeOpts = {}):
   if (o.nick) n.nick = o.nick;
   const sex = sp.female === null ? undefined : (o.sex ?? sexFor(sp, n.uid));
   if (sex) n.sex = sex;
-  if (rng.next() < (o.glitter ?? 1 / 400)) n.glitter = true;
+  if (rng.next() < (o.glitter ?? 1 / GLITTER_ODDS)) n.glitter = true;
   n.hp = maxHp(n);
   return n;
 }

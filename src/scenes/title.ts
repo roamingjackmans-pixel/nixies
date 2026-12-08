@@ -538,7 +538,7 @@ function lookPreview(c: Ctx, i: number): void {
  * A new game's challenges: on / off toggles, and Difficulty, a dropdown of three (Cakewalk, Normy, Hardcore: A opens
  * the list, left and right step through it). `keys` are the rows, in order; null if B backs out.
  */
-export async function rulesScreen(keys: readonly ('cap' | 'diff' | 'nuz' | 'xp2')[] = ['cap', 'diff', 'nuz'], title = 'NEW GAME: CHALLENGES', note = 'These cannot be changed once the game starts. Choose carefully.'): Promise<Rules | null> {
+export async function rulesScreen(keys: readonly ('cap' | 'diff' | 'nuz' | 'xp2')[] = ['cap', 'diff', 'nuz'], title = 'NEW GAME: CHALLENGES', note = 'These cannot be changed once the game starts. Choose carefully. Your future self is watching, and they look tired.'): Promise<Rules | null> {
   const on: Rules = { ...NO_RULES };
   // Normy unless changed
   let diff = 1;

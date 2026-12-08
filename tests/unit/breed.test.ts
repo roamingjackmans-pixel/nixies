@@ -209,7 +209,8 @@ describe('the baby', () => {
     const plain = rate();
     mom.glitter = true;
     dad.glitter = true;
-    expect(rate()).toBeGreaterThan(plain + 0.08);
+    // 8 x 8 in 800 for two glittering parents (GLITTER_ODDS), against 1 in 800
+    expect(rate()).toBeGreaterThan(plain + 0.055);
   });
 });
 

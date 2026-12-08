@@ -11,7 +11,7 @@
 import { ITEMS, tapeFits } from '../data/items';
 import { MOVES } from '../data/moves';
 import { baseForm, everLearns, fieldFive, species } from '../data/species';
-import { makeNixie, maxHp } from './calc';
+import { GLITTER_ODDS, makeNixie, maxHp } from './calc';
 import type { Rng } from './rng';
 import type { Daycare, Egg, GearKind, Nixie, Sex, Species } from './types';
 
@@ -23,7 +23,7 @@ export const SHELF_MAX = 3;
 export const BASKET_MAX = 4;
 /** the chance each move a parent knows is passed on */
 export const MOVE_PASS = 0.5;
-/** one glittering parent makes a glittering baby this many times likelier (1 in 400 otherwise) */
+/** one glittering parent makes a glittering baby this many times likelier (1 in GLITTER_ODDS otherwise) */
 export const GLITTER_HEIR = 8;
 
 /** steps an egg of this species takes to hatch: the harder the family is to befriend, the longer */
@@ -93,7 +93,7 @@ export function makeBaby(mom: Nixie, dad: Nixie, gear: string[], fav: Sex, rng: 
   const sp = baseForm(species(mom.sp));
   const heir = (mom.glitter ? GLITTER_HEIR : 1) * (dad.glitter ? GLITTER_HEIR : 1);
   const sex: Sex = rng.next() < (sp.female ?? 0.5) ? 'f' : 'm';
-  const n = makeNixie(sp.id, 1, rng, { ot: o.ot, otId: o.otId, glitter: Math.min(1, heir / 400), sex });
+  const n = makeNixie(sp.id, 1, rng, { ot: o.ot, otId: o.otId, glitter: Math.min(1, heir / GLITTER_ODDS), sex });
   // genes: a shuffled list of the six stats; the mother's picks come off the front, then the father's
   const plan = genePlan(gear, fav);
   const order = rng.shuffle([0, 1, 2, 3, 4, 5]);
