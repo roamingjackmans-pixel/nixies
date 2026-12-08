@@ -43,6 +43,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   48 real minutes a day, running only while you walk about (not in battles, menus or talk). Low light 5-9 am and
   5-9 pm, day 9 am-5 pm, night 9 pm-5 am. Jerry Timemaster (bottom left of every Care Club, with his clock) rests
   you to Dawn 5 am, Day 9 am, Dusk 5 pm or Night 9 pm. Night evolutions and Midnight Snack use the game clock.
+  Time played is not that clock (2026-12-07): it counts every frame a save is open, battles, menus and talk included
+  (`playClock` in main.ts, an overlay); a hidden page gets no frames and does not count.
 - Wild Nixies by the light (2026-12-04): every area has only four or five kinds in each light, the water counted
   in, and one of them (the last in each list) much rarer than the rest. `wilds()` and the area lists at the top of
   world/maps.ts; a cave of two floors is one area with the same kinds. Every family's first form must be met.

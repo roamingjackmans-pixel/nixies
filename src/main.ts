@@ -3,7 +3,7 @@
 import { isInstalledApp, isIos } from './net/install';
 import { hasVolume, pauseAudio, setVolume, unlockAudio } from './engine/audio';
 import { startFullscreen } from './engine/fullscreen';
-import { pop, push, startLoop } from './engine/core';
+import { overlays, pop, push, startLoop, type Layer } from './engine/core';
 import { initScreen } from './engine/gfx';
 import { initInput } from './engine/input';
 import { initPad, setPadAlways } from './engine/pad';
@@ -84,6 +84,10 @@ async function boot(): Promise<void> {
     // (a save left with every Nixie knocked out starts at the Care Club instead: Overworld.begin)
     const opening = ow.begin(id, save.x, save.y, save.dir);
     push(ow);
+    // time played: every frame the save is open, in battles, menus, talk and the Soullocke waiting box too (an overlay
+    // is updated whatever is on top). A hidden page gets no frames, so it does not count.
+    const playClock: Layer = { update: (dt) => void (saveIsLive() && (G.save.playMs += dt)), draw: () => undefined };
+    overlays.push(playClock);
     // Soullocke: from here on the game only runs while the partner's does
     startSoul(ow, toTitle);
     if (import.meta.env.DEV) void import('./debug').then((d) => d.installDebug(ow));
@@ -91,6 +95,7 @@ async function boot(): Promise<void> {
     await fadeIn(300);
     void opening();
     await quit;
+    overlays.splice(overlays.indexOf(playClock), 1);
     stopSoul();
     pop(ow);
     // the cloud's slots as they stand now (the one just played was sent on the way out)

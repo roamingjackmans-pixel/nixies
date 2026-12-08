@@ -736,7 +736,6 @@ export class Overworld implements Layer {
   update(dt: number, top: boolean): void {
     this.t += dt;
     this.banner.t += dt;
-    if (top) G.save.playMs += dt;
     // the game's own clock: it runs while you walk about, and stands still for talk, menus and battles
     if (top && !this.busy) G.save.time = advance(G.save.time ?? 0, dt);
     const p = this.pl;
