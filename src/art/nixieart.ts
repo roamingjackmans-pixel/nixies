@@ -100,7 +100,15 @@ const pup: Plan = (k) => {
       coat(k, 32 + s * (D.brx + 0.5), by + 3, 4.8, 4.8, c, 'full', false);
       paw(k, 32 + s * (D.brx + 3), 57.6, D.leg + 1.3, 2.2, sock);
     }
-  } else for (const s of [-1, 1]) p.part(c, () => p.limb(32 + s * (D.wide + 3.4), D.legTop, 32 + s * (D.wide + 3.9), foot - 1, D.leg, D.leg, c.d));
+  } else for (const s of [-1, 1]) p.part(c, () => {
+    p.limb(32 + s * (D.wide + 3.4), D.legTop, 32 + s * (D.wide + 3.9), foot - 1, D.leg, D.leg, c.d);
+    // Ocelattle's diamonds run down its legs too
+    if (k.m.has('diamonds') && !k.small) {
+      const lx = 32 + s * (D.wide + 3.65);
+      const ly = (D.legTop + foot) / 2 - 1;
+      p.poly([[lx, ly - 2], [lx + 1.5, ly], [lx, ly + 2], [lx - 1.5, ly]], k.c3.d);
+    }
+  });
   coat(k, 32, by, D.brx + (P.low ? 1 : 0), D.bry + (P.low ? 1 : 0));
   belly(k, 32, by + 1, D.brx * 0.6, D.bry * 0.7);
   backOver(k, 32, by, D.brx, D.bry);

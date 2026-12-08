@@ -163,10 +163,26 @@ export function pattern(k: K, cx: number, cy: number, rx: number, ry: number, he
         const d = 0.35 + k.rnd() * 0.5;
         const x = cx + Math.cos(a) * rx * d;
         const y = head ? cy - ry * (0.35 + k.rnd() * 0.5) : cy + Math.sin(a) * ry * d;
+        // the forehead diamond stays clean: a spot beside it looked like a smudge leaking out of it
+        if (head && (m.has('diamonds') || (m.has('diamond') && Math.abs(x - cx) < 6.5))) continue;
         if (m.has('rosettes')) {
           p.oval(x, y, 2.1, 1.8, k.c2.d);
           p.oval(x + 0.2, y + 0.2, 1, 0.8, k.c2.m);
         } else p.oval(x, y, 1.4 + k.rnd(), 1.2 + k.rnd() * 0.8, k.c2.m);
+      }
+    }
+    if (m.has('diamonds')) {
+      // small diamonds of the accent colour, a rattlesnake's pattern, in place of the head's spots: on the face they
+      // sit clear of the eyes and the forehead, on the back of the head and on the body they are scattered about
+      const at: [number, number][] = head
+        ? k.back
+          ? [[-0.5, -0.55], [0.15, -0.68], [0.62, -0.3], [-0.68, 0.05], [-0.1, -0.12], [0.4, 0.22], [-0.38, 0.45]]
+          : [[-0.56, -0.6], [0.56, -0.6]]
+        : [[-0.55, -0.35], [0.5, -0.45], [0, 0.05], [-0.6, 0.45], [0.55, 0.4]];
+      for (const [ax, ay] of at) {
+        const x = cx + ax * rx + (k.rnd() - 0.5);
+        const y = cy + ay * ry + (k.rnd() - 0.5);
+        p.poly([[x, y - 2.3], [x + 1.7, y], [x, y + 2.3], [x - 1.7, y]], k.c3.d);
       }
     }
     if (m.has('speckle')) {
