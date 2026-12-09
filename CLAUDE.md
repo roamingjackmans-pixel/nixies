@@ -141,7 +141,7 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   every stride is a step (`Save.steps`, the Daycare's egg and the eggs you carry), nothing else (no grass, tamers or
   doors); the clock runs. An egg that is ready hatches and you hop back on; only B hops off, folding it back into
   the Bag.
-- Hatching (2026-12-09, `hatchEgg` in scenes/daycare.ts): the baby is shown with its genes graded D to S, its
+- Hatching (2026-12-09, `hatchEgg` in scenes/daycare.ts): the baby is shown with its name and sex, its genes graded D to S, its
   temperament's stats marked + (red) and - (blue), none for a neutral one (never the
   numbers), then Keep it / Let it go (B keeps; letting go asks again, No first): one let go counts as hatched and is
   in the Nixipedia, but never reaches the party or the pen. The nickname comes after.
