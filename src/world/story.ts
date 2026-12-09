@@ -11,7 +11,7 @@ import type { Result } from '../game/battle';
 import type { Nixie } from '../game/types';
 import { count } from '../game/records';
 import { BAND_NAME, REST_TO, bandAt, clockText } from '../game/clock';
-import { setRivalStarter, trainer } from './trainers';
+import { ADDICTS, setRivalStarter, trainer } from './trainers';
 import type { NpcDef } from './types';
 
 export interface World {
@@ -391,10 +391,17 @@ export const SCRIPTS: Record<string, Script> = {
     await w.say(`${t.name}'s team is ${styles}. Nobody in there tells you their next move. Watch what their Nixies are building up, and guess well.`, 'Hall Guide');
   },
 
-  /** a hall's Fighting Addict (world/trainers.ts addict): once both its tamers are beaten, a fight every time */
+  /**
+   * A hall's Fighting Addict (world/trainers.ts addict): once both its tamers are beaten, a fight every time, until
+   * its Master Tamer is beaten. Then he has no more fight in him, only questions.
+   */
   async addict(w, arg) {
     const n = Number(arg);
     const t = trainer(`addict${n}`);
+    if (flag(`stamp${n}`)) {
+      for (const line of ADDICTS[n - 1]?.wallow ?? []) await w.say(line, t.name);
+      return;
+    }
     if (!flag(`t_g${n}_1`) || !flag(`t_g${n}_2`)) {
       await w.say('Whoa, whoa. House rules: you beat the two warm-up tamers in here first. I do not make the rules. I just break every other one.', t.name);
       return;

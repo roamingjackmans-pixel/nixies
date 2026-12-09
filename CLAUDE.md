@@ -114,7 +114,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - Fighting Addicts (2026-12-09): one in the back left corner of every Master Tamer's hall (Carl, Dennis, Lyle, Barry,
   Rodney, Clint, Wendell, Ziggy; class Fighting Addict, bright orange and loud: looks `addict1`-`addict8`, the
   `flashy` extra in art/chars.ts). He fights only once the hall's two tamers are beaten, and then every time you
-  talk to him. His four are the hall's playstyle (the same families every time, grown to his level), all at your
+  talk to him, until the hall's Master Tamer is beaten: then he only wallows and questions the meaning of life
+  (owner, 2026-12-09; `ADDICTS[].wallow`). His four are the hall's playstyle (the same families every time, grown to his level), all at your
   strongest living party Nixie's level minus 2, never under 1, in every difficulty; he pays half what one of the
   hall's tamers does. `addict` in world/trainers.ts (made fresh on every call; `trainer()` never keeps or hardens
   a copy), the `addict` script in world/story.ts.

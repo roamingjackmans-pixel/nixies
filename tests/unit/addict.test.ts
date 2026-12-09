@@ -66,12 +66,13 @@ describe('the Fighting Addicts', () => {
 
   it('stands in the back left corner of every hall, each with a name of his own and lines the font can write', () => {
     expect(new Set(ADDICTS.map((a) => a.name)).size).toBe(8);
+    for (const a of ADDICTS) expect(a.wallow.length).toBeGreaterThan(0);
     HALLS.forEach((town, i) => {
       const npc = getMap(`${town}_hall`).npcs.find((p) => p.id === `addict${i + 1}`);
       expect(npc, town).toBeTruthy();
       expect([npc!.x, npc!.y]).toEqual([2, 1]);
       expect(npc!.script).toBe(`addict:${i + 1}`);
     });
-    for (const a of ADDICTS) for (const s of [a.name, a.intro, a.outro]) for (const ch of s) expect(hasGlyph(ch), `"${ch}" in "${s}"`).toBe(true);
+    for (const a of ADDICTS) for (const s of [a.name, a.intro, a.outro, ...a.wallow]) for (const ch of s) expect(hasGlyph(ch), `"${ch}" in "${s}"`).toBe(true);
   });
 });

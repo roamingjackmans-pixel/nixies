@@ -9,7 +9,7 @@ const key = async (page: Page, k: string, ms = 250): Promise<void> => {
   await page.waitForTimeout(ms);
 };
 
-test('Fighting Addict Carl: not before the two hall tamers, then at your level minus two, over and over', async ({ page }) => {
+test('Fighting Addict Carl: not before the two hall tamers, then at your level minus two, over and over, until Brenda falls', async ({ page }) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -90,6 +90,16 @@ test('Fighting Addict Carl: not before the two hall tamers, then at your level m
   const won = gains.filter((g) => g > 0);
   expect(won.length).toBeGreaterThan(0);
   expect(new Set(won).size).toBe(1);
+
+  // Brenda beaten: no more fights, only questions
+  await bot(page, 'b.flag("stamp1")');
+  await bot(page, 'b.warp("pebblebrook_hall")');
+  await bot(page, 'b.waitIdle()');
+  const money = await bot<number>(page, 'b.G.save.money');
+  expect(await bot(page, 'b.talkTo("addict1")')).toBe(true);
+  await bot(page, 'b.waitIdle()');
+  expect(await seen()).toContainEqual(expect.stringContaining('Brenda lost'));
+  expect(await bot<number>(page, 'b.G.save.money')).toBe(money);
   await bot(page, 'b.auto(false)');
   expect(errors).toEqual([]);
 });
