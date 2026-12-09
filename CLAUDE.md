@@ -161,7 +161,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   `flashy` extra in art/chars.ts). He fights only once the hall's two tamers are beaten, and then every time you
   talk to him, until the hall's Master Tamer is beaten: then he only wallows and questions the meaning of life
   (owner, 2026-12-09; `ADDICTS[].wallow`). His four are the hall's playstyle (the same families every time, grown to his level), all at your
-  strongest living party Nixie's level minus 2, never under 1, in every difficulty; he pays half what one of the
+  strongest living party Nixie's level minus 2, never under 1 and never above his hall's Master Tamer's strongest
+  in the save's difficulty (2026-12-09; Gordo has no ceiling); he pays half what one of the
   hall's tamers does. `addict` in world/trainers.ts (made fresh on every call; `trainer()` never keeps or hardens
   a copy), the `addict` script in world/story.ts.
 - Brock Sterling is fought under Phyllis's cap (47): his team is 47/47/48/49 (2026-12-09, owner: two lower).

@@ -9,7 +9,7 @@ const key = async (page: Page, k: string, ms = 250): Promise<void> => {
   await page.waitForTimeout(ms);
 };
 
-test('Fighting Addict Carl: not before the two hall tamers, then at your level minus two, over and over, until Brenda falls', async ({ page }) => {
+test('Fighting Addict Carl: not before the two hall tamers, then at your level minus two (never above Brenda), over and over, until Brenda falls', async ({ page }) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -78,7 +78,8 @@ test('Fighting Addict Carl: not before the two hall tamers, then at your level m
     await bot(page, 'b.warp("pebblebrook_hall")');
     await bot(page, 'b.waitIdle()');
     void bot(page, 'b.talkTo("addict1")').catch(() => undefined);
-    await expect.poll(foe, { timeout: 30_000 }).toEqual([best - 2, best - 2, best - 2, best - 2]);
+    // (your level minus two, but never above Brenda's strongest: 10 in Normy)
+    await expect.poll(foe, { timeout: 30_000 }).toEqual(Array(4).fill(Math.min(best - 2, 10)));
     if (process.env.SHOTS && !round) await page.locator('#screen').screenshot({ path: `${process.env.SHOTS}/addict-battle.png` });
     await bot(page, 'b.waitIdle(90000)');
     await expect.poll(() => bot(page, 'b.battleView()'), { timeout: 60_000 }).toBeFalsy();

@@ -577,9 +577,11 @@ export function leagueFreeStyle(): StyleId {
 export function addict(n: number): TrainerDef {
   const a = ADDICTS[n - 1] ?? ADDICTS[0]!;
   const z = n === LEAGUE_ADDICT ? { ...ZONES[9]!, style: leagueFreeStyle() } : ZONES[n] ?? ZONES[1]!;
-  // your strongest Nixie still in it (the dead of a Nuzlocke do not count), minus two
+  // your strongest Nixie still in it (the dead of a Nuzlocke do not count), minus two; never above his hall's Master
+  // Tamer's strongest in this difficulty (2026-12-09; Gordo's League has no Master Tamer, so he has no ceiling)
   const best = Math.max(0, ...G.save.party.filter((x) => !x.dead).map((x) => x.lv));
-  const lv = Math.max(1, best - 2);
+  const top = n === LEAGUE_ADDICT ? Infinity : Math.max(...trainer(`tamer${n}`).team.map((m) => m.lv));
+  const lv = Math.max(1, Math.min(top, best - 2));
   // the same four families every time (they grow up as he does): ones that evolve, so none is too strong to be his
   const rng = new Rng(hash(`addict${n}`));
   const pool = firstForms.filter((s) => s.style === z.style && s.stages > 1 && !STARTERS.has(s.id));

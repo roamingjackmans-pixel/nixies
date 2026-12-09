@@ -8,7 +8,7 @@ import { makeNixie } from '../../src/game/calc';
 import { Rng } from '../../src/game/rng';
 import { G, newSave } from '../../src/game/state';
 import { getMap } from '../../src/world/maps';
-import { ADDICTS, LEAGUE_ADDICT, ZONES, addict, baseTrainer, leagueFreeStyle, trainer } from '../../src/world/trainers';
+import { ADDICTS, CAPS, LEAGUE_ADDICT, ZONES, addict, baseTrainer, leagueFreeStyle, trainer } from '../../src/world/trainers';
 
 const rng = new Rng(3);
 const party = (...lvs: number[]): void => {
@@ -33,6 +33,23 @@ describe('the Fighting Addicts', () => {
     party(40, 10);
     G.save.party[0]!.dead = 'fell';
     expect(addict(3).team[0]!.lv).toBe(8);
+  });
+
+  it("never above his hall's Master Tamer's strongest, in each difficulty (the League's Gordo has no ceiling)", () => {
+    for (const [rules, k] of [[{ cap: false, hard: false, easy: true, nuz: false }, 1], [{ cap: false, hard: false, nuz: false }, 2], [{ cap: false, hard: true, nuz: false }, 3]] as const) {
+      G.save = newSave('Di', 0, rules);
+      party(90);
+      for (let n = 1; n <= 8; n++) {
+        const boss = Math.max(...trainer(`tamer${n}`).team.map((t) => t.lv));
+        expect(boss).toBe(CAPS[n - 1]![k]);
+        expect(trainer(`addict${n}`).team.every((t) => t.lv === boss)).toBe(true);
+      }
+      // under the ceiling he is still your level minus two
+      party(9);
+      expect(trainer('addict2').team[0]!.lv).toBe(7);
+      party(90);
+      expect(trainer(`addict${LEAGUE_ADDICT}`).team[0]!.lv).toBe(88);
+    }
   });
 
   it('the same in every difficulty, and never kept: trainer() makes him fresh', () => {
