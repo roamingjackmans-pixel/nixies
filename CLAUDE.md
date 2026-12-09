@@ -111,6 +111,14 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   `playPen` (the list), `editActive` (the old swaps) and `editSaved` in `src/scenes/town.ts`.
 - A save opened with every Nixie in the party knocked out starts where you last rested, fed, as after any lost
   battle (2026-12-02; `Overworld.begin`). In a Nuzlocke the run is over.
+- Fighting Addicts (2026-12-09): one in the back left corner of every Master Tamer's hall (Carl, Dennis, Lyle, Barry,
+  Rodney, Clint, Wendell, Ziggy; class Fighting Addict, bright orange and loud: looks `addict1`-`addict8`, the
+  `flashy` extra in art/chars.ts). He fights only once the hall's two tamers are beaten, and then every time you
+  talk to him. His four are the hall's playstyle (the same families every time, grown to his level), all at your
+  strongest living party Nixie's level minus 2, never under 1, in every difficulty; he pays half what one of the
+  hall's tamers does. `addict` in world/trainers.ts (made fresh on every call; `trainer()` never keeps or hardens
+  a copy), the `addict` script in world/story.ts.
+- Brock Sterling is fought under Phyllis's cap (47): his team is 47/47/48/49 (2026-12-09, owner: two lower).
 - Soullocke (2026-12-02): a Nuzlocke two friends play together, each on their own save (title screen > Soullocke >
   Host or Join > a free slot or their Soullocke save). The owner's answers, all binding:
   - The host sets Level cap, the Difficulty and Double XP for both; the joined player is shown them and says yes or no.

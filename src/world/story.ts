@@ -391,6 +391,22 @@ export const SCRIPTS: Record<string, Script> = {
     await w.say(`${t.name}'s team is ${styles}. Nobody in there tells you their next move. Watch what their Nixies are building up, and guess well.`, 'Hall Guide');
   },
 
+  /** a hall's Fighting Addict (world/trainers.ts addict): once both its tamers are beaten, a fight every time */
+  async addict(w, arg) {
+    const n = Number(arg);
+    const t = trainer(`addict${n}`);
+    if (!flag(`t_g${n}_1`) || !flag(`t_g${n}_2`)) {
+      await w.say('Whoa, whoa. House rules: you beat the two warm-up tamers in here first. I do not make the rules. I just break every other one.', t.name);
+      return;
+    }
+    if (!G.save.party.some((x) => x.hp > 0)) {
+      await w.say('Your Nixies are flat on their backs. I respect it. I live there. Come back when they can stand.', t.name);
+      return;
+    }
+    await w.say(t.intro, t.name);
+    await w.battle(t.id);
+  },
+
   async leagueDoor(w) {
     if (stamps() < 8) {
       await w.say(`The doorman checks your loyalty card. "${stamps()} stamps. It takes eight. I don't make the rules. I just stand here."`);

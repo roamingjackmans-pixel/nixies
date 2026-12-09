@@ -13,9 +13,14 @@ export interface Look {
   /** cap, beanie, tophat, visor, hood, crown or none */
   hat?: string;
   hatColor?: string;
-  /** tie, apron, coat, scarf, glasses, beard */
+  /** tie, apron, coat, scarf, glasses, beard, flashy (stripes on the top and the legs, and shades, all in `trim`) */
   extra?: string;
+  /** flashy: the colour of the stripes and the shades */
+  trim?: string;
 }
+
+/** the Fighting Addicts' blaze orange, one in every Master Tamer's hall: each loud in his own way */
+const BLAZE = '#ff8a10';
 
 const SKINS = ['#f8d0a8', '#e8b088', '#c88858', '#a06840', '#784828', '#f8dcc0'];
 
@@ -66,6 +71,14 @@ export const LOOKS: Record<string, Look> = {
   baby: { skin: SKINS[0]!, hair: '#a07040', style: 'bald', top: '#a8d8f8', bottom: '#a8d8f8' },
   jerry: { skin: SKINS[4]!, hair: '#b8b8c0', style: 'short', top: '#6848a0', bottom: '#30303c', extra: 'beard' },
   nanny: { skin: SKINS[3]!, hair: '#e8e0f0', style: 'bun', top: '#58b8a0', bottom: '#f8f0e0', extra: 'apron' },
+  addict1: { skin: SKINS[0]!, hair: '#58e858', style: 'spiky', top: BLAZE, bottom: '#ffb040', hat: 'tophat', hatColor: BLAZE, extra: 'flashy', trim: '#f848c8' },
+  addict2: { skin: SKINS[2]!, hair: '#f848c8', style: 'long', top: BLAZE, bottom: '#ff6a00', hat: 'visor', hatColor: '#58e8f8', extra: 'flashy', trim: '#58e8f8' },
+  addict3: { skin: SKINS[1]!, hair: '#a858f8', style: 'pony', top: BLAZE, bottom: '#ffc848', hat: 'crown', hatColor: '#f8f048', extra: 'flashy', trim: '#a858f8' },
+  addict4: { skin: SKINS[3]!, hair: '#f8f048', style: 'spiky', top: BLAZE, bottom: '#ff6a00', hat: 'beanie', hatColor: '#58e858', extra: 'flashy', trim: '#58e858' },
+  addict5: { skin: SKINS[5]!, hair: '#48a8f8', style: 'bun', top: BLAZE, bottom: '#ffb040', hat: 'tophat', hatColor: '#48a8f8', extra: 'flashy', trim: '#48e8a8' },
+  addict6: { skin: SKINS[4]!, hair: '#f85858', style: 'short', top: BLAZE, bottom: '#ffc848', hat: 'cap', hatColor: '#f848c8', extra: 'flashy', trim: '#f8f048' },
+  addict7: { skin: SKINS[2]!, hair: '#f8f8f8', style: 'long', top: BLAZE, bottom: '#ff6a00', hat: 'crown', hatColor: BLAZE, extra: 'flashy', trim: '#48a8f8' },
+  addict8: { skin: SKINS[0]!, hair: '#58e8f8', style: 'spiky', top: BLAZE, bottom: '#ffb040', hat: 'tophat', hatColor: '#a858f8', extra: 'flashy', trim: '#f8f048' },
 };
 
 export const CH_W = 16;
@@ -140,6 +153,17 @@ export function drawChar(look: Look, dir: number, frame: number): Raster {
     box(5, by, 6, 6, top);
     box(5, by, 1, 6, topD);
   } else box(5, by, 6, 6, top);
+  const trim = hex(look.trim ?? '#f8f8f8');
+  if (look.extra === 'flashy') {
+    // loud stripes across the top, and down the outside of each leg
+    box(5, by + 1, 6, 1, trim);
+    box(5, by + 4, 6, 1, trim);
+    // (only standing: mid-stride the legs are all over the place, and so would the stripes be)
+    if (!stride && !side) {
+      box(5, hip, 1, 3, trim);
+      box(10, hip, 1, 3, trim);
+    } else if (!stride) box(6, hip, 1, 3, trim);
+  }
   if (look.extra === 'apron' && !up) box(side ? 8 : 6, by + 1, side ? 3 : 4, 5, hex('#f8f8f8'));
   if (look.extra === 'coat') {
     box(side ? 5 : 4, by + 4, side ? 6 : 8, 4, top);
@@ -210,6 +234,7 @@ export function drawChar(look: Look, dir: number, frame: number): Raster {
       put(5, ey, hex('#282028'));
       put(5, ey + 1, hex('#282028'));
       if (look.extra === 'glasses') box(4, ey - 1, 3, 3, hex('#383848'));
+      if (look.extra === 'flashy') box(4, ey, 3, 2, trim);
       if (look.extra === 'beard') box(4, ey + 2, 4, 3, hair);
     } else {
       put(6, ey, hex('#282028'));
@@ -221,6 +246,15 @@ export function drawChar(look: Look, dir: number, frame: number): Raster {
         box(8, ey - 1, 3, 3, hex('#383848'));
         put(6, ey, hex('#c8e8f8'));
         put(9, ey, hex('#c8e8f8'));
+      }
+      if (look.extra === 'flashy') {
+        // big shades in the trim colour, with a glint
+        box(4, ey, 3, 2, trim);
+        box(9, ey, 3, 2, trim);
+        put(7, ey, trim);
+        put(8, ey, trim);
+        put(4, ey, hex('#f8f8f8'));
+        put(9, ey, hex('#f8f8f8'));
       }
       if (look.extra === 'beard') {
         box(5, ey + 3, 6, 2, hair);

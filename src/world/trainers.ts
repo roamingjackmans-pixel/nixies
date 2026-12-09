@@ -464,7 +464,7 @@ const BOSSES: TrainerDef[] = [
   boss('syn_admin3', 'Doug from Sales', 'Senior Regional Lead', 'manager', [T('Coodetat', 47), T('Ratchet', 48), T('Kleptocoon', 49), T('Droughtwing', 49)],
     'It\'s Doug! From before! I got promoted! I haven\'t slept! The Engine sends me new quotas at four in the morning! It KNOWS when I\'m asleep! THE NUMBERS HAVE TO GO UP!',
     'The numbers went down. Oh no. It\'s going to notice. It notices everything.', 'I\'m going to open a little bakery. Somewhere far away. Somewhere with no Wi-Fi.', { iv: 26, ev: 120, tune: 'synergy' }),
-  boss('syn_ceo', 'Brock Sterling', 'Chief Vision Officer', 'ceo', [T('Catastrophe', 49), T('Mirrorcuttle', 49), T('Corvillain', 50), T('Bureaucrat', 51)],
+  boss('syn_ceo', 'Brock Sterling', 'Chief Vision Officer', 'ceo', [T('Catastrophe', 47), T('Mirrorcuttle', 47), T('Corvillain', 48), T('Bureaucrat', 49)],
     'Brock Sterling. Founder. Visionary. Your old boss, technically. You built my favorite product: every Nixie a brand ambassador, every ambassador on a Lanyard, every Lanyard on the Engine. All I did was change one word. "Read," to "write."',
     'Fine. FINE. You win. You are also far too late.', 'It isn\'t here any more. It hasn\'t needed me for months. Nobody needs me. Do you know how that feels? ...Right. You do.', { iv: 30, ev: 200, tune: 'synergy' }),
 
@@ -498,6 +498,7 @@ export function registerTrainers(ids: string[], zone: number, levels?: [number, 
 
 /** a tamer as written, before any challenge rule */
 export function baseTrainer(id: string): TrainerDef {
+  if (addictOf(id)) return addict(addictOf(id));
   let t = made.get(id);
   if (t) return t;
   const info = routeInfo.get(id);
@@ -505,6 +506,48 @@ export function baseTrainer(id: string): TrainerDef {
   made.set(id, t);
   return t;
 }
+
+// ------------------------------------------------------------------ the Fighting Addicts
+
+/**
+ * One in the back left corner of every Master Tamer's hall (2026-12-09): he fights once you have beaten the hall's
+ * two tamers, and again, and again. His four are always the hall's playstyle, at the level of your strongest Nixie
+ * still standing in the party minus two (never under 1), whatever the difficulty, so he is for earning coins and for
+ * trying out a weaker team against that style. He pays half what one of the hall's tamers does. Made fresh every time
+ * he is asked for (trainer() never keeps a copy): his team follows yours.
+ */
+export const ADDICTS: readonly { name: string; intro: string; outro: string }[] = [
+  { name: 'Carl', intro: 'Oh thank god, a challenger. I have been standing in this corner since Tuesday. Brenda will not fight me any more. She got a restraining order. It is very well laminated.', outro: 'Again. Again! Just one more. I can quit any time I want.' },
+  { name: 'Dennis', intro: 'You look warmed up. I am ALWAYS warmed up. I have not cooled down since 2019. My doctor is concerned. My doctor is also a Nixie.', outro: 'Good set. Good set! Same time in five minutes?' },
+  { name: 'Lyle', intro: 'Marguerite cut me off. Not from the wine. From the battles. Pour me one, friend. A battle. I am not well.', outro: 'That one went straight to my head. Another, please. I will hold my own hair back.' },
+  { name: 'Barry', intro: 'You ever lose so many times it starts to feel like winning? No? Let me show you how it is done. From either side.', outro: 'Ow. Beautiful. Ow. Go again?' },
+  { name: 'Rodney', intro: 'Fern says I need to find inner peace. I looked. It was not in there. A battle was in there, though. Let us have it.', outro: 'Namaste. Now nama-STAY. One more.' },
+  { name: 'Clint', intro: 'Phyllis fined me for loitering. I paid it in battles. She stopped accepting. Fight me. Off the books.', outro: 'Filed under "again." Do not tell Audit.' },
+  { name: 'Wendell', intro: 'Rex taught me to never stay down. Nobody taught me when to stop getting up. FIGHT!', outro: 'I am fine. I am FINE. My legs are just resting on their own. Again!' },
+  { name: 'Ziggy', intro: 'Vesper read my fortune. It said "battle." Every card. Every single card. Even the one that said "rest." It was upside down.', outro: 'The stars say we go again. I am the stars. We go again.' },
+];
+
+/** the hall of Master Tamer n's Fighting Addict, as a tamer at the level he is right now */
+export function addict(n: number): TrainerDef {
+  const a = ADDICTS[n - 1] ?? ADDICTS[0]!;
+  const z = ZONES[n] ?? ZONES[1]!;
+  // your strongest Nixie still in it (the dead of a Nuzlocke do not count), minus two
+  const best = Math.max(0, ...G.save.party.filter((x) => !x.dead).map((x) => x.lv));
+  const lv = Math.max(1, best - 2);
+  // the same four families every time (they grow up as he does): ones that evolve, so none is too strong to be his
+  const rng = new Rng(hash(`addict${n}`));
+  const pool = firstForms.filter((s) => s.style === z.style && s.stages > 1 && !STARTERS.has(s.id));
+  const picked: Species[] = [];
+  while (picked.length < PARTY_MAX && pool.length) picked.push(pool.splice(rng.int(pool.length), 1)[0]!);
+  const team = picked.map((s) => ({ sp: formAt(s, lv).id, lv }));
+  // half of what one of the hall's two tamers pays
+  const money = Math.max(1, Math.round((baseTrainer(`g${n}_1`).money + baseTrainer(`g${n}_2`).money) / 4));
+  return {
+    id: `addict${n}`, name: a.name, cls: 'Fighting Addict', look: `addict${n}`, team, intro: a.intro, outro: a.outro, after: a.outro,
+    money, ai: z.ai, hand: z.hand, iv: z.iv, ev: z.ev, tune: 'battle',
+  };
+}
+const addictOf = (id: string): number => (/^addict[1-8]$/.test(id) ? Number(id.slice(6)) : 0);
 
 /**
  * The Level cap each Master Tamer sets (its strongest Nixie), and the World Tamer League's (the Champion's, for all
@@ -584,6 +627,8 @@ const softMade = new Map<string, TrainerDef>();
 
 /** a tamer as the player meets them: made harder with Hardcore on, easier with Cakewalk */
 export function trainer(id: string): TrainerDef {
+  // a Fighting Addict is the same in every difficulty: his level is yours
+  if (addictOf(id)) return addict(addictOf(id));
   const t = baseTrainer(id);
   const made = G.save.rules?.hard ? hardMade : cakewalk() ? softMade : null;
   if (!made) return t;

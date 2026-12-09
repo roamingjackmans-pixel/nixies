@@ -5,7 +5,7 @@
 import { T } from '../art/tiles';
 import { sid, species } from '../data/species';
 import { genCave, genRoom, genRoute, genTown, type RoomSpec } from './gen';
-import { registerTrainers } from './trainers';
+import { ADDICTS, registerTrainers } from './trainers';
 import type { MapDef, NpcDef, WildSlot } from './types';
 
 const tr = (prefix: string, n: number, zone: number, levels?: [number, number]): string[] => registerTrainers(Array.from({ length: n }, (_, i) => `${prefix}_${i + 1}`), zone, levels);
@@ -201,6 +201,8 @@ function hall(n: number, town: string, townName: string, zone: number, levels: [
       { id: helpers[1]!, x: 9, y: 6, dir: 2, look: 'kid', trainer: helpers[1], sight: 4 },
       { id: `tamer${n}`, x: 6, y: 2, dir: 0, look: 'kid', trainer: `tamer${n}`, sight: 0 },
       { id: 'guide', x: 4, y: 11, dir: 3, look: 'nerd', name: 'Hall Guide', script: `guide:${n}` },
+      // the Fighting Addict in the back left corner: fights again and again once the hall's two tamers are beaten
+      { id: `addict${n}`, x: 2, y: 1, dir: 0, look: `addict${n}`, name: ADDICTS[n - 1]!.name, script: `addict:${n}` },
     ],
   }));
 }
