@@ -10,6 +10,8 @@ export interface StyleDef {
   blurb: string;
   /** what beats it, in plain words (shown in the guide) */
   counter: string;
+  /** the same, as styles, in the order `counter` names them (Trent builds his teams from these: world/trainers.ts) */
+  beatenBy: StyleId[];
   two: string;
   four: string;
 }
@@ -19,6 +21,7 @@ export const STYLES: Record<StyleId, StyleDef> = {
     id: 'flurry', name: 'Flurry', color: ['#f08838', '#a04818', '#ffd098'],
     blurb: 'Lots of little hits that build Momentum. After the first hit, only Constitution keeps a Defense up.',
     counter: 'Bulwarks and Spikers. Constitution shrugs off the little hits, and Thorns bite back on each one.',
+    beatenBy: ['bulwark', 'spiker'],
     two: 'Multi-hit moves build +1 Momentum per play.',
     four: 'Multi-hit moves hit one extra time.',
   },
@@ -26,6 +29,7 @@ export const STYLES: Record<StyleId, StyleDef> = {
     id: 'slugger', name: 'Slugger', color: ['#d84840', '#882020', '#ffa8a0'],
     blurb: 'One enormous hit. Winds up, then flattens whatever is in front of it. Constitution means nothing to a single punch.',
     counter: 'Saboteurs sap its Attack, Mystics hit the side it never trained, and a Flurry gets there first.',
+    beatenBy: ['saboteur', 'mystic', 'flurry'],
     two: 'Single-hit moves deal +15% damage.',
     four: 'Single-hit moves ignore 30% of the target\'s defense.',
   },
@@ -33,6 +37,7 @@ export const STYLES: Record<StyleId, StyleDef> = {
     id: 'bulwark', name: 'Bulwark', color: ['#8890a0', '#484e60', '#d0d8e8'],
     blurb: 'A wall with a face. Stacks Defense, Guard and Constitution, then hits you with its Defense stat.',
     counter: 'Mystics and Venom go around the wall. A Slugger or a Berserker goes through it.',
+    beatenBy: ['mystic', 'venom', 'slugger', 'berserker'],
     two: 'Your Nixies have +1 Constitution.',
     four: '+25% Defense and Sp. Def.',
   },
@@ -40,6 +45,7 @@ export const STYLES: Record<StyleId, StyleDef> = {
     id: 'mystic', name: 'Mystic', color: ['#8868e0', '#483090', '#d0c0ff'],
     blurb: 'Special attackers. They hum to build Mana, then spend it all on one very large idea.',
     counter: 'Speed. Flurries and Tricksters knock it out while it is still humming.',
+    beatenBy: ['flurry', 'trickster'],
     two: 'Special moves deal +15% damage.',
     four: 'Start every battle with 2 Mana, and gain 1 Mana each turn.',
   },
@@ -47,6 +53,7 @@ export const STYLES: Record<StyleId, StyleDef> = {
     id: 'venom', name: 'Venom', color: ['#a050c0', '#582870', '#e0a8f0'],
     blurb: 'Poison ignores every defense and stacks. Venom Nixies hit like wet paper and win anyway.',
     counter: 'Mystics and Flurries end it before the Poison adds up. Saboteurs make its bites weaker still.',
+    beatenBy: ['mystic', 'flurry', 'saboteur'],
     two: 'Poison you apply has +1 stack.',
     four: 'Poison on your foes never wears off.',
   },
@@ -54,6 +61,7 @@ export const STYLES: Record<StyleId, StyleDef> = {
     id: 'spiker', name: 'Spiker', color: ['#58a048', '#285820', '#b8e8a0'],
     blurb: 'Covered in Thorns: every hit against it hurts the attacker (later hits of a flurry by half).',
     counter: 'Mystics and Venom: Poison and big special hits do not care about Thorns. Or one huge punch from a Slugger.',
+    beatenBy: ['mystic', 'venom', 'slugger'],
     two: 'Start every battle with Thorns.',
     four: 'Thorns deal 50% more damage.',
   },
@@ -61,6 +69,7 @@ export const STYLES: Record<StyleId, StyleDef> = {
     id: 'nurturer', name: 'Nurturer', color: ['#f078a8', '#a03868', '#ffc8dc'],
     blurb: 'Heals, drains, and tucks itself in. It will not hurt you much. It will simply never leave.',
     counter: 'Out-damage the healing: Mystics, Sluggers and Berserkers. Thorns punish every hug.',
+    beatenBy: ['mystic', 'slugger', 'berserker', 'spiker'],
     two: 'All healing is 30% stronger.',
     four: 'The Nixie that is out heals 5% of its HP every turn.',
   },
@@ -68,6 +77,7 @@ export const STYLES: Record<StyleId, StyleDef> = {
     id: 'berserker', name: 'Berserker', color: ['#c03060', '#701030', '#f898b8'],
     blurb: 'Pays HP to hit harder, and hits harder still the more it is hurt. A tantrum with a health bar.',
     counter: 'Flurries and Tricksters. Hit first and often while its Defense is down.',
+    beatenBy: ['flurry', 'trickster'],
     two: '+20% damage while below half HP.',
     four: 'HP costs and recoil are halved.',
   },
@@ -75,6 +85,7 @@ export const STYLES: Record<StyleId, StyleDef> = {
     id: 'trickster', name: 'Trickster', color: ['#30b0c0', '#106070', '#a8ecf4'],
     blurb: 'Fast and annoying. A Quick move lets it play two in a turn. It draws extra, dodges, and tags out.',
     counter: 'Nurturers out-heal the jabs, Thorns punish them, and a Bulwark simply does not care.',
+    beatenBy: ['nurturer', 'spiker', 'bulwark'],
     two: '+15% Speed.',
     four: 'Draw one more move every turn.',
   },
@@ -82,6 +93,7 @@ export const STYLES: Record<StyleId, StyleDef> = {
     id: 'saboteur', name: 'Saboteur', color: ['#b89030', '#685010', '#f0dc98'],
     blurb: 'Makes everything worse for you: lowers stats, trips Constitution, exposes weak spots.',
     counter: 'Flurries need no big numbers. Nurturers heal through it. Swapping out sheds every drop.',
+    beatenBy: ['flurry', 'nurturer'],
     two: 'Stat drops you inflict are 1 stage bigger.',
     four: 'Foes enter the fight Exposed for 2 turns.',
   },

@@ -111,6 +111,10 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   `playPen` (the list), `editActive` (the old swaps) and `editSaved` in `src/scenes/town.ts`.
 - A save opened with every Nixie in the party knocked out starts where you last rested, fed, as after any lost
   battle (2026-12-02; `Overworld.begin`). In a Nuzlocke the run is over.
+- Trent (2026-12-09): the first fight (the lab) is the starter that beats yours (`setRivalStarter`). Every later
+  one is four Nixies of the styles that beat the styles that beat the zone he is met in (`rivalStyles`, from each
+  style's `beatenBy` in data/styles.ts, which says the same as its `counter` text: keep the two in step), the most
+  named style his strongest, families that evolve, and never one he has fielded before (`rivalTeam`).
 - Fighting Addicts (2026-12-09): one in the back left corner of every Master Tamer's hall (Carl, Dennis, Lyle, Barry,
   Rodney, Clint, Wendell, Ziggy; class Fighting Addict, bright orange and loud: looks `addict1`-`addict8`, the
   `flashy` extra in art/chars.ts). He fights only once the hall's two tamers are beaten, and then every time you

@@ -2,6 +2,7 @@
 // class with its own look, names and one-liners; the Master Tamers, your rival, Synergy's management and the World
 // Tamer League are written out by hand.
 import { SPECIES, movesAt, sid, species } from '../data/species';
+import { STYLES } from '../data/styles';
 import { EASIER } from '../game/ai';
 import type { AiLevel } from '../game/battle';
 import { Rng, hash } from '../game/rng';
@@ -395,6 +396,39 @@ function routeTrainer(id: string, zone: number, levels?: [number, number], idx =
 
 const T = (name: string, lv: number, moves?: string[]): TeamSlot => ({ sp: sid(name), lv, moves });
 
+/**
+ * The styles that beat the styles that beat a zone's own (STYLES beatenBy, twice over), most named first: what Trent
+ * fields where he is met (owner, 2026-12-09). In a Spiker zone you bring Mystics, Venom and Sluggers, so he brings
+ * Flurries, Saboteurs, Mystics and Tricksters.
+ */
+export function rivalStyles(zone: number): StyleId[] {
+  const own = (ZONES[zone] ?? ZONES[1]!).style;
+  const votes = new Map<StyleId, number>();
+  for (const p of STYLES[own].beatenBy) for (const q of STYLES[p].beatenBy) votes.set(q, (votes.get(q) ?? 0) + 1);
+  // (a Map keeps the order they were first named in, and the sort keeps it among equals)
+  return [...votes.keys()].sort((a, b) => votes.get(b)! - votes.get(a)!);
+}
+
+/** families Trent has already fielded: every meeting is a team he has never shown you */
+const rivalUsed = new Set<number>();
+
+/**
+ * Trent's team where he is met in `zone`, one Nixie at each of `levels` (lowest first): rivalStyles, the most named
+ * the strongest, and families that grow up (so none is too strong for its level), none he has fielded before.
+ */
+function rivalTeam(id: string, zone: number, levels: number[]): TeamSlot[] {
+  const styles = rivalStyles(zone);
+  const rng = new Rng(hash(id) ^ 0x7e47);
+  const lvs = [...levels].sort((a, b) => a - b);
+  return lvs.map((lv, i) => {
+    const style = styles[(lvs.length - 1 - i) % styles.length]!;
+    const pool = firstForms.filter((s) => s.style === style && s.stages > 1 && !STARTERS.has(s.id) && !rivalUsed.has(s.id));
+    const base = rng.pick(pool);
+    rivalUsed.add(base.id);
+    return { sp: formAt(base, lv).id, lv };
+  });
+}
+
 function boss(id: string, name: string, cls: string, look: string, team: TeamSlot[], intro: string, outro: string, after: string, o: Partial<TrainerDef> = {}): TrainerDef {
   const top = Math.max(...team.map((t) => t.lv));
   return { id, name, cls, look, team, intro, outro, after, money: top * 100, ai: 'ace', hand: 4, boss: true, iv: 28, ev: 150, tune: 'tamer', ...o };
@@ -435,21 +469,22 @@ const BOSSES: TrainerDef[] = [
     'A twist ending. I despise those. ...Thank you.',
     'I hum, I think, and then I end the conversation. Go and end this one.', { iv: 30, ev: 200 }),
 
-  // ---- Trent, your rival: his team is set from your starter when he is first met
+  // ---- Trent, your rival: the first time, the starter that beats yours (setRivalStarter); after that a team of four
+  // that beats what you are bringing to the zone he is met in, never one he has fielded before (rivalTeam)
   boss('rival1', 'Trent', 'Rival', 'rival', [T('Dillow', 5)],
     'Well, well. If it isn\'t my favorite cautionary tale. Still living at your mom\'s? I picked the one that beats yours. Obviously.',
     'Beginner\'s luck. I let you have that. For your self-esteem.',
     'I\'m not mad. I\'m just disappointed. In you. As usual.', { ai: 'basic', hand: 3, iv: 10, ev: 0, money: 300 }),
-  boss('rival2', 'Trent', 'Rival', 'rival', [T('Peckpocket', 12), T('Meowlice', 13), T('Dillow', 14)],
+  boss('rival2', 'Trent', 'Rival', 'rival', rivalTeam('rival2', 2, [12, 13, 13, 14]),
     'Oh good, you made it out of the first town. I\'ve already got a sponsorship. Synergy Solutions! They gave me a lanyard. For me, not my Nixies. Yet.',
     'This doesn\'t count. I wasn\'t hydrated.', 'Do you want a lanyard? It\'s a ground-floor opportunity.', { ai: 'smart', iv: 16, ev: 20 }),
-  boss('rival3', 'Trent', 'Rival', 'rival', [T('Magpilfer', 32), T('Purrpetrator', 33), T('Pinchkin', 33), T('Barricadillo', 35)],
+  boss('rival3', 'Trent', 'Rival', 'rival', rivalTeam('rival3', 4, [32, 33, 33, 35]),
     'You again. I\'m doing great, by the way. I have a podcast now. Four listeners. Three are me.',
     'I\'m going to talk about this on the show. Unfavorably.', 'Episode nine: "People Who Peaked After High School." Also, Synergy wants my Nixies to wear the merch. The merch is a collar. That\'s normal, right? Right?', { iv: 22, ev: 60 }),
-  boss('rival4', 'Trent', 'Rival', 'rival', [T('Magpilfer', 40), T('Purrpetrator', 41), T('Crabrawl', 41), T('Barricadillo', 43)],
+  boss('rival4', 'Trent', 'Rival', 'rival', rivalTeam('rival4', 7, [40, 41, 41, 43]),
     'Synergy made me Regional Vice President. They put a Lanyard on my oldest Nixie. He stopped being him. I cut it off with kitchen scissors at three in the morning, and he bit me, and I cried. I need to hit something that isn\'t me. Come on.',
     'Yeah. You\'re the one who can fix this. I hate that. I\'m so glad it\'s you.', 'I\'m going back down to Saltlick. Somebody has to cut lanyards off. I have scissors now. I have a lot of scissors.', { iv: 26, ev: 100 }),
-  boss('rival5', 'Trent', 'Rival', 'rival', [T('Corvillain', 62), T('Catastrophe', 64), T('Clobster', 64), T('Armadillord', 66)],
+  boss('rival5', 'Trent', 'Rival', 'rival', rivalTeam('rival5', 9, [62, 64, 64, 66]),
     'Last stop before the League. I\'m not here to stop you. I\'m here to make sure you\'re ready, because nobody else is. Come on. Everything you\'ve got.',
     'You\'re ready. Go. I\'ll hold the road. Nothing in a lanyard gets past me tonight.',
     'GO! I\'ve got this! I mostly have this!', { iv: 30, ev: 220 }),
@@ -638,14 +673,14 @@ export function trainer(id: string): TrainerDef {
   return h;
 }
 
-/** Trent picks the starter that beats yours, and it grows with him */
+/** Trent picks the starter that beats yours, for the first fight (after that he fields counter teams: rivalTeam) */
 export function setRivalStarter(playerStarter: number): void {
   // Hardcore and Cakewalk copies are made from these, so they are made again
   hardMade.clear();
   softMade.clear();
   // Flurry (1) loses to Bulwark (4); Bulwark loses to Mystic (7); Mystic loses to Flurry (1)
   const counter = playerStarter === 1 ? 4 : playerStarter === 4 ? 7 : 1;
-  const stages: Record<string, number> = { rival1: 0, rival2: 0, rival3: 1, rival4: 1, rival5: 2 };
+  const stages: Record<string, number> = { rival1: 0 };
   for (const [id, stage] of Object.entries(stages)) {
     const t = made.get(id);
     if (!t) continue;
