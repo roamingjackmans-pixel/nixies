@@ -39,7 +39,7 @@ test('Fighting Addict Carl: not before the two hall tamers, then at your level m
   const seen = (): Promise<string[]> => page.evaluate(() => (window as unknown as { __seen: string[] }).__seen);
 
   // a team of four at 30, the starter chosen, and off to Pebblebrook's hall
-  await bot(page, `(() => { for (let i = 0; i < 4; i++) b.give('Shrimpact', 30); b.G.save.flags.starter = 1; })()`);
+  await bot(page, `(() => { for (const n of ['Shrimpact', 'Haymoose', 'Hippowham', 'Unbearable']) b.give(n, 30); b.G.save.flags.starter = 1; })()`);
   await bot(page, 'b.warp("pebblebrook_hall")');
   await bot(page, 'b.waitIdle()');
   if (process.env.SHOTS) await page.locator('#screen').screenshot({ path: `${process.env.SHOTS}/addict-hall.png` });

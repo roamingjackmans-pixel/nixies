@@ -9,7 +9,7 @@ import { addBond, makeNixie, maxHp, nameOf, relevel, toBattler } from '../game/c
 import { soloSession } from '../game/session';
 import { count } from '../game/records';
 import { legendArea, linked } from '../game/soul';
-import { G, PARTY_MAX, addNixie, penFull, see, setFlag, stat } from '../game/state';
+import { G, PARTY_MAX, addNixie, penFull, see, setFlag, stat, whyPen } from '../game/state';
 import type { Nixie } from '../game/types';
 import { soul } from '../net/soul';
 import { PEN_FULL_TEXT, areaOf, chanceText, isDark, isSunny, markDead, recordArea, soulAreaName, soulPeer, whyNot, wildChance, wildTable } from '../world/rules';
@@ -110,7 +110,7 @@ export async function fightWild(wild: Nixie, map: MapDef, opts: { legend?: boole
       else if (G.save.party.length >= PARTY_MAX) await say(`${nameOf(wild)} is soul-bound to ${peer}'s Nixie from ${from}. The party is full, so it went to the Play Pen: swap it in together at any Care Club.`);
       else await say(`${nameOf(wild)} is soul-bound to ${peer}'s Nixie from ${from}.`);
       soulTouch();
-    } else if (where === 'pen') await say(`Your party is full (${PARTY_MAX}), so ${nameOf(wild)} went to the Play Pen. Visit any Care Club to swap it in.`);
+    } else if (where === 'pen') await say(`${whyPen(wild)} Visit any Care Club to swap it in.`);
     else await say(`${nameOf(wild)} joined your party!`);
     await awardBattle(session.state, 0, false);
   } else if (end.result === 'win') {

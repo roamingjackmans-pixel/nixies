@@ -375,7 +375,7 @@ care('portbrine', 'Port Brine');
 shop('portbrine', 'Port Brine');
 hall(3, 'portbrine', 'Port Brine', 3, [19, 20]);
 house('pt_house1', 'portbrine', 'A House', 0, [{ id: 'a', x: 5, y: 3, dir: 2, look: 'angler', talk: ['Poison doesn\'t care about Defense. Two and a half percent a stack, every turn, and one stack wears off.', 'It all washes off if the poor thing leaves the fight, though. Swapping is a cure.'] }]);
-house('pt_house2', 'portbrine', 'A House', 1, [{ id: 'a', x: 2, y: 3, dir: 3, look: 'chef', name: 'Snack Chef', script: 'bondCheck' }]);
+house('pt_house2', 'portbrine', 'A House', 1, [{ id: 'a', x: 2, y: 3, dir: 3, look: 'chef', name: 'Snack Chef', script: 'snackChef' }]);
 def('portbrine', () => genTown({
   id: 'portbrine', name: 'Port Brine', biome: 'beach', exits: { s: true, e: true }, zone: 3, pond: true,
   buildings: [

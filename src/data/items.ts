@@ -54,6 +54,7 @@ const list: ItemDef[] = [
   { id: 'headlamp', name: 'Headlamp', pocket: 'key', desc: 'Lights up dark caves. Makes you look like a dentist.' },
   { id: 'scooter', name: 'Mom\'s Scooter', pocket: 'key', desc: 'Hold B to go fast (or set it to always on in the title Settings, and hold B to walk). She wants it back with a full charge.' },
   { id: 'retreat', name: 'Quick Retreat', pocket: 'key', desc: 'A big red button. Takes you back to the last Care Club you rested at, from anywhere but the League, and your Nixies get fussed over. Dusty never uses his. He says running is for cowards and joggers.' },
+  { id: 'treadmill', name: 'Treadmill', pocket: 'key', desc: 'Folds flat. Set it down anywhere and run in place, four times as fast as a scooter. Every stride counts as a step: eggs come sooner and hatch sooner. The Snack Chef used it twice.' },
   { id: 'teleporter', name: 'Teleporter', pocket: 'key', desc: 'Takes you to the front door of any Care Club you have been to: pick one on the Map. Do not ask where you are in between.' },
   { id: 'leaguepass', name: 'League Lanyard', pocket: 'key', desc: 'Gets you into the World Tamer League. Do not laminate it.' },
   { id: 'staffbadge', name: 'Synergy Badge', pocket: 'key', desc: 'Your old Synergy Solutions staff badge. Nobody ever switched it off. The photo is you, two years and one haircut ago.' },

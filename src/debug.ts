@@ -286,6 +286,7 @@ export function installDebug(ow: Overworld): void {
       // the pause menu's Map: the place under the cursor, or the place whose Nixies are open
       const map = t as unknown as { kind?: string; place?: () => string; zone?: () => string | null };
       if (map.kind === 'map') return { kind: 'map', title: map.zone?.() ?? undefined, text: map.place?.() };
+      if ((t as { mill?: boolean }).mill) return { kind: 'treadmill' };
       return { kind: 'other' };
     },
     /** wait for a menu that has this choice, pressing A through any text on the way, then choose it */

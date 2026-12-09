@@ -12,10 +12,11 @@ import { PICK_INTERRUPTED, ask, choose, closeSay, fadeIn, hint, para, pickNumber
 import { addBond, evolvesInto, ivRating, maxHp, nameOf } from '../game/calc';
 import { count } from '../game/records';
 import { clearSeat, fillFromParty, makeActive, partyName, renameParty, seats, setSeat, tidyParties, whyNotActive, type Seat } from '../game/parties';
-import { G, PARTIES, PARTY_MAX, PARTY_NAME_MAX, PEN_MAX, endless, give, have, healParty, stamps, take } from '../game/state';
+import { theirKin } from '../game/soul';
+import { G, PARTIES, PARTY_MAX, PARTY_NAME_MAX, PEN_MAX, endless, give, have, healParty, kin, kinText, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie, type StyleId } from '../game/types';
 import { shopStock, tapeStock } from '../world/maps';
-import { layToRest, lightHere } from '../world/rules';
+import { layToRest, lightHere, soulAreaName } from '../world/rules';
 import { funeral } from './funeral';
 import { pickParty, summary } from './menus';
 import { drawSex } from './sexmark';
@@ -460,6 +461,14 @@ async function pickStyle(list: Nixie[], under: (c: Ctx, style: StyleId | null) =
  * living Nixie you have that is not in it yet (your party's too: a Nixie can be in several saved parties). Nothing
  * moves between the party and the pen here; that happens when the party is made active.
  */
+/** a saved party's seat refused (setSeat's reason): says why; true if it was */
+async function seatWhy(why: string): Promise<boolean> {
+  if (!why) return false;
+  sfx('nope');
+  await say(why);
+  return true;
+}
+
 async function editSaved(k: number, soul?: PenSoul): Promise<void> {
   const s = G.save;
   const p = s.parties[k]!;
@@ -540,7 +549,7 @@ async function editSaved(k: number, soul?: PenSoul): Promise<void> {
       const n = lefts[i];
       if (held?.col === 1 && held.n) {
         // a Nixie from the right goes into this seat (or the first empty one)
-        setSeat(s, k, i, held.n);
+        if (await seatWhy(setSeat(s, k, i, held.n))) continue;
         held = null;
         sfx('item');
         G.onChange();
@@ -582,7 +591,7 @@ async function editSaved(k: number, soul?: PenSoul): Promise<void> {
     }
     if (held?.col === 0) {
       // the seat picked up on the left gets this one
-      setSeat(s, k, held.i, n);
+      if (await seatWhy(setSeat(s, k, held.i, n))) continue;
       held = null;
       col = 0;
       cur = 1;
@@ -591,7 +600,7 @@ async function editSaved(k: number, soul?: PenSoul): Promise<void> {
       continue;
     }
     if (p.uids.length < PARTY_MAX) {
-      setSeat(s, k, PARTY_MAX, n);
+      if (await seatWhy(setSeat(s, k, PARTY_MAX, n))) continue;
       sfx('item');
       G.onChange();
       continue;
@@ -611,6 +620,15 @@ async function editSaved(k: number, soul?: PenSoul): Promise<void> {
  */
 async function editActive(soul?: PenSoul): Promise<void> {
   const s = G.save;
+  /** why b cannot take a's seat (or an empty one): one of its family is in the party, on this side or the partner's */
+  const famWhy = (b: Nixie, a?: Nixie): string => {
+    const k = kin(s.party, b, a);
+    if (k) return kinText(b, k);
+    const sl = s.soul;
+    if (!sl || !b.area) return '';
+    const other = theirKin(sl, [...s.party.filter((m) => m !== a).map((m) => m.area ?? ''), b.area], b.area);
+    return other ? `${sl.partner?.name ?? 'Your partner'}'s Nixie from there is of one family with theirs from ${soulAreaName(other)}. A team takes one of each family.` : '';
+  };
   let col = s.pen.length ? 1 : 0;
   // row 0 of each column is its chip (the party's name, the pen's playstyle filter); the Nixies start at 1
   let cur = 1;
@@ -690,6 +708,12 @@ async function editActive(soul?: PenSoul): Promise<void> {
           continue;
         }
         if (s.party.length < PARTY_MAX) {
+          const fam = famWhy(list[at]!);
+          if (fam) {
+            sfx('nope');
+            await say(fam);
+            continue;
+          }
           s.party.push(s.pen.splice(at, 1)[0]!);
           sfx('item');
           G.onChange();
@@ -699,6 +723,12 @@ async function editActive(soul?: PenSoul): Promise<void> {
       } else if (col === 1 && s.party.length < PARTY_MAX) {
         const act = await choose(['Add to your party', 'Swap with a party member', 'Let it go', 'Cancel'], { x: W - 4, right: true, y: 40, under: penUnder(r - 1) });
         if (act === 0) {
+          const fam = famWhy(list[at]!);
+          if (fam) {
+            sfx('nope');
+            await say(fam);
+            continue;
+          }
           s.party.push(s.pen.splice(at, 1)[0]!);
           sfx('item');
           G.onChange();
@@ -739,10 +769,11 @@ async function editActive(soul?: PenSoul): Promise<void> {
       sfx('nope');
       continue;
     }
-    const why = soul?.blocked(b);
+    const why = soul?.blocked(b) || famWhy(b, a);
     if (why) {
       sfx('nope');
       await say(why);
+      held = null;
       continue;
     }
     if (a?.dead) {

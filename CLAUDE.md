@@ -22,6 +22,16 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - Defense and Sp. Def are flat reductions, but a hit always does at least 20% of itself.
 - Constitution = how many hits of one attack get full defense; later hits face 40% of it.
 - Party is always four once you have four; a Nixie only leaves the party when another takes its place.
+- One of each family (2026-12-09): no team holds two Nixies of one evolution line (a Dillow and a Dillamo, or two
+  Dillows): the party you walk with, every saved party, the League's three, a Soullocke's on both sides. "Four once
+  you have four" counts families (`seatsNeeded`). The dead of a Nuzlocke are not counted. `familyOf`, `kin`,
+  `kinText`, `fillParty` and `whyPen` in game/state.ts: a Nixie caught, hatched, given or taken back from the
+  Daycare goes to the Play Pen if its family is in the party (and says so); a traded one of a family the party has
+  goes to the pen and the strongest of a family the party lacks takes its seat. The Play Pen's swaps and a saved
+  party's seats (`setSeat` returns why not) refuse, with the reason, but a family member may take its own seat.
+  Soullocke: each side sends the family of its Nixie from every area (`SoulState.lines`, kept as `Soul.lines`);
+  `theirKin` stops the host fielding areas that give the partner two of one family. Saves from before (version 11)
+  had the second of a family moved to the pen and the seat filled (`oneOfEach`; not a Soullocke).
 - Experience comes from every Nixie you knock out, however the battle ends (2026-12-03): each one counts for your
   Nixies standing when it fell (full for those that had been out, 60% for the rest), so beating a tamer's first Nixie
   and losing to the second still pays. It is handed out after the battle (`xpShares` in calc.ts reads
@@ -125,6 +135,15 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   A Soullocke skips all of it: its team is the two players'. The League's first room has the ninth Fighting Addict,
   Gordo: never locked, never wallowing, a style nobody in the League fields (`leagueFreeStyle`), paid like half a
   Route 9 tamer.
+- The Treadmill (2026-12-09, `src/scenes/treadmill.ts`): a key item from the Snack Chef in Port Brine (the house
+  beside the Care Club, script `snackChef`; after that he only checks bond). From the Bag it is set down where you
+  stand (not on water) and you run in place at four times the scooter's pace (`STRIDE_MS`, 105 / 4 ms a step):
+  every stride is a step (`Save.steps`, the Daycare's egg and the eggs you carry), nothing else (no grass, tamers or
+  doors); the clock runs. An egg that is ready hatches and you hop back on; only B hops off, folding it back into
+  the Bag.
+- Hatching (2026-12-09, `hatchEgg` in scenes/daycare.ts): the baby is shown with its genes graded D to S (never the
+  numbers), then Keep it / Let it go (B keeps; letting go asks again, No first): one let go counts as hatched and is
+  in the Nixipedia, but never reaches the party or the pen. The nickname comes after.
 - Getting about (2026-12-09, `src/scenes/travel.ts`). The Quick Retreat (key item, Dusty's gift with the fourth stamp)
   takes you from the Bag to where you last rested (`Save.home`) and heals the party (2026-12-09). The Teleporter (Rex's, the seventh) opens the Map
   with every place greyed out but the Care Clubs you have been to (`cc_<town>` flags, set as you walk into one); A

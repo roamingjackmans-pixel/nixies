@@ -14,7 +14,7 @@ import { createBattle, legal, replace, resolveTurn, type Action, type BattleStat
 import { evolvesInto, maxHp, nameOf, newUid, sexFor, toBattler } from '../game/calc';
 import { Rng } from '../game/rng';
 import type { Session } from '../game/session';
-import { G, registerCaught, stat } from '../game/state';
+import { G, fillParty, kin, registerCaught, stat } from '../game/state';
 import type { Nixie } from '../game/types';
 import { battleScene } from '../scenes/battle';
 import { evolutionScene } from '../scenes/progress';
@@ -207,11 +207,21 @@ async function trade(link: Link): Promise<void> {
   // swap: the new friend takes the old one's exact place, so a party never shrinks
   const list = mine.where === 'party' ? G.save.party : G.save.pen;
   list[mine.i] = theirs;
+  // one of each family: a newcomer of a family the party has already goes to the pen, and the seat is filled from
+  // there with another family (the strongest), if there is one
+  const kinOf = mine.where === 'party' ? kin(G.save.party, theirs) : undefined;
+  let moved = '';
+  if (kinOf) {
+    G.save.party.splice(G.save.party.indexOf(theirs), 1);
+    G.save.pen.push(theirs);
+    const sub = fillParty(G.save)[0];
+    moved = ` ${nameOf(kinOf)} is of its family, so it went to the Play Pen${sub ? ` and ${nameOf(sub)} took its seat` : ''}.`;
+  }
   const isNew = registerCaught(theirs.sp);
   stat('trades');
   saveSoon(true);
   sfx('caught');
-  await say(`${nameOf(mine.n)} waves goodbye and goes home with ${link.peer}. ${nameOf(theirs)} sniffs your shoes.${isNew ? ' Its page was added to the Nixipedia.' : ''}`, { who: WHO });
+  await say(`${nameOf(mine.n)} waves goodbye and goes home with ${link.peer}. ${nameOf(theirs)} sniffs your shoes.${moved}${isNew ? ' Its page was added to the Nixipedia.' : ''}`, { who: WHO });
   const to = evolvesInto(theirs, { traded: true });
   if (to && species(theirs.sp).evo?.how === 'trade') {
     await evolutionScene(theirs, to);

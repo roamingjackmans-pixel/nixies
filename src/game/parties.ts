@@ -3,7 +3,8 @@
 // swaps change it as they always did, and its own list of uids is only brought up to date when you switch away.
 // A Nixie can be in several saved parties. Nothing here is drawn: the screens are in src/scenes/town.ts.
 import { heal, nameOf } from './calc';
-import { PARTIES, PARTY_MAX, PARTY_NAME_MAX, cleanParties, type Save } from './state';
+import { theirKin } from './soul';
+import { PARTIES, PARTY_MAX, PARTY_NAME_MAX, cleanParties, familyOf, kin, kinText, type Save } from './state';
 import type { Nixie } from './types';
 
 /** where a Nixie of a saved party is now */
@@ -45,11 +46,11 @@ export function seats(s: Save, k: number): Seat[] {
 }
 
 /**
- * how many Nixies a party must have to be the one you walk with: four, or every living one you have if fewer (not
- * counting those `blocked` from the party: in a Soullocke, the ones still waiting for their soul partners)
+ * how many Nixies a party must have to be the one you walk with: four, or one of every family you have if fewer
+ * (not counting those `blocked` from the party: in a Soullocke, the ones still waiting for their soul partners)
  */
 export function seatsNeeded(s: Save, blocked: (n: Nixie) => string = () => ''): number {
-  return Math.min(PARTY_MAX, [...s.party, ...s.pen].filter((n) => !n.dead && !blocked(n)).length);
+  return Math.min(PARTY_MAX, new Set([...s.party, ...s.pen].filter((n) => !n.dead && !blocked(n)).map(familyOf)).size);
 }
 
 const NUMBER = ['no', 'one', 'two', 'three', 'four'];
@@ -66,6 +67,19 @@ export function whyNotActive(s: Save, k: number, blocked: (n: Nixie) => string =
     if (at === 'daycare') return `${nameOf(n)} is staying at the Daycare.`;
     const why = blocked(n);
     if (why) return why;
+  }
+  const team = list.map((x) => x.n);
+  for (const n of team) {
+    const k = kin(team.slice(0, team.indexOf(n)), n);
+    if (k) return `${nameOf(k)} and ${nameOf(n)} are one family. A team takes one of each family.`;
+  }
+  // Soullocke: the partner fields the same areas, so their Nixies from there must be of different families too
+  if (s.soul) {
+    const areas = team.map((n) => n.area ?? '');
+    for (const a of areas) {
+      const b = a ? theirKin(s.soul, areas, a) : undefined;
+      if (b) return `${s.soul.partner?.name ?? 'Your partner'}'s Nixies from two of these areas are one family. A team takes one of each family.`;
+    }
   }
   const need = seatsNeeded(s, blocked);
   if (!list.length && need) return `${partyName(s, k)} has nobody in it yet. Press A to choose its Nixies.`;
@@ -102,17 +116,25 @@ export function makeActive(s: Save, k: number, rest = true): Nixie[] {
 
 /**
  * Puts Nixie n into seat i of saved party k (not the active one: that is edited with the Play Pen's swaps). Past the
- * last seat it joins at the end; already in the party, it changes places with whoever is in seat i.
+ * last seat it joins at the end; already in the party, it changes places with whoever is in seat i. Returns why not
+ * ('' when it went in): one of its family is in the party already, and would not be the one it replaces.
  */
-export function setSeat(s: Save, k: number, i: number, n: Nixie): void {
+export function setSeat(s: Save, k: number, i: number, n: Nixie): string {
   const p = s.parties[k];
-  if (!p || k === s.active) return;
+  if (!p || k === s.active) return '';
   const was = p.uids.indexOf(n.uid);
   if (was >= 0) {
-    if (i >= p.uids.length) return;
+    if (i >= p.uids.length) return '';
     [p.uids[was], p.uids[i]] = [p.uids[i]!, n.uid];
-  } else if (i < p.uids.length) p.uids[i] = n.uid;
+    return '';
+  }
+  const team = seats(s, k).map((x) => x.n);
+  const out = i < p.uids.length ? findNixie(s, p.uids[i]!)?.n : undefined;
+  const fam = kin(team, n, out);
+  if (fam) return kinText(n, fam, partyName(s, k));
+  if (i < p.uids.length) p.uids[i] = n.uid;
   else if (p.uids.length < PARTY_MAX) p.uids.push(n.uid);
+  return '';
 }
 
 /** takes seat i of saved party k out (not the active one, which is never left short) */

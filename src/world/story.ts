@@ -366,6 +366,16 @@ export const SCRIPTS: Record<string, Script> = {
   judge: (w) => w.judge(),
   relearn: (w) => w.tutor(),
   bondCheck: (w) => w.bond(),
+  // the Snack Chef in Port Brine: the Treadmill the first time (scenes/treadmill.ts), then how much they like you
+  snackChef: async (w) => {
+    if (!have('treadmill')) {
+      await w.say('A tamer! Do me a favour. I bought this treadmill to work off the tasting menu. I used it twice. Both times I ran straight to the fridge.', 'Snack Chef');
+      await getItem(w, 'treadmill', 1, 'He gives you');
+      await w.say('Set it down anywhere and run. Eggs count your steps, not where they took you. Your eggs will never know. Do not tell them.', 'Snack Chef');
+      return;
+    }
+    await w.bond();
+  },
   trader: (w) => w.trader(),
   leagueSwitch: (w) => w.leagueSwitch(),
 

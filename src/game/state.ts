@@ -1,13 +1,13 @@
 // The save file and the things the rest of the game does to it (party, Play Pen, bag, flags, the Nixipedia).
 import { ITEMS } from '../data/items';
 import { species } from '../data/species';
-import { heal, makeNixie, maxHp, sexFor, type MakeOpts } from './calc';
+import { heal, makeNixie, maxHp, nameOf, sexFor, type MakeOpts } from './calc';
 import { START_TIME } from './clock';
 import { Rng, hash } from './rng';
 import { STARTER, cleanSoul, type Soul } from './soul';
 import type { Daycare, Egg, Nixie } from './types';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 export const PARTY_MAX = 4;
 /** how many the Play Pen holds (500 since 2026-12-06: a full pen is about 140 KB of save, 36 KB in the cloud) */
 export const PEN_MAX = 500;
@@ -289,6 +289,11 @@ export function migrate(raw: unknown): Save | null {
     if (sex && species(n.sp).female !== null) n.sex = sex;
     else delete n.sex;
   }
+  // version 12: one of each family in a team (not a Soullocke: the host's swaps keep it from now on)
+  if (was < 12 && !s.soul) {
+    oneOfEach(s);
+    s.parties[s.active]!.uids = s.party.map((n) => n.uid);
+  }
   return s;
 }
 
@@ -367,11 +372,82 @@ export function penFull(): boolean {
   return G.save.pen.length >= PEN_MAX && (!!G.save.soul || G.save.party.length >= PARTY_MAX);
 }
 
-/** add a Nixie: to the party if there is room, otherwise to the Play Pen. Returns where it went. */
+// One of each family (2026-12-09): no team has two Nixies of one evolution line (a Dillow and a Dillamo, or two
+// Dillows), the party you walk with and every saved party alike. The dead of a Nuzlocke are not counted: they are
+// only waiting to be laid to rest.
+
+/** a Nixie's family: the evolution line it belongs to */
+export const familyOf = (n: Nixie): number => species(n.sp).line;
+
+/** the living Nixie of `team` (not n itself, nor `except`, the one n would replace) of n's family, if there is one */
+export function kin(team: readonly Nixie[], n: Nixie, except?: Nixie): Nixie | undefined {
+  const f = familyOf(n);
+  return team.find((m) => m !== n && m !== except && !m.dead && familyOf(m) === f);
+}
+
+/** what is said when n cannot come into a team because `k` of its family is in it already */
+export const kinText = (n: Nixie, k: Nixie, team = 'your party'): string =>
+  `${nameOf(k)} is already in ${team}, and ${nameOf(n)} is of its family. A team takes one of each family.`;
+
+/**
+ * fills up to `most` of the party's empty seats from the Play Pen with living Nixies of families it does not have,
+ * the strongest first
+ */
+export function fillParty(s: Save, most = PARTY_MAX): Nixie[] {
+  const joined: Nixie[] = [];
+  while (s.party.length < PARTY_MAX && joined.length < most) {
+    let best = -1;
+    s.pen.forEach((n, i) => {
+      if (!n.dead && !kin(s.party, n) && (best < 0 || n.lv > s.pen[best]!.lv)) best = i;
+    });
+    if (best < 0) break;
+    const n = s.pen.splice(best, 1)[0]!;
+    s.party.push(n);
+    joined.push(n);
+  }
+  return joined;
+}
+
+/**
+ * A save from before the rule: the second of a family in the party goes to the Play Pen and another family takes the
+ * seat, and a saved party keeps only the first of each family. Not for a Soullocke (its team is the two players').
+ */
+export function oneOfEach(s: Save): void {
+  let out = 0;
+  for (const n of [...s.party]) {
+    const i = s.party.indexOf(n);
+    if (n.dead || !kin(s.party.slice(0, i), n)) continue;
+    s.party.splice(i, 1);
+    heal(n);
+    s.pen.push(n);
+    out++;
+  }
+  // (only the seats it emptied: a party left short on purpose stays as it was)
+  if (out) fillParty(s, out);
+  const all = new Map([...s.party, ...s.pen, ...s.daycare.pair].map((n) => [n.uid, n]));
+  for (const p of s.parties) {
+    const kept: Nixie[] = [];
+    p.uids = p.uids.filter((u) => {
+      const n = all.get(u);
+      if (!n) return true;
+      if (kin(kept, n)) return false;
+      kept.push(n);
+      return true;
+    });
+  }
+}
+
+/** why n went to the Play Pen rather than the party (when addNixie said 'pen') */
+export function whyPen(n: Nixie): string {
+  const k = kin(G.save.party, n);
+  return k ? `${nameOf(k)} is in your party, and a party takes one of each family, so ${nameOf(n)} went to the Play Pen.` : `Your party is full (${PARTY_MAX}), so ${nameOf(n)} went to the Play Pen.`;
+}
+
+/** add a Nixie: to the party if there is room and none of its family is there, otherwise to the Play Pen. Returns where it went. */
 export function addNixie(n: Nixie): 'party' | 'pen' {
   registerCaught(n.sp);
   // Soullocke: only the starter joins at once; the rest wait in the pen for their soul partners (src/game/soul.ts)
-  if ((!G.save.soul || n.area === STARTER) && G.save.party.length < PARTY_MAX) {
+  if ((!G.save.soul || n.area === STARTER) && G.save.party.length < PARTY_MAX && !kin(G.save.party, n)) {
     G.save.party.push(n);
     return 'party';
   }

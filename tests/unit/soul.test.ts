@@ -450,7 +450,7 @@ describe('the end, and what is saved', () => {
     expect(st.names.route1).toBe('Chompy the M');
     expect(st.party).toEqual(['route1', 'a', 'b', 'c']);
     expect(st.over).toBe(2);
-    expect(cleanState(null)).toEqual({ marks: {}, names: {}, called: {}, party: [], over: 0, kos: {} });
+    expect(cleanState(null)).toEqual({ lines: {}, marks: {}, names: {}, called: {}, party: [], over: 0, kos: {} });
     expect(cleanState({ called: { route1: 'Bub\u0007 the Unpronounceable', 'bad key!': 'x', route2: '   ' } }).called).toEqual({ route1: 'Bub the Unpr' });
   });
 

@@ -20,6 +20,7 @@ import { INSTALL_TEXT, installOffer, promptInstall } from '../net/install';
 import { UPDATE_TEXT, switchNow, updateWaiting } from '../net/update';
 import { REGION, growsFrom, habitats, placeOf, type Habitat } from '../world/habitat';
 import { quickRetreat, teleporterHere, travel } from './travel';
+import { treadmill } from './treadmill';
 import { worldMap } from './worldmap';
 import { trainer } from '../world/trainers';
 import { areaName, bandNow, levelCap, lightHere, nuzlocke, wildAreas, soulPeer, xpTimes } from '../world/rules';
@@ -253,6 +254,11 @@ export async function useItem(id: string): Promise<boolean> {
     if (await teleporterHere()) await worldMap(placeOf(G.save.map), true);
     return false;
   }
+  // the Treadmill is set down once the menus are closed (scenes/treadmill.ts)
+  if (id === 'treadmill') {
+    treadmill.pending = true;
+    return false;
+  }
   if (it.pocket === 'key') {
     await say(it.desc);
     return false;
@@ -399,7 +405,7 @@ export async function bagScreen(): Promise<void> {
       cur[pocket] = r;
       if (await useItem(list[r]!.id)) count('itemsUsed');
       // off somewhere: every menu closes first
-      if (travel.pending) return;
+      if (travel.pending || treadmill.pending) return;
     }
   }
 }

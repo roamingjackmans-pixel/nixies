@@ -14,13 +14,15 @@
 //   (on the other side as soon as they are out of a battle; a party knocked out that way wakes at its last Care
 //   Club). Each side counts its faints by area (Soul.kos); the other knocks out its Nixie from that area whenever
 //   the count is past what it has felt (Soul.felt), so a faint is never felt twice and never bounces back.
+// - One of each family (2026-12-09): the host's party may not hold two Nixies of one family on either side. Each
+//   side tells the other the family of its Nixie from every area (SoulState.lines, kept as Soul.lines).
 // - Soul partners share one name. Whoever befriends a Nixie in an area first names it (there is no skipping), and
 //   the other player's from that area gets the same name without being asked. Nobody is renamed afterwards.
 //
 // Each side tells the other what it has (stateOf); the other side applies it to its own save (take, then reconcile).
 // Nothing here is an event that can be missed: the same state can be sent and applied any number of times.
 import { maxHp, nameOf } from './calc';
-import { PARTY_MAX, type Fallen, type Save } from './state';
+import { PARTY_MAX, familyOf, kin, type Fallen, type Save } from './state';
 import type { Nixie } from './types';
 
 /** what became of one side's Nixie for an area: alive, dead, or no Nixie (it fainted, got away, or was let go) */
@@ -60,6 +62,8 @@ export interface Soul {
   theirKos: Record<string, number>;
   /** No deaths: how many of the partner's faints from each area have knocked out this save's Nixie from there */
   felt: Record<string, number>;
+  /** the family (evolution line) of the partner's living Nixie from each area, as last heard */
+  lines: Record<string, number>;
 }
 
 /** what one side tells the other */
@@ -73,10 +77,12 @@ export interface SoulState {
   over: number;
   /** No deaths: this side's faints by area (Soul.kos) */
   kos: Record<string, number>;
+  /** the family of this side's living Nixie from each area */
+  lines: Record<string, number>;
 }
 
 export function newSoul(host: boolean, id: string): Soul {
-  return { id, host, partner: null, theirs: {}, names: {}, called: {}, gone: {}, party: [], kos: {}, theirKos: {}, felt: {} };
+  return { id, host, partner: null, theirs: {}, names: {}, called: {}, gone: {}, party: [], kos: {}, theirKos: {}, felt: {}, lines: {} };
 }
 
 const MARKS: readonly string[] = ['has', 'dead', 'lost'];
@@ -87,6 +93,12 @@ const cleanCounts = (raw: unknown): Record<string, number> => {
   for (const [k, v] of Object.entries(raw && typeof raw === 'object' ? raw : {}).slice(0, 80)) if (cleanKey(k) && Number.isInteger(v) && (v as number) > 0) out[k] = Math.min(1e6, v as number);
   return out;
 };
+/** families by area: whole numbers from 0 (the first line is a family too) */
+const cleanLines = (raw: unknown): Record<string, number> => {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw && typeof raw === 'object' ? raw : {}).slice(0, 80)) if (cleanKey(k) && Number.isInteger(v) && (v as number) >= 0 && (v as number) < 1000) out[k] = v as number;
+  return out;
+};
 const cleanName = (v: unknown): string => String(v ?? '').replace(/[^\x20-\x7e]/g, '').trim().slice(0, 12);
 
 /** a soul block read from a save file or sent by the other game: only what this game could have written */
@@ -94,14 +106,14 @@ export function cleanSoul(raw: unknown): Soul | undefined {
   const r = raw as Partial<Soul> | null;
   if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id) return undefined;
   const p = r.partner as { id?: unknown; name?: unknown } | null | undefined;
-  const st = cleanState({ marks: r.theirs, names: r.names, called: r.called, party: r.party, over: 0, kos: {} });
+  const st = cleanState({ marks: r.theirs, names: r.names, called: r.called, party: r.party, over: 0, kos: {}, lines: r.lines });
   const gone: Record<string, number> = {};
   for (const k of Object.keys(r.gone ?? {}).slice(0, 80)) if (cleanKey(k)) gone[k] = 1;
   const out: Soul = {
     id: r.id.slice(0, 24), host: !!r.host,
     partner: p && typeof p.id === 'string' && p.id ? { id: p.id.slice(0, 64), name: cleanName(p.name) || 'Partner' } : null,
     theirs: st.marks, names: st.names, called: st.called, gone, party: st.party,
-    kos: cleanCounts(r.kos), theirKos: cleanCounts(r.theirKos), felt: cleanCounts(r.felt),
+    kos: cleanCounts(r.kos), theirKos: cleanCounts(r.theirKos), felt: cleanCounts(r.felt), lines: st.lines,
   };
   if (r.over === 1 || r.over === 2) out.over = r.over;
   return out;
@@ -118,16 +130,18 @@ export function cleanState(raw: unknown): SoulState {
   for (const [k, v] of Object.entries(r.called ?? {}).slice(0, 80)) if (cleanKey(k) && cleanName(v)) called[k] = cleanName(v);
   const party = (Array.isArray(r.party) ? r.party : []).map(cleanKey).filter(Boolean).slice(0, PARTY_MAX);
   const over = r.over === 1 || r.over === 2 ? r.over : 0;
-  return { marks, names, called, party, over, kos: cleanCounts(r.kos) };
+  return { marks, names, called, party, over, kos: cleanCounts(r.kos), lines: cleanLines(r.lines) };
 }
 
 /** what this save has, to tell the partner: every area's Nixie (alive or dead), every chance lost, and the party */
 export function stateOf(s: Save): SoulState {
   const marks: Marks = {};
   const names: Record<string, string> = {};
+  const lines: Record<string, number> = {};
   for (const n of [...s.party, ...s.pen]) {
     if (!n.area) continue;
     marks[n.area] = n.dead ? 'dead' : 'has';
+    if (!n.dead) lines[n.area] = familyOf(n);
     if (n.dead) names[n.area] = cleanName(nameOf(n));
   }
   for (const f of s.fallen) {
@@ -137,7 +151,7 @@ export function stateOf(s: Save): SoulState {
   }
   for (const [a, o] of Object.entries(s.areas)) if (o.how !== 'befriended' && !marks[a]) marks[a] = 'lost';
   for (const a of Object.keys(s.soul?.gone ?? {})) if (!marks[a]) marks[a] = 'lost';
-  return { marks, names, called: { ...(s.soul?.called ?? {}) }, party: s.party.map((n) => n.area ?? '').filter(Boolean), over: s.soul?.over ?? 0, kos: { ...(s.soul?.kos ?? {}) } };
+  return { marks, names, called: { ...(s.soul?.called ?? {}) }, party: s.party.map((n) => n.area ?? '').filter(Boolean), over: s.soul?.over ?? 0, kos: { ...(s.soul?.kos ?? {}) }, lines };
 }
 
 /**
@@ -156,6 +170,8 @@ export function take(s: Save, raw: unknown): boolean {
   if (!soul.host) soul.party = st.party;
   // a count of faints only ever goes up (an older copy of their save says less)
   for (const [k, v] of Object.entries(st.kos)) soul.theirKos[k] = Math.max(soul.theirKos[k] ?? 0, v);
+  // (families never change: a Nixie keeps its line when it evolves, so what was heard stays true)
+  Object.assign(soul.lines, st.lines);
   return before !== JSON.stringify([soul.theirs, soul.names, soul.party, soul.called, soul.theirKos]);
 }
 
@@ -192,6 +208,22 @@ export function shareNames(s: Save, heard = false): { n: Nixie; was: string }[] 
 /** the partner's Nixie from this area is gone (dead, or never theirs): yours is too, or you get no chance there */
 export function shut(soul: Soul, area: string): boolean {
   return soul.theirs[area] === 'dead' || soul.theirs[area] === 'lost';
+}
+
+/**
+ * The other area among `areas` whose Nixie on the partner's side is of one family with their Nixie from `area`, as
+ * last heard (undefined when there is none, or nothing has been heard).
+ */
+export function theirKin(soul: Soul, areas: readonly string[], area: string): string | undefined {
+  const f = soul.lines[area];
+  if (f === undefined) return undefined;
+  return areas.find((a) => a && a !== area && soul.lines[a] === f);
+}
+
+/** the host's party can take n into an empty seat: its soul partner lives, and neither side has its family in the party */
+function seatable(s: Save, soul: Soul, n: Nixie): boolean {
+  if (n.dead || !linked(soul, n.area) || kin(s.party, n)) return false;
+  return !theirKin(soul, [...s.party.map((m) => m.area ?? ''), n.area!], n.area!);
 }
 
 /** this area's Nixie has a living soul partner, so it may be in the party */
@@ -263,7 +295,7 @@ export function reconcile(s: Save, rest: (n: Nixie) => Fallen): Effect[] {
   if (soul.host) {
     // the host's party fills its empty seats from the pen, with Nixies whose soul partners are alive
     while (s.party.length < PARTY_MAX) {
-      const i = s.pen.findIndex((n) => !n.dead && linked(soul, n.area));
+      const i = s.pen.findIndex((n) => seatable(s, soul, n));
       if (i < 0) break;
       const n = s.pen.splice(i, 1)[0]!;
       s.party.push(n);
@@ -306,7 +338,7 @@ export function unsettled(s: Save): boolean {
   if (!soul) return false;
   for (const n of [...s.party, ...s.pen]) if (n.area && !n.dead && shut(soul, n.area)) return true;
   for (const [a, k] of Object.entries(soul.theirKos)) if (k > (soul.felt[a] ?? 0)) return true;
-  if (soul.host) return s.party.length < PARTY_MAX && s.pen.some((n) => !n.dead && linked(soul, n.area));
+  if (soul.host) return s.party.length < PARTY_MAX && s.pen.some((n) => seatable(s, soul, n));
   const want = soul.party;
   if (!want.length) return false;
   // (a Nixie the host does not field stays where it is until one of the host's can take its seat)

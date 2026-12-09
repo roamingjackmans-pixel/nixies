@@ -14,8 +14,8 @@ import { ask, choose, closeSay, fadeIn, fadeOut, hint, para, pickScreen, say } f
 import { BASKET_MAX, EGG_STEPS, SHELF_MAX, gearKinds, isGenePlan, match, parents } from '../game/breed';
 import { maxHp, nameOf } from '../game/calc';
 import { count } from '../game/records';
-import { G, PARTY_MAX, addNixie, give, stamps, take } from '../game/state';
-import type { Egg, Nixie, Sex } from '../game/types';
+import { G, PARTY_MAX, addNixie, give, kin, registerCaught, stamps, take, whyPen } from '../game/state';
+import { STATS, STAT_SHORT, type Egg, type Nixie, type Sex } from '../game/types';
 import { gearStock } from '../world/maps';
 import { summary } from './menus';
 import { SEX_SIGN, drawSex } from './sexmark';
@@ -37,6 +37,7 @@ export const NANNY = {
   group: 'I\'ll look after them both. But they are not each other\'s type, sugar. Different groups. No eggs.',
   sex: 'I\'ll look after them both. But it takes one of each, sugar. Biology. No eggs.',
   partyOnly: 'That one is in your party, and a Nixie only leaves your party when another takes its place. Your Play Pen is empty.',
+  partyKin: 'That one is in your party, and a Nixie only leaves your party when another takes its place. Everybody in your Play Pen is of a family your party already has.',
   none: 'Nobody of yours is staying with me, sugar.',
   noEggs: 'No eggs yet. These things take time. And privacy.',
   basketFull: `Your basket is full. ${BASKET_MAX} eggs is plenty to be responsible for. Go for a walk.`,
@@ -205,8 +206,9 @@ async function leaveOne(): Promise<void> {
   if (k < 0) return;
   const pick = all[k]!;
   if (pick.where === 'party') {
-    const pens = s.pen.map((n, i) => ({ n, i })).filter((a) => !a.n.dead);
-    if (!pens.length) return void (await say(NANNY.partyOnly, { who: WHO }));
+    // (one of each family: whoever takes the seat must not be of a family already in the party)
+    const pens = s.pen.map((n, i) => ({ n, i })).filter((a) => !a.n.dead && !kin(s.party, a.n, pick.n));
+    if (!pens.length) return void (await say(s.pen.some((n) => !n.dead) ? NANNY.partyKin : NANNY.partyOnly, { who: WHO }));
     const j = await choose(pens.map((a) => ({ label: nameOf(a.n), right: `Lv${a.n.lv}` })), { title: `Who takes ${nameOf(pick.n)}'s place?`, x: 20, y: 6, w: 200, rows: 9 });
     if (j < 0) return;
     s.party[pick.i] = pens[j]!.n;
@@ -356,6 +358,18 @@ export async function eggScreen(): Promise<void> {
 }
 
 /** an egg hatches: the show, a nickname, and the baby joins you (or goes to the Play Pen). `place`: where you are. */
+/** a newly hatched Nixie's genes, graded D to S as everywhere else (the numbers stay hidden) */
+function drawGenes(c: Ctx, n: Nixie): void {
+  box(c, 6, 6, 104, 96, 'warm');
+  lit(c, 'GENES', 14, 11);
+  STATS.forEach((st, i) => {
+    const y = 26 + i * 12;
+    const v = n.iv[i] ?? 0;
+    tiny(c, STAT_SHORT[st], 16, y + 1);
+    lit(c, GRADE(v), 96, y - 1, { align: 'right', color: v >= 24 ? '#c89010' : '#606878' });
+  });
+}
+
 export async function hatchEgg(egg: Egg, place: string): Promise<void> {
   const n = egg.n;
   const sp = species(n.sp);
@@ -373,8 +387,11 @@ export async function hatchEgg(egg: Egg, place: string): Promise<void> {
     draw(c: Ctx) {
       rect(c, 0, 0, W, H, '#281c2c');
       for (let i = 0; i < 9; i++) rect(c, 0, 40 + i * 9 + ((t / 30 + i * 7) % 9), W, 1, i % 2 ? '#30223a' : '#3a2844');
-      if (out) c.drawImage(nixieSprite(n.sp, { glitter: n.glitter, frame: Math.floor(t / 500) % 2 }), 88, 28);
-      else c.drawImage(eggSprite(color, crack), 96 + Math.round(Math.sin(t / 40) * shake), 32, 48, 54);
+      // hatched: the baby on the right, and the genes it got on the left (clear of the text box and the Yes / No)
+      if (out) {
+        c.drawImage(nixieSprite(n.sp, { glitter: n.glitter, frame: Math.floor(t / 500) % 2 }), 160, 8);
+        if (white <= 0) drawGenes(c, n);
+      } else c.drawImage(eggSprite(color, crack), 96 + Math.round(Math.sin(t / 40) * shake), 32, 48, 54);
       if (white > 0) {
         c.globalAlpha = white;
         rect(c, 0, 0, W, H, '#ffffff');
@@ -414,13 +431,27 @@ export async function hatchEgg(egg: Egg, place: string): Promise<void> {
   const known = n.moves.filter((m) => !sp.start.includes(m)).map((m) => MOVES[m]!.name);
   if (known.length) await say(`It already knows ${known.length > 1 ? `${known.slice(0, -1).join(', ')} and ${known[known.length - 1]}` : known[0]}. It gets that from its parents.`);
   if (n.seenMoves?.length) await say('It half-remembers a few more moves, too. The Move Tutor in Mulch Hollow can bring them back.');
+  // keep it, or let it go here and now rather than fill the Play Pen (B keeps it; letting go asks again, No first)
+  await say(`Keep ${sp.name}, or let it go off into the world right here?`, { hold: true });
+  const keep = await choose(['Keep it', 'Let it go'], { x: W - 4, right: true, y: H - 46 - 40, cancel: 0 });
+  closeSay();
+  if (keep === 1 && (await ask(`Let ${sp.name} go for good? It will not come back.`, {}, false))) {
+    count('eggsHatched');
+    registerCaught(n.sp);
+    sfx('back');
+    await say(`${sp.name} blinks at you, sneezes, and toddles off to find its own way. They grow up so fast.`);
+    G.onChange();
+    await fadeOut(200);
+    pop(l);
+    return;
+  }
   if (await ask(`Give ${sp.name} a nickname?`, {}, false)) {
     const nick = await promptText('Nickname', `What should ${sp.name} be called?`, sp.name, 12);
     if (nick && nick !== sp.name) n.nick = nick;
   }
   count('eggsHatched');
   const where = addNixie(n);
-  await say(where === 'pen' ? `Your party is full (${PARTY_MAX}), so ${nameOf(n)} went to the Play Pen. Visit any Care Club to swap it in.` : `${nameOf(n)} joined your party!`);
+  await say(where === 'pen' ? `${whyPen(n)} Visit any Care Club to swap it in.` : `${nameOf(n)} joined your party!`);
   G.onChange();
   await fadeOut(200);
   pop(l);

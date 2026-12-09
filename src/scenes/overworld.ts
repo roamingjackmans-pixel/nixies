@@ -25,6 +25,7 @@ import { daycare, eggScreen, hatchEgg } from './daycare';
 import { bagScreen, dexScreen, infoScreen, partyScreen } from './menus';
 import { worldMap } from './worldmap';
 import { careFlag, travel, type Trip } from './travel';
+import { drawMachine, millFrame, run as runMill, treadmill } from './treadmill';
 import { placeOf } from '../world/habitat';
 import { bondCheck, careHeal, judge, leagueSwitch, moveTutor, pickLeagueTeams, playPen, shadyTrader, shop, tapeShop } from './town';
 
@@ -740,7 +741,44 @@ export class Overworld implements Layer {
         await this.trip(trip);
         return;
       }
+      // the Bag asked for the Treadmill: it is set down here once the menus are closed
+      if (treadmill.pending) {
+        treadmill.pending = false;
+        await this.treadmill();
+        return;
+      }
     }
+  }
+
+  /**
+   * The Treadmill (scenes/treadmill.ts): set down where you stand, and you run in place on it until B, which folds
+   * it up and puts it back in the Bag. An egg that is ready hatches, and you hop back on.
+   */
+  async treadmill(): Promise<void> {
+    const p = this.pl;
+    if (p.surf) {
+      sfx('nope');
+      await say('Not on the water. It would sink, and so would your cardio.');
+      return;
+    }
+    sfx('select');
+    p.dir = 0;
+    treadmill.running = true;
+    toast('You set the Treadmill down and hop on.', 1400);
+    treadmill.t = 0;
+    const steps = { n: 0 };
+    try {
+      for (;;) {
+        if ((await runMill(steps)) === 'off') break;
+        await this.hatchEggs();
+      }
+    } finally {
+      treadmill.running = false;
+      p.frame = 0;
+    }
+    sfx('back');
+    toast('You fold up the Treadmill and put it back in your Bag.', 1800);
+    this.hooks.save();
   }
 
   /** the Quick Retreat or the Teleporter: to where you last rested, or to the front door of a town's Care Club */
@@ -957,6 +995,12 @@ export class Overworld implements Layer {
           c.globalAlpha = 1;
         }
         if (p.surf) c.drawImage(flamingoSprite(), sx - 2, sy + 6 + (frame ? 1 : 0));
+        // on the Treadmill: the machine under you, and a quick stride going nowhere
+        if (treadmill.running) {
+          drawMachine(c, sx, sy, treadmill.t);
+          c.drawImage(charSprite(`player${G.save.look}`, p.dir, millFrame(treadmill.t)), sx, sy - 7 - CH_TOP);
+          return;
+        }
         // riding the flamingo you sit still: no striding arms above the water
         const img = charSprite(`player${G.save.look}`, p.dir, p.surf ? 0 : p.frame);
         if (p.surf) c.drawImage(img, 0, 0, 16, 14 + CH_TOP, sx, sy - 6 - CH_TOP + (frame ? 1 : 0), 16, 14 + CH_TOP);
