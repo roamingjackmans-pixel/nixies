@@ -7,7 +7,7 @@ import { Rng, hash } from './rng';
 import { STARTER, cleanSoul, type Soul } from './soul';
 import type { Daycare, Egg, Nixie } from './types';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 export const PARTY_MAX = 4;
 /** how many the Play Pen holds (500 since 2026-12-06: a full pen is about 140 KB of save, 36 KB in the cloud) */
 export const PEN_MAX = 500;
@@ -190,6 +190,8 @@ export interface Save {
   parties: SavedParty[];
   /** which saved party you walk with (0 to 9) */
   active: number;
+  /** the three saved parties chosen at the League's door, the only ones its attendants will swap between (version 11) */
+  league?: number[];
 }
 
 /** an empty Daycare (the rules are in src/game/breed.ts) */
@@ -273,6 +275,9 @@ export function migrate(raw: unknown): Save | null {
   // version 8: saved parties. A save from before them has its party as Party 1, and nine empty ones
   s.parties = cleanParties(s.parties, s.party);
   s.active = Number.isInteger(s.active) && s.active >= 0 && s.active < PARTIES ? s.active : 0;
+  // version 11: the League's three teams (none before it; only party numbers that exist)
+  if (Array.isArray(s.league)) s.league = [...new Set(s.league.filter((k) => Number.isInteger(k) && k >= 0 && k < PARTIES))].slice(0, 3);
+  else delete s.league;
   s.parties[s.active]!.uids = s.party.map((n) => n.uid);
   s.v = SAVE_VERSION;
   for (const n of everyNixie(s)) {

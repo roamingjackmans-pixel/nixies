@@ -57,6 +57,24 @@ describe('saved parties', () => {
     expect(s.parties[1]!.uids).toEqual(uids([n.Toadstool!, n.Rattlynx!, n.Fawnd!, n.Chickpea!]));
   });
 
+  it('in the League a team swapped out keeps its wounds, so swapping back and forth heals nobody', () => {
+    const { s, n } = poison();
+    for (const x of ['Toadstool', 'Rattlynx', 'Fawnd', 'Chickpea']) setSeat(s, 1, 4, n[x]!);
+    n.Hissyfit!.hp = 1;
+    n.Toadstool!.hp = 2;
+    makeActive(s, 1, false);
+    makeActive(s, 0, false);
+    expect(n.Hissyfit!.hp).toBe(1);
+    expect(n.Toadstool!.hp).toBe(2);
+  });
+
+  it('an older save has no League teams; numbers that are not parties are dropped', () => {
+    const s = newSave('Joe');
+    expect(migrate(JSON.parse(JSON.stringify(s)))!.league).toBeUndefined();
+    const t = { ...newSave('Ann'), league: [2, 2, 5, 11, -1, 1.5, 7] };
+    expect(migrate(JSON.parse(JSON.stringify(t)))!.league).toEqual([2, 5, 7]);
+  });
+
   it('the party and pen arrays are changed in place (a scene may hold on to them)', () => {
     const { s, n } = poison();
     const party = s.party;

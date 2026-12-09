@@ -26,7 +26,7 @@ import { bagScreen, dexScreen, infoScreen, partyScreen } from './menus';
 import { worldMap } from './worldmap';
 import { careFlag, travel, type Trip } from './travel';
 import { placeOf } from '../world/habitat';
-import { bondCheck, careHeal, judge, moveTutor, playPen, shadyTrader, shop, tapeShop } from './town';
+import { bondCheck, careHeal, judge, leagueSwitch, moveTutor, pickLeagueTeams, playPen, shadyTrader, shop, tapeShop } from './town';
 
 const DX = [0, 0, -1, 1];
 const DY = [1, -1, 0, 0];
@@ -263,6 +263,8 @@ export class Overworld implements Layer {
       tutor: () => moveTutor(),
       bond: () => bondCheck(),
       trader: () => shadyTrader(),
+      leagueTeams: () => pickLeagueTeams(),
+      leagueSwitch: () => leagueSwitch(),
       daycare: () => daycare(),
       name: (n) => soulName(n),
       credits: () => credits(),

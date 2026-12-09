@@ -647,6 +647,10 @@ const leagueRoom = (n: number, bossId: string, name: string): void => {
       npcs: [
         { id: bossId, x: 5, y: 2, dir: 0, look: 'kid', trainer: bossId, sight: 0, hideIf: `t_${bossId}` },
         { id: `${bossId}_done`, x: 3, y: 2, dir: 3, look: 'kid', trainer: bossId, sight: 0, showIf: `t_${bossId}` },
+        // swaps you to another of the three teams picked at the door (scenes/town.ts leagueSwitch)
+        { id: `attendant${n}`, x: 8, y: 8, dir: 2, look: 'clerk', name: 'Attendant', script: 'leagueSwitch' },
+        // the League's own Fighting Addict, in the first room, to warm up on as often as you like
+        ...(n === 1 ? [{ id: 'addict9', x: 1, y: 1, dir: 0, look: 'addict9', name: ADDICTS[8]!.name, script: 'addict:9' }] : []),
       ],
     });
     // rooms after the first have no way back: the mat is just a mat

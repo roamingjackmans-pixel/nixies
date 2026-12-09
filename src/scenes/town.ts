@@ -180,19 +180,35 @@ let penStyle: StyleId | null = null;
 /** where the party list's rows are */
 const listRow = (k: number): [number, number, number, number] => [4, 17 + k * 13, 100, 12];
 
+/** how the list of saved parties is shown in the League (the picker at the door and the attendants' switcher) */
+interface PartyListOpts {
+  title: string;
+  /** the parties that can be picked: the rest are greyed out */
+  only?: readonly number[];
+  /** the parties picked so far, ticked */
+  picked?: readonly number[];
+  /** said under the highlighted party's Nixies, and the line of keys at the bottom */
+  note: string;
+  hint: string;
+}
+
 /** the ten saved parties on the left, the highlighted one's Nixies on the right, and whether it can be taken out */
-function drawParties(c: Ctx, cur: number, t: number, all: Seat[][], why: string): void {
+function drawParties(c: Ctx, cur: number, t: number, all: Seat[][], why: string, o?: PartyListOpts): void {
   const s = G.save;
-  rect(c, 0, 0, W, H, '#78b868');
-  for (let y = 0; y < H; y += 16) for (let x = (y / 16) % 2 ? 8 : 0; x < W; x += 16) rect(c, x, y, 2, 2, '#68a858');
-  rect(c, 0, 0, W, 14, '#284830');
-  lit(c, 'THE PLAY PEN', 6, 3);
-  tiny(c, `${s.pen.length}/${PEN_MAX} IN THE PEN`, W - 6, 5, '#c8e8c8', 'right');
+  const league = !!o;
+  rect(c, 0, 0, W, H, league ? '#485878' : '#78b868');
+  for (let y = 0; y < H; y += 16) for (let x = (y / 16) % 2 ? 8 : 0; x < W; x += 16) rect(c, x, y, 2, 2, league ? '#3c4a68' : '#68a858');
+  rect(c, 0, 0, W, 14, league ? '#202838' : '#284830');
+  lit(c, o?.title ?? 'THE PLAY PEN', 6, 3);
+  if (!league) tiny(c, `${s.pen.length}/${PEN_MAX} IN THE PEN`, W - 6, 5, '#c8e8c8', 'right');
+  else if (o.picked) tiny(c, `${o.picked.length}/3 PICKED`, W - 6, 5, '#d8e0f0', 'right');
   for (let k = 0; k < PARTIES; k++) {
     const [x, y, w, h] = listRow(k);
     const sel = k === cur;
     const on = k === s.active;
-    panel(c, x, y, w, h, sel ? '#f8f8f8' : on ? '#f8e8a0' : '#d0dcec', sel ? '#e04848' : '#283848');
+    const out = !!o?.only && !o.only.includes(k);
+    panel(c, x, y, w, h, sel ? '#f8f8f8' : out ? '#a0a8b8' : on ? '#f8e8a0' : '#d0dcec', sel ? '#e04848' : '#283848');
+    if (o?.picked?.includes(k)) text(c, '✓', x + w - 30, y + 2, { color: '#20a050' });
     // the number of the party you walk with is lit up, wherever the cursor is
     if (on) rect(c, x + 2, y + 2, 12, h - 4, '#3868b0');
     tiny(c, `${k + 1}`, x + 11, y + 3, on ? '#ffffff' : '#808898', 'right');
@@ -218,8 +234,144 @@ function drawParties(c: Ctx, cur: number, t: number, all: Seat[][], why: string)
     tiny(c, nameOf(n).toUpperCase(), cx, cy + 33, n.dead ? '#9098a8' : '#504030', 'center');
     tiny(c, n.dead ? 'DEAD' : at === 'daycare' ? 'AT THE DAYCARE' : `LV${n.lv}`, cx, cy + 40, n.dead ? '#c03030' : at === 'daycare' ? '#a07838' : '#806850', 'center');
   }
-  para(c, on ? 'You are walking with these.' : why || 'Press MENU and these four are your party.', 113, 128, 118, { small: true, max: 2, color: '#806850' });
-  hint(c, 'A: CHOOSE NIXIES   MENU: MAKE ACTIVE   B: LEAVE');
+  para(c, o ? o.note : on ? 'You are walking with these.' : why || 'Press MENU and these four are your party.', 113, 128, 118, { small: true, max: 2, color: '#806850' });
+  hint(c, o?.hint ?? 'A: CHOOSE NIXIES   MENU: MAKE ACTIVE   B: LEAVE');
+}
+
+/** can saved party k go out right now ('' if so): the one you walk with always can */
+const readyWhy = (k: number): string => (k === G.save.active ? (G.save.party.length ? '' : 'Nobody is in it.') : whyNotActive(G.save, k));
+
+/**
+ * At the League's door (2026-12-09): pick three saved parties to take in, the only three its attendants will swap
+ * between. Each must be ready to go out (whyNotActive). True once three are picked; false if B backs out, or if fewer
+ * than three are ready (then you are told so).
+ */
+export async function pickLeagueTeams(): Promise<boolean> {
+  const s = G.save;
+  tidyParties(s);
+  const ready = Array.from({ length: PARTIES }, (_, k) => k).filter((k) => !readyWhy(k));
+  if (ready.length < 3) {
+    await say(`The League takes three teams in, and you have ${ready.length === 0 ? 'none' : ready.length === 1 ? 'one' : 'two'} ready. Make them at a Play Pen first: the Care Club is right behind you. A Nixie can be on more than one team.`, { who: 'Doorman' });
+    return false;
+  }
+  await say('Pick three of your saved teams to take in. Between fights, the attendants will swap you to any of the three. Only those three.', { who: 'Doorman' });
+  const picked: number[] = (s.league ?? []).filter((k) => ready.includes(k)).slice(0, 3);
+  let cur = picked[0] ?? s.active;
+  for (;;) {
+    const all = Array.from({ length: PARTIES }, (_, k) => seats(s, k));
+    const r = await pickScreen({
+      count: PARTIES,
+      start: cur,
+      extra: true,
+      onMove: (i) => (cur = i),
+      rect: listRow,
+      draw: (c, i, t) => drawParties(c, i, t, all, '', {
+        title: 'THE LEAGUE: PICK THREE TEAMS', only: ready, picked,
+        note: picked.includes(i) ? 'Going in. A takes it off the list.' : readyWhy(i) || 'A puts it on the list.',
+        hint: picked.length === 3 ? 'A: PICK / UNPICK   MENU: GO IN   B: BACK' : 'A: PICK / UNPICK   B: BACK',
+      }),
+    });
+    if (r === -1) return false;
+    if (r >= 0) {
+      cur = r;
+      const at = picked.indexOf(r);
+      if (at >= 0) {
+        picked.splice(at, 1);
+        sfx('back');
+      } else if (!ready.includes(r)) {
+        sfx('nope');
+        await say(readyWhy(r));
+      } else if (picked.length >= 3) {
+        sfx('nope');
+        await say('Three teams, no more. Take one off the list first.');
+      } else {
+        picked.push(r);
+        sfx('select');
+      }
+      continue;
+    }
+    // MENU: in we go, with the three
+    if (picked.length < 3) {
+      sfx('nope');
+      await say(`Pick ${3 - picked.length} more.`);
+      continue;
+    }
+    s.league = [...picked].sort((a, b) => a - b);
+    // the party you walk in with is one of the three: the one you were walking with if it is, else the first picked
+    if (!s.league.includes(s.active)) await takeOut(picked[0]!, false);
+    G.onChange();
+    return true;
+  }
+}
+
+/**
+ * The attendant in each League room: swap to another of the three teams picked at the door, before the fight. The
+ * team swapped out keeps its wounds (makeActive with rest false). Nuzlocke: the dead are laid to rest as they leave.
+ */
+export async function leagueSwitch(): Promise<void> {
+  const s = G.save;
+  const who = 'Attendant';
+  const three = s.league ?? [];
+  if (s.soul) return void (await say('A Soullocke goes in with the team you and your partner chose. Both of you. I don\'t make the rules.', { who }));
+  if (three.length < 3) return void (await say('You came in without picking three teams? Nobody does that. Good luck, I suppose.', { who }));
+  await say('Three teams on the list. Which one is going in?', { who });
+  let cur = s.active;
+  for (;;) {
+    tidyParties(s);
+    const all = Array.from({ length: PARTIES }, (_, k) => seats(s, k));
+    const r = await pickScreen({
+      count: PARTIES,
+      start: cur,
+      onMove: (i) => (cur = i),
+      rect: listRow,
+      draw: (c, i, t) => drawParties(c, i, t, all, '', {
+        title: 'THE LEAGUE: YOUR THREE TEAMS', only: three,
+        note: i === s.active ? 'Going in now.' : three.includes(i) ? readyWhy(i) || 'A sends this team in. Wounds and all.' : 'Not one of your three.',
+        hint: 'A: SEND THIS TEAM IN   B: KEEP THIS ONE',
+      }),
+    });
+    if (r < 0) return;
+    cur = r;
+    if (r === s.active) return void (await say(`${partyName(s, r)} is already going in.`, { who }));
+    if (!three.includes(r)) {
+      sfx('nope');
+      await say('Only the three teams you picked at the door. Rules of the League.', { who });
+      continue;
+    }
+    const no = readyWhy(r);
+    if (no) {
+      sfx('nope');
+      await say(no);
+      continue;
+    }
+    await takeOut(r, false);
+    if (s.active === r) return;
+  }
+}
+
+/**
+ * Saved party k becomes the one you walk with (its readiness checked already), as MENU at the Play Pen does: the
+ * dead of a Nuzlocke who leave are laid to rest, with a funeral each. `rest`: the team that leaves is rested (not in
+ * the League). False if the player would not lay the dead to rest.
+ */
+async function takeOut(k: number, rest: boolean, soul?: PenSoul): Promise<boolean> {
+  const s = G.save;
+  const next = seats(s, k).map((x) => x.n);
+  const dead = s.party.filter((n) => n.dead && !next.includes(n));
+  // Nuzlocke: the dead do not go back to the pen. They are laid to rest as the new party comes out.
+  if (dead.length && !(await ask(`Lay ${listNames(dead)} to rest, and take out ${partyName(s, k)}?`, {}, false))) return false;
+  // the dead are laid to rest before anything is saved or the soul partner is told, as with a single swap
+  const fallen = makeActive(s, k, rest).map(layToRest);
+  sfx('item');
+  G.onChange();
+  soul?.swapped();
+  for (const f of fallen) {
+    await funeral(f, s.look);
+    music(rest ? 'care' : 'league');
+    void fadeIn(400);
+  }
+  if (!fallen.length) await say(rest ? `${partyName(s, k)} is your party now. The others went for a nap in the pen.` : `${partyName(s, k)} is going in. The others wait outside.`);
+  return true;
 }
 
 /**
@@ -273,21 +425,7 @@ export async function playPen(soul?: PenSoul): Promise<void> {
       await say(no);
       continue;
     }
-    const next = all[k]!.map((x) => x.n);
-    const dead = s.party.filter((n) => n.dead && !next.includes(n));
-    // Nuzlocke: the dead do not go back to the pen. They are laid to rest as the new party comes out.
-    if (dead.length && !(await ask(`Lay ${listNames(dead)} to rest, and take out ${partyName(s, k)}?`, {}, false))) continue;
-    // the dead are laid to rest before anything is saved or the soul partner is told, as with a single swap
-    const fallen = makeActive(s, k).map(layToRest);
-    sfx('item');
-    G.onChange();
-    soul?.swapped();
-    for (const f of fallen) {
-      await funeral(f, s.look);
-      music('care');
-      void fadeIn(400);
-    }
-    if (!fallen.length) await say(`${partyName(s, k)} is your party now. The others went for a nap in the pen.`);
+    await takeOut(k, true, soul);
   }
 }
 

@@ -561,12 +561,22 @@ export const ADDICTS: readonly { name: string; intro: string; outro: string; wal
   { name: 'Clint', intro: 'Phyllis fined me for loitering. I paid it in battles. She stopped accepting. Fight me. Off the books.', outro: 'Filed under "again." Do not tell Audit.', wallow: ["Phyllis lost. She filed it. Form 9: Defeat, Acknowledgement Of. She did not even sigh. I sighed for her. It did not help.","If the auditor can be audited, who audits me? Nobody. I am unaudited. I am just a man in a corner."] },
   { name: 'Wendell', intro: 'Rex taught me to never stay down. Nobody taught me when to stop getting up. FIGHT!', outro: 'I am fine. I am FINE. My legs are just resting on their own. Again!', wallow: ["Rex lost and he CRIED and then he HUGGED you. You do not hug the person who beat you. That breaks everything I know.","I always got back up. Up to what, though? Where was up? I am going to lie here and think about up."] },
   { name: 'Ziggy', intro: 'Vesper read my fortune. It said "battle." Every card. Every single card. Even the one that said "rest." It was upside down.', outro: 'The stars say we go again. I am the stars. We go again.', wallow: ["Vesper lost. The cards did not say she would lose. The cards have never been wrong. So the cards were wrong. So nothing is written.","If nothing is written, I can do anything. I do not want to do anything. I want my cards back."] },
+  { name: 'Gordo', intro: 'Welcome to the League! I am not IN the League. I am in the League\'s first room. They let me stay because I scare the cleaners. One more before the big one? Or nine?', outro: 'Warm-up done. Mine, I mean. Yours too. Again!', wallow: [] },
 ];
 
-/** the hall of Master Tamer n's Fighting Addict, as a tamer at the level he is right now */
+/** the League's own Fighting Addict, in its first room (2026-12-09): always fights, never wallows */
+export const LEAGUE_ADDICT = 9;
+
+/** the first playstyle (in the Info order) that nobody in the League fields: the League Addict's */
+export function leagueFreeStyle(): StyleId {
+  const used = new Set(['elite1', 'elite2', 'elite3', 'elite4', 'champion'].flatMap((id) => baseTrainer(id).team.map((t) => species(t.sp).style)));
+  return (Object.keys(STYLES) as StyleId[]).find((st) => !used.has(st)) ?? 'flurry';
+}
+
+/** the hall of Master Tamer n's Fighting Addict (n 9: the League's), as a tamer at the level he is right now */
 export function addict(n: number): TrainerDef {
   const a = ADDICTS[n - 1] ?? ADDICTS[0]!;
-  const z = ZONES[n] ?? ZONES[1]!;
+  const z = n === LEAGUE_ADDICT ? { ...ZONES[9]!, style: leagueFreeStyle() } : ZONES[n] ?? ZONES[1]!;
   // your strongest Nixie still in it (the dead of a Nuzlocke do not count), minus two
   const best = Math.max(0, ...G.save.party.filter((x) => !x.dead).map((x) => x.lv));
   const lv = Math.max(1, best - 2);
@@ -576,14 +586,15 @@ export function addict(n: number): TrainerDef {
   const picked: Species[] = [];
   while (picked.length < PARTY_MAX && pool.length) picked.push(pool.splice(rng.int(pool.length), 1)[0]!);
   const team = picked.map((s) => ({ sp: formAt(s, lv).id, lv }));
-  // half of what one of the hall's two tamers pays
-  const money = Math.max(1, Math.round((baseTrainer(`g${n}_1`).money + baseTrainer(`g${n}_2`).money) / 4));
+  // half of what one of the hall's two tamers pays (the League has none: half of a Route 9 tamer's)
+  const pay = n === LEAGUE_ADDICT ? ['r9_1', 'r9_2', 'r9_3', 'r9_4', 'r9_5', 'r9_6'] : [`g${n}_1`, `g${n}_2`];
+  const money = Math.max(1, Math.round(pay.reduce((sum, id) => sum + baseTrainer(id).money, 0) / pay.length / 2));
   return {
     id: `addict${n}`, name: a.name, cls: 'Fighting Addict', look: `addict${n}`, team, intro: a.intro, outro: a.outro, after: a.outro,
     money, ai: z.ai, hand: z.hand, iv: z.iv, ev: z.ev, tune: 'battle',
   };
 }
-const addictOf = (id: string): number => (/^addict[1-8]$/.test(id) ? Number(id.slice(6)) : 0);
+const addictOf = (id: string): number => (/^addict[1-9]$/.test(id) ? Number(id.slice(6)) : 0);
 
 /**
  * The Level cap each Master Tamer sets (its strongest Nixie), and the World Tamer League's (the Champion's, for all

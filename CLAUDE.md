@@ -118,6 +118,13 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   `playPen` (the list), `editActive` (the old swaps) and `editSaved` in `src/scenes/town.ts`.
 - A save opened with every Nixie in the party knocked out starts where you last rested, fed, as after any lost
   battle (2026-12-02; `Overworld.begin`). In a Nuzlocke the run is over.
+- The League's teams (2026-12-09). At the door (`leagueDoor`) you pick three of your saved parties, each ready to go
+  out (`pickLeagueTeams` in scenes/town.ts; `Save.league`, version 11); fewer than three ready and you are sent to
+  a Play Pen. An Attendant in every League room, the Champion's too (`leagueSwitch`), swaps you to any of those
+  three, and only those. A team swapped out keeps its wounds (`makeActive(s, k, false)`), so swapping heals nobody.
+  A Soullocke skips all of it: its team is the two players'. The League's first room has the ninth Fighting Addict,
+  Gordo: never locked, never wallowing, a style nobody in the League fields (`leagueFreeStyle`), paid like half a
+  Route 9 tamer.
 - Getting about (2026-12-09, `src/scenes/travel.ts`). The Quick Retreat (key item, Dusty's gift with the fourth stamp)
   takes you from the Bag to where you last rested (`Save.home`) and heals the party (2026-12-09). The Teleporter (Rex's, the seventh) opens the Map
   with every place greyed out but the Care Clubs you have been to (`cc_<town>` flags, set as you walk into one); A

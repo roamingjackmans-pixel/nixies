@@ -75,10 +75,11 @@ export function whyNotActive(s: Save, k: number, blocked: (n: Nixie) => string =
 
 /**
  * Makes saved party k the one you walk with (check `whyNotActive` first). Its Nixies come out of the Play Pen in its
- * order; the party's others go into the pen, rested. Returns the dead who left the party (Nuzlocke): they do not go to
+ * order; the party's others go into the pen, rested (not in the League, `rest` false: a team swapped out keeps its
+ * wounds, so swapping back and forth heals nobody). Returns the dead who left the party (Nuzlocke): they do not go to
  * the pen, and the caller lays them to rest.
  */
-export function makeActive(s: Save, k: number): Nixie[] {
+export function makeActive(s: Save, k: number, rest = true): Nixie[] {
   tidyParties(s);
   const next = seats(s, k).map((x) => x.n);
   const leaving = s.party.filter((n) => !next.includes(n));
@@ -88,7 +89,7 @@ export function makeActive(s: Save, k: number): Nixie[] {
   for (const n of leaving) {
     if (n.dead) dead.push(n);
     else {
-      heal(n);
+      if (rest) heal(n);
       pen.push(n);
     }
   }

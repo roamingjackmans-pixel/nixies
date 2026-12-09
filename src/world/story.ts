@@ -11,7 +11,7 @@ import type { Result } from '../game/battle';
 import type { Nixie } from '../game/types';
 import { count } from '../game/records';
 import { BAND_NAME, REST_TO, bandAt, clockText } from '../game/clock';
-import { ADDICTS, setRivalStarter, trainer } from './trainers';
+import { ADDICTS, LEAGUE_ADDICT, setRivalStarter, trainer } from './trainers';
 import type { NpcDef } from './types';
 
 export interface World {
@@ -39,6 +39,10 @@ export interface World {
   tutor(): Promise<void>;
   bond(): Promise<void>;
   trader(): Promise<void>;
+  /** at the League's door: pick the three teams to take in (false: backed out, or fewer than three ready) */
+  leagueTeams(): Promise<boolean>;
+  /** a League attendant: swap to another of the three */
+  leagueSwitch(): Promise<void>;
   daycare(): Promise<void>;
   credits(): Promise<void>;
   setHome(): void;
@@ -363,6 +367,7 @@ export const SCRIPTS: Record<string, Script> = {
   relearn: (w) => w.tutor(),
   bondCheck: (w) => w.bond(),
   trader: (w) => w.trader(),
+  leagueSwitch: (w) => w.leagueSwitch(),
 
   async explainCon(w) {
     const who = 'Stat Guy';
@@ -402,11 +407,13 @@ export const SCRIPTS: Record<string, Script> = {
   async addict(w, arg) {
     const n = Number(arg);
     const t = trainer(`addict${n}`);
-    if (flag(`stamp${n}`)) {
+    // (the League's own, in its first room, is never locked and never sad)
+    const hall = n !== LEAGUE_ADDICT;
+    if (hall && flag(`stamp${n}`)) {
       for (const line of ADDICTS[n - 1]?.wallow ?? []) await w.say(line, t.name);
       return;
     }
-    if (!flag(`t_g${n}_1`) || !flag(`t_g${n}_2`)) {
+    if (hall && (!flag(`t_g${n}_1`) || !flag(`t_g${n}_2`))) {
       await w.say('Whoa, whoa. House rules: you beat the two warm-up tamers in here first. I do not make the rules. I just break every other one.', t.name);
       return;
     }
@@ -424,6 +431,8 @@ export const SCRIPTS: Record<string, Script> = {
       return false;
     }
     if (!(await w.ask('Four rooms and a Champion, back to back, and the broadcast starts at midnight. Once you go in, there is no coming back out. Ready?'))) return false;
+    // three of your saved teams go in with you (a Soullocke's team is the two players', and stays as it is)
+    if (!G.save.soul && !(await w.leagueTeams())) return false;
     for (const id of ['elite1', 'elite2', 'elite3', 'elite4', 'champion']) setFlag(`t_${id}`, 0);
     return true;
   },

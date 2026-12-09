@@ -78,6 +78,7 @@ export const LOOKS: Record<string, Look> = {
   addict5: { skin: SKINS[5]!, hair: '#48a8f8', style: 'bun', top: BLAZE, bottom: '#ffb040', hat: 'tophat', hatColor: '#48a8f8', extra: 'flashy', trim: '#48e8a8' },
   addict6: { skin: SKINS[4]!, hair: '#f85858', style: 'short', top: BLAZE, bottom: '#ffc848', hat: 'cap', hatColor: '#f848c8', extra: 'flashy', trim: '#f8f048' },
   addict7: { skin: SKINS[2]!, hair: '#f8f8f8', style: 'long', top: BLAZE, bottom: '#ff6a00', hat: 'crown', hatColor: BLAZE, extra: 'flashy', trim: '#48a8f8' },
+  addict9: { skin: SKINS[3]!, hair: '#f848c8', style: 'bun', top: BLAZE, bottom: '#ff6a00', hat: 'cap', hatColor: '#58e8f8', extra: 'flashy', trim: '#58e858' },
   addict8: { skin: SKINS[0]!, hair: '#58e8f8', style: 'spiky', top: BLAZE, bottom: '#ffb040', hat: 'tophat', hatColor: '#a858f8', extra: 'flashy', trim: '#f8f048' },
 };
 

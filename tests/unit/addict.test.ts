@@ -8,7 +8,7 @@ import { makeNixie } from '../../src/game/calc';
 import { Rng } from '../../src/game/rng';
 import { G, newSave } from '../../src/game/state';
 import { getMap } from '../../src/world/maps';
-import { ADDICTS, ZONES, addict, baseTrainer, trainer } from '../../src/world/trainers';
+import { ADDICTS, LEAGUE_ADDICT, ZONES, addict, baseTrainer, leagueFreeStyle, trainer } from '../../src/world/trainers';
 
 const rng = new Rng(3);
 const party = (...lvs: number[]): void => {
@@ -65,8 +65,9 @@ describe('the Fighting Addicts', () => {
   });
 
   it('stands in the back left corner of every hall, each with a name of his own and lines the font can write', () => {
-    expect(new Set(ADDICTS.map((a) => a.name)).size).toBe(8);
-    for (const a of ADDICTS) expect(a.wallow.length).toBeGreaterThan(0);
+    expect(new Set(ADDICTS.map((a) => a.name)).size).toBe(9);
+    // the eight in the halls wallow once their Master Tamer is beaten; the League's never does
+    for (const a of ADDICTS.slice(0, 8)) expect(a.wallow.length).toBeGreaterThan(0);
     HALLS.forEach((town, i) => {
       const npc = getMap(`${town}_hall`).npcs.find((p) => p.id === `addict${i + 1}`);
       expect(npc, town).toBeTruthy();
@@ -74,5 +75,21 @@ describe('the Fighting Addicts', () => {
       expect(npc!.script).toBe(`addict:${i + 1}`);
     });
     for (const a of ADDICTS) for (const s of [a.name, a.intro, a.outro, ...a.wallow]) for (const ch of s) expect(hasGlyph(ch), `"${ch}" in "${s}"`).toBe(true);
+  });
+
+  it('the League has one too, in its first room: your level minus two, a style nobody in the League fields', () => {
+    G.save = newSave('Di');
+    party(66, 60);
+    const t = addict(LEAGUE_ADDICT);
+    expect(t.name).toBe('Gordo');
+    expect(t.team.every((x) => x.lv === 64)).toBe(true);
+    const league = new Set(['elite1', 'elite2', 'elite3', 'elite4', 'champion'].flatMap((id) => baseTrainer(id).team.map((x) => species(x.sp).style)));
+    expect(league.has(leagueFreeStyle())).toBe(false);
+    expect(t.team.every((x) => species(x.sp).style === leagueFreeStyle())).toBe(true);
+    expect(t.money).toBeGreaterThan(0);
+    const npc = getMap('league1').npcs.find((n) => n.id === 'addict9');
+    expect(npc?.script).toBe('addict:9');
+    // and an attendant in every room of the League, the Champion's too
+    for (const id of ['league1', 'league2', 'league3', 'league4', 'champion']) expect(getMap(id).npcs.some((n) => n.script === 'leagueSwitch'), id).toBe(true);
   });
 });
