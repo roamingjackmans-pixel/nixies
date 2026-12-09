@@ -7,7 +7,7 @@ import { Rng, hash } from './rng';
 import { STARTER, cleanSoul, type Soul } from './soul';
 import type { Daycare, Egg, Nixie } from './types';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 export const PARTY_MAX = 4;
 /** how many the Play Pen holds (500 since 2026-12-06: a full pen is about 140 KB of save, 36 KB in the cloud) */
 export const PEN_MAX = 500;
@@ -216,6 +216,7 @@ export function migrate(raw: unknown): Save | null {
   if (!raw || typeof raw !== 'object') return null;
   const s = raw as Save;
   if (typeof s.v !== 'number' || !Array.isArray(s.party) || typeof s.map !== 'string') return null;
+  const was = s.v;
   const fresh = newSave(s.name || 'Tamer');
   s.opts = { ...fresh.opts, ...(s.opts ?? {}) };
   s.flags ??= {};
@@ -254,6 +255,19 @@ export function migrate(raw: unknown): Save | null {
   // version 9: the Level cap with endless cake, and the Soullocke without deaths (no such key: off)
   if (!s.rules.cakes || !s.rules.cap) delete s.rules.cakes;
   if (!s.rules.nodeath || !s.soul) delete s.rules.nodeath;
+  // version 10: the Quick Retreat (Dusty's) and the Teleporter (Rex's) for a save already past them, and the Care
+  // Clubs it has been to (scenes/travel.ts), which nobody wrote down before: where it last rested, and the Care Club
+  // of every town whose Master Tamer it has beaten (and the Plateau's for a Champion)
+  if (was < 10) {
+    if (s.flags.stamp4) s.bag.retreat = 1;
+    if (s.flags.stamp7) s.bag.teleporter = 1;
+    const towns = ['pebblebrook', 'mulchhollow', 'portbrine', 'grumblegulch', 'fogbottom', 'saltlick', 'cinderhaven', 'chillington'];
+    towns.forEach((t, i) => {
+      if (s.flags[`stamp${i + 1}`]) s.flags[`cc_${t}`] = 1;
+    });
+    if (s.flags.champion) s.flags.cc_plateau = 1;
+    if (s.home.map.endsWith('_care')) s.flags[`cc_${s.home.map.slice(0, -5)}`] = 1;
+  }
   // version 7: the game's own clock. A save from before it opens at two in the afternoon, like a new game
   s.time = Number.isFinite(s.time) ? Math.max(0, Math.min(1439.99, s.time)) : START_TIME;
   // version 8: saved parties. A save from before them has its party as Party 1, and nine empty ones

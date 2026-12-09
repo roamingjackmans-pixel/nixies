@@ -24,6 +24,7 @@ import { fightTrainer, fightWild, rollWild } from './encounter';
 import { daycare, eggScreen, hatchEgg } from './daycare';
 import { bagScreen, dexScreen, infoScreen, partyScreen } from './menus';
 import { worldMap } from './worldmap';
+import { careFlag, travel, type Trip } from './travel';
 import { placeOf } from '../world/habitat';
 import { bondCheck, careHeal, judge, moveTutor, playPen, shadyTrader, shop, tapeShop } from './town';
 
@@ -100,6 +101,8 @@ export class Overworld implements Layer {
     this.pl.mv = null;
     this.pl.surf = INFO[this.tile(x, y)]?.water ?? false;
     G.save.map = id;
+    // the Care Clubs you have been to: the Teleporter goes to their front doors
+    if (id.endsWith('_care')) setFlag(careFlag(id.slice(0, -5)));
     G.save.x = x;
     G.save.y = y;
     G.save.dir = dir;
@@ -728,7 +731,24 @@ export class Overworld implements Layer {
         await this.hooks.quit();
         return;
       } else return;
+      // the Bag or the Map asked for a trip (scenes/travel.ts): the menu closes and off you go
+      const trip = travel.pending;
+      if (trip) {
+        travel.pending = null;
+        await this.trip(trip);
+        return;
+      }
     }
+  }
+
+  /** the Quick Retreat or the Teleporter: to where you last rested, or to the front door of a town's Care Club */
+  async trip(t: Trip): Promise<void> {
+    sfx('jump');
+    if ('care' in t) {
+      // the spot outside the Care Club's door, facing out, as if you had just walked out of it
+      const [x, y] = this.arrival(`${t.care}_care`, getMap(t.care));
+      await this.go(t.care, [x, y, 0]);
+    } else await this.go(t.map, [t.x, t.y, 1]);
   }
 
   // ---------------------------------------------------------------- every frame

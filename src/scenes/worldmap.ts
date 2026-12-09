@@ -1,6 +1,9 @@
 // The pause menu's Map (2026-12-06): the Greater Fernwick Area, a cursor you move from place to place with the arrows,
 // and for each place the wild Nixies of each light. One you have never seen is a grey dot, one you have seen is its
 // shadow, one you have befriended is itself, with its name. So you can tell what is still out there, and when.
+// With the Teleporter (2026-12-09) it also takes you places: opened from the Bag, A on a town whose Care Club you
+// have been to goes to that Care Club's front door (every other place is greyed out); opened from the pause menu, MENU
+// on such a town does it. Neither inside the League (scenes/travel.ts).
 import { flatSprite, nixieIcon } from '../art/sprites';
 import { species } from '../data/species';
 import { sfx } from '../engine/audio';
@@ -10,10 +13,11 @@ import { TINY, measure } from '../engine/font';
 import { Input } from '../engine/input';
 import { hint } from '../engine/ui';
 import { BANDS, BAND_NAME, bandAt, type Band } from '../game/clock';
-import { G } from '../game/state';
+import { G, have } from '../game/state';
 import { REGION, areaKinds, areaWilds, type AreaWild } from '../world/habitat';
 import { areaName } from '../world/rules';
-import { drawPlace, drawRegion, placeAt } from './regionmap';
+import { REGION_H, REGION_W, drawPlace, drawRegion, ground, placeAt } from './regionmap';
+import { inLeague, teleportable, travel } from './travel';
 
 /** where the map sits on the screen, and the panel beside it */
 const MX = 4;
@@ -61,10 +65,20 @@ function tapped(x: number, y: number): string | null {
   return null;
 }
 
-/** the pause menu's Map; `here` is the place you are standing in */
-export function worldMap(here: string | null): Promise<void> {
+/**
+ * The pause menu's Map; `here` is the place you are standing in. `teleport`: opened by the Teleporter, to pick a
+ * Care Club to go to (only those you have been to can be picked).
+ */
+export function worldMap(here: string | null, teleport = false): Promise<void> {
   return new Promise((done) => {
     let cur = here && REGION[here] ? here : 'dozewater';
+    // the pause menu's Map can teleport too once you have the Teleporter (MENU on a town you can go to)
+    const canGo = (): boolean => (teleport || (have('teleporter') > 0 && !inLeague(G.save.map))) && teleportable(cur);
+    const go = (): void => {
+      travel.pending = { care: cur };
+      sfx('select');
+      close();
+    };
     let t = 0;
     /** the place whose Nixies are open, and which light */
     let open: string | null = null;
@@ -124,7 +138,11 @@ export function worldMap(here: string | null): Promise<void> {
           const at = tapped(tap.x, tap.y);
           if (at) {
             Input.eatTap();
-            if (at === cur) look(at);
+            if (at === cur) {
+              if (!teleport) look(at);
+              else if (canGo()) go();
+              else sfx('nope');
+            }
             else {
               cur = at;
               sfx('move');
@@ -133,7 +151,10 @@ export function worldMap(here: string | null): Promise<void> {
           }
           if (tap.x >= PX && tap.y >= MY && tap.y < H - 10) {
             Input.eatTap();
-            look(cur);
+            if (teleport) {
+              if (canGo()) go();
+              else sfx('nope');
+            } else look(cur);
             return;
           }
           if (tap.y >= H - 10) {
@@ -142,9 +163,17 @@ export function worldMap(here: string | null): Promise<void> {
             return close();
           }
         }
-        if (Input.hit('a')) {
+        if (teleport && (Input.hit('a') || Input.hit('menu'))) {
+          // the Teleporter: A picks where to go, and only a Care Club you have been to can be picked
+          Input.eat();
+          if (canGo()) go();
+          else sfx('nope');
+        } else if (Input.hit('a')) {
           Input.eat();
           look(cur);
+        } else if (Input.hit('menu') && canGo()) {
+          Input.eat();
+          go();
         } else if (Input.hit('b') || Input.hit('menu')) {
           Input.eat();
           sfx('back');
@@ -153,20 +182,46 @@ export function worldMap(here: string | null): Promise<void> {
       },
       draw(c) {
         if (open) drawZone(c, open, band, t);
-        else drawMap(c, cur, here, t);
+        else if (teleport) drawTeleport(c, cur, here, t);
+        else drawMap(c, cur, here, t, canGo());
       },
     };
     push(layer);
   });
 }
 
-function drawMap(c: Ctx, cur: string, here: string | null, t: number): void {
+/** the Map, opened by the Teleporter: every place but the Care Clubs you have been to greyed out */
+function drawTeleport(c: Ctx, cur: string, here: string | null, t: number): void {
   rect(c, 0, 0, W, H, '#283848');
-  lit(c, 'MAP', 6, 3);
-  const now = G.save.time ?? 0;
-  tiny(c, BAND_NAME[bandAt(now)].toUpperCase(), W - 6, 5, '#d8e0f0', 'right');
+  lit(c, 'TELEPORTER', 6, 3);
   drawRegion(c, MX, MY, { flash: [], here, t, found: false });
-  // the cursor: a frame round the place, white and yellow by turns
+  // everything dimmed, then the Care Clubs you can go to drawn again on top, lit
+  rect(c, MX, MY, REGION_W, REGION_H, '#283848b0');
+  for (const id of Object.keys(REGION)) {
+    if (!teleportable(id)) continue;
+    const [px, py] = placeAt(id);
+    rect(c, MX + px - 12, MY + py - 7, 25, 15, '#f8d040');
+    rect(c, MX + px - 11, MY + py - 6, 23, 13, ground(id));
+    drawPlace(c, id, MX, MY);
+  }
+  cursor(c, cur, t);
+  box(c, PX, MY, W - PX - 4, 128, 'plain');
+  const p = REGION[cur]!;
+  tiny(c, KIND_NAME[p.kind], PX + 8, MY + 7, '#808890');
+  ink(c, fit(areaName(cur), 84), PX + 8, MY + 15);
+  if (teleportable(cur)) {
+    tiny(c, 'TO THE FRONT DOOR', PX + 8, MY + 34, '#606878');
+    tiny(c, 'OF ITS CARE CLUB.', PX + 8, MY + 42, '#606878');
+    tiny(c, 'A: GO', PX + 8, MY + 114, '#3868b0');
+  } else {
+    tiny(c, p.kind === 'town' ? 'YOU HAVE NOT BEEN' : 'NO CARE CLUB HERE.', PX + 8, MY + 34, '#a0a0a8');
+    if (p.kind === 'town') tiny(c, 'TO A CARE CLUB HERE.', PX + 8, MY + 42, '#a0a0a8');
+  }
+  hint(c, 'ARROWS: MOVE   A: TELEPORT   B: BACK');
+}
+
+/** the cursor: a frame round the place, white and yellow by turns */
+function cursor(c: Ctx, cur: string, t: number): void {
   const [cx, cy] = placeAt(cur);
   const col = Math.floor(t / 300) % 2 === 0 ? '#ffffff' : '#f8d040';
   const x = MX + cx - 7;
@@ -175,6 +230,15 @@ function drawMap(c: Ctx, cur: string, here: string | null, t: number): void {
   rect(c, x, y, 15, 15, col);
   rect(c, x + 2, y + 2, 11, 11, '#282030');
   drawPlace(c, cur, MX, MY);
+}
+
+function drawMap(c: Ctx, cur: string, here: string | null, t: number, canGo = false): void {
+  rect(c, 0, 0, W, H, '#283848');
+  lit(c, 'MAP', 6, 3);
+  const now = G.save.time ?? 0;
+  tiny(c, BAND_NAME[bandAt(now)].toUpperCase(), W - 6, 5, '#d8e0f0', 'right');
+  drawRegion(c, MX, MY, { flash: [], here, t, found: false });
+  cursor(c, cur, t);
   box(c, PX, MY, W - PX - 4, 128, 'plain');
   const p = REGION[cur]!;
   tiny(c, KIND_NAME[p.kind], PX + 8, MY + 7, '#808890');
@@ -202,7 +266,7 @@ function drawMap(c: Ctx, cur: string, here: string | null, t: number): void {
     if (pr.tamed === pr.kinds) text(c, '★ ALL FRIENDS', PX + 8, MY + 92, { color: '#c08010' });
     tiny(c, 'A: SEE THEM', PX + 8, MY + 114, '#3868b0');
   }
-  hint(c, 'ARROWS: MOVE   A: NIXIES   B: BACK');
+  hint(c, canGo ? 'ARROWS: MOVE   A: NIXIES   MENU: TELEPORT   B: BACK' : 'ARROWS: MOVE   A: NIXIES   B: BACK');
 }
 
 /** the tabs, a slot for each Nixie, and how many you know */

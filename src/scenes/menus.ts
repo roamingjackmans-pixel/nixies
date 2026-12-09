@@ -19,6 +19,8 @@ import { STAT_NAMES, STATS, type Nixie } from '../game/types';
 import { INSTALL_TEXT, installOffer, promptInstall } from '../net/install';
 import { UPDATE_TEXT, switchNow, updateWaiting } from '../net/update';
 import { REGION, growsFrom, habitats, placeOf, type Habitat } from '../world/habitat';
+import { quickRetreat, teleporterHere, travel } from './travel';
+import { worldMap } from './worldmap';
 import { trainer } from '../world/trainers';
 import { areaName, bandNow, levelCap, lightHere, nuzlocke, wildAreas, soulPeer, xpTimes } from '../world/rules';
 import { whenText } from '../game/clock';
@@ -242,6 +244,15 @@ export async function partyScreen(): Promise<void> {
 /** use an item from the bag on a Nixie; returns true if it was used up (or a mixtape was played) */
 export async function useItem(id: string): Promise<boolean> {
   const it = ITEMS[id]!;
+  // the two that take you somewhere: the trip is taken once the menus are closed (scenes/travel.ts)
+  if (id === 'retreat') {
+    await quickRetreat();
+    return false;
+  }
+  if (id === 'teleporter') {
+    if (await teleporterHere()) await worldMap(placeOf(G.save.map), true);
+    return false;
+  }
   if (it.pocket === 'key') {
     await say(it.desc);
     return false;
@@ -387,6 +398,8 @@ export async function bagScreen(): Promise<void> {
     else if (r >= 0 && list[r]) {
       cur[pocket] = r;
       if (await useItem(list[r]!.id)) count('itemsUsed');
+      // off somewhere: every menu closes first
+      if (travel.pending) return;
     }
   }
 }

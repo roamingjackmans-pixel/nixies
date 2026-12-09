@@ -111,6 +111,13 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   `playPen` (the list), `editActive` (the old swaps) and `editSaved` in `src/scenes/town.ts`.
 - A save opened with every Nixie in the party knocked out starts where you last rested, fed, as after any lost
   battle (2026-12-02; `Overworld.begin`). In a Nuzlocke the run is over.
+- Getting about (2026-12-09, `src/scenes/travel.ts`). The Quick Retreat (key item, Dusty's gift with the fourth stamp)
+  takes you from the Bag to where you last rested (`Save.home`). The Teleporter (Rex's, the seventh) opens the Map
+  with every place greyed out but the Care Clubs you have been to (`cc_<town>` flags, set as you walk into one); A
+  takes you to that Care Club's front door. Once you have it, the pause menu's Map does the same with MENU on such a
+  town. Neither works inside the League (`inLeague`: its rooms, the Champion's and the Hall of Fame). A menu only
+  asks for a trip (`travel.pending`); `Overworld.pause` takes it once the menus are closed. Saves from before (version
+  10) got both items if past those stamps, and every stamped town's Care Club counted as visited.
 - Trent (2026-12-09): the first fight (the lab) is the starter that beats yours (`setRivalStarter`). Every later
   one is four Nixies of the styles that beat the styles that beat the zone he is met in (`rivalStyles`, from each
   style's `beatenBy` in data/styles.ts, which says the same as its `counter` text: keep the two in step), the most

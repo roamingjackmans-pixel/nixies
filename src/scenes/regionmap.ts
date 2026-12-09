@@ -20,7 +20,7 @@ export function placeAt(area: string): [number, number] {
 
 const groundOf = new Map<string, string>();
 /** the colour of the ground at a place: its map's own grass, sand, snow or ash */
-function ground(area: string): string {
+export function ground(area: string): string {
   let c = groundOf.get(area);
   if (c) return c;
   const m = getMap(area);

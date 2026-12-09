@@ -100,6 +100,8 @@ async function stampReward(w: World, n: number): Promise<void> {
     4: async () => {
       await w.say('Here. Stand like a cactus. Works on family, too.', 'Dusty');
       await getItem(w, 'tape_donttouch');
+      await w.say('And this. Big red button. Press it and you\'re back at the last Care Club you slept at. I never touch mine. Don\'t tell nobody I own one.', 'Dusty');
+      await getItem(w, 'retreat', 1, 'He also gives you');
       await w.say('Saw a whole herd of lanyarded Nixies walk through town last night. Single file. Not a sound. Whatever\'s on the other end of those things, you go and find it.', 'Dusty');
       await call(w, [
         'Fennimore again. A herd of collared Nixies went past my window at two in the morning, heading west, toward Saltlick City. My own Nixies hid under the bed.',
@@ -127,6 +129,8 @@ async function stampReward(w: World, n: number): Promise<void> {
     7: async () => {
       await w.say('TAKE THIS TAPE! IT\'S ME, YELLING, FOR FORTY MINUTES! LISTEN TO IT WHEN YOU WANT TO GIVE UP! YOU WON\'T WANT TO GIVE UP AFTER!', 'Rex');
       await getItem(w, 'tape_rumble');
+      await w.say('AND A TELEPORTER! PICK ANY CARE CLUB YOU\'VE BEEN TO ON YOUR MAP AND BAM! YOU\'RE AT THE FRONT DOOR! I USE IT TO GET TO LEG DAY!', 'Rex');
+      await getItem(w, 'teleporter', 1, 'He also gives you');
       await call(w, [
         'It\'s Fennimore. Two days until the broadcast. Cinderhaven has no wild Nixies left at all. Chillington is next on the Engine\'s route, and then everything.',
         'One more stamp. Then the League. Please hurry.',
