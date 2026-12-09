@@ -3,7 +3,7 @@ import { species } from '../data/species';
 import { sfx } from '../engine/audio';
 import { promptText } from '../engine/dom';
 import { ask, say } from '../engine/ui';
-import type { BattlerInit, Result } from '../game/battle';
+import type { BattleState, BattlerInit, Result } from '../game/battle';
 import { EASIER } from '../game/ai';
 import { addBond, makeNixie, maxHp, nameOf, relevel, toBattler } from '../game/calc';
 import { soloSession } from '../game/session';
@@ -43,6 +43,11 @@ function writeBack(team: { uid: string; hp: number; seen: boolean }[]): void {
   }
 }
 
+/** the uid of each of your Nixies knocked out in a battle, once for every time it fell */
+function fellIn(st: BattleState): string[] {
+  return (st.kos ?? []).filter((k) => k.s === 0).map((k) => st.sides[0].team[k.idx]?.uid ?? '').filter(Boolean);
+}
+
 /** a wild Nixie. Returns how it ended. */
 export async function fightWild(wild: Nixie, map: MapDef, opts: { legend?: boolean; water?: boolean } = {}): Promise<Result> {
   see(wild.sp);
@@ -68,7 +73,7 @@ export async function fightWild(wild: Nixie, map: MapDef, opts: { legend?: boole
   writeBack(session.state.sides[0].team);
   stat('battles');
   if (chance === 'first' && !full) recordArea(map.id, wild.sp, end.result === 'caught' ? 'befriended' : end.result === 'win' ? 'fainted' : 'got away', end.result === 'caught' ? wild.uid : undefined);
-  const died = markDead(`fell to a wild ${sp.name} in ${map.name}`);
+  const died = markDead(`fell to a wild ${sp.name} in ${map.name}`, fellIn(session.state));
   // the partner hears now, not after the nickname
   soulTouch();
   // a whole party gone is the end of the run, which says it all (overworld runOver)
@@ -136,7 +141,7 @@ export async function fightTrainer(id: string, map: MapDef): Promise<boolean> {
   });
   writeBack(session.state.sides[0].team);
   stat('battles');
-  const died = markDead(`fell to ${title} in ${map.name}`);
+  const died = markDead(`fell to ${title} in ${map.name}`, fellIn(session.state));
   soulTouch();
   if (end.result !== 'lose') await mourn(died);
   if (end.result === 'lose') count('wipeouts');

@@ -16,7 +16,7 @@ import { getMap, hasMap, roadsBehind, townOfRoom } from '../world/maps';
 import { afterBattle, runScript, type World } from '../world/story';
 import { trainer } from '../world/trainers';
 import { flavorAt } from '../world/flavor';
-import { fallenOf, layToRest, nuzlocke, soulPeer } from '../world/rules';
+import { deadly, fallenOf, layToRest, nuzlocke, soulPeer } from '../world/rules';
 import { runOver } from './funeral';
 import { soulEnding, soulName, soulPen } from './soul';
 import { tileAt, type MapDef, type NpcDef } from '../world/types';
@@ -302,8 +302,8 @@ export class Overworld implements Layer {
   }
 
   async blackout(): Promise<void> {
-    // Nuzlocke: losing the whole party ends the run
-    if (nuzlocke()) return this.endRun();
+    // Nuzlocke: losing the whole party ends the run (not in a Soullocke with No deaths)
+    if (deadly()) return this.endRun();
     await carriedHome(this.map);
     await fadeOut(200);
     const woke = this.wake();
@@ -339,7 +339,7 @@ export class Overworld implements Layer {
       this.load(map, x, y, dir);
       return async () => {};
     }
-    if (nuzlocke()) {
+    if (deadly()) {
       this.load(map, x, y, dir);
       return () => this.run(() => this.endRun());
     }

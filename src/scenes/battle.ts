@@ -545,7 +545,7 @@ class BattleView implements Layer {
       }
       const side = this.side(this.me);
       // Nuzlocke: a Nixie that faints is dead, so nothing wakes it (src/world/rules.ts)
-      const ok = (b: Battler, k: number): boolean => (it.revive ? b.hp <= 0 && !G.save.rules?.nuz : alive(b) && ((!!it.heal && b.hp < b.maxHp) || (!!it.cure && k === side.active && (b.c.poison ?? 0) > 0)));
+      const ok = (b: Battler, k: number): boolean => (it.revive ? b.hp <= 0 && !(G.save.rules?.nuz && !G.save.rules.nodeath) : alive(b) && ((!!it.heal && b.hp < b.maxHp) || (!!it.cure && k === side.active && (b.c.poison ?? 0) > 0)));
       if (!side.team.some(ok)) {
         await this.say('It would have no effect.', 900);
         return;

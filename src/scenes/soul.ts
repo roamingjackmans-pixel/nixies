@@ -42,19 +42,19 @@ export const SOUL_TEXT = {
   nameTaken: (name: string) => `Another pair is called ${name} already. That is how custody battles start. Pick another.`,
   namedFor: (kind: string, name: string, peer: string, from: string) => `${peer} named their Nixie from ${from} first, so your ${kind} is called ${name} too. Soul partners share a name.`,
   noRename: (name: string) => `Soul partners share a name, and it is for keeps. ${name} it is.`,
-  rulesNote: 'A Soullocke is a Nuzlocke already. These three are for both of you, and cannot be changed once the game starts. Talk it over first. Friendships have ended for less.',
+  rulesNote: 'A Soullocke is a Nuzlocke already. These are for both of you, and cannot be changed once the game starts. Talk it over first. Friendships have ended for less.',
   inviteTitle: 'SOULLOCKE: INVITE A FRIEND',
   joinTitle: 'SOULLOCKE: JOIN A FRIEND',
   code: 'ROOM CODE',
   tellNew: 'Your friend picks Soullocke on their title screen, then Join, and types this code.',
   tellBack: (peer: string): string => `${peer} picks Soullocke on their title screen, then Join, then their save. No code needed: you are friends now.`,
   findBack: (peer: string): string => `${peer} picks Soullocke on their title screen, then Host, then their save. You will find each other by yourselves.`,
-  reminder: 'The game only runs while you are both here. When a Nixie dies, so does its soul partner. If either party falls, the run is over for you both.',
+  reminder: (soft: boolean): string => (soft ? 'The game only runs while you are both here. When a Nixie faints, so does its soul partner. Nobody dies. Nobody gets off lightly either.' : 'The game only runs while you are both here. When a Nixie dies, so does its soul partner. If either party falls, the run is over for you both.'),
   noFriends: 'No friends on this account yet. After this you two will be, and will not need a code again.',
   typeCode: 'Type a room code',
   bound: (peer: string): string => `Your souls are bound. Where ${peer} goes, you go. It seemed like a good idea at the time.`,
   unreachable: 'Soullocke can\'t reach the server right now. Try again in a bit.',
-  offer: (h: Hello): string => `${h.name}'s Soullocke. Level cap: ${h.cap ? 'on' : 'off'}. Difficulty: ${h.hard ? 'Hardcore' : h.easy ? 'Cakewalk' : 'Normy'}. Double XP: ${h.xp2 ? 'on' : 'off'}. Bind your soul to theirs? It can never be undone.`,
+  offer: (h: Hello): string => `${h.name}'s Soullocke. Level cap: ${h.cap ? (h.cakes ? 'on, with endless cake' : 'on') : 'off'}. Difficulty: ${h.hard ? 'Hardcore' : h.easy ? 'Cakewalk' : 'Normy'}. Double XP: ${h.xp2 ? 'on' : 'off'}.${h.nodeath ? ' No deaths: fainting is only fainting.' : ''} Bind your soul to theirs? It can never be undone.`,
   fellAlone: (peer: string): string => `Your party fell last time, and ${peer} has not heard. Wait for them here, so the run ends for you both?`,
   waitFor: (peer: string): string => `Wait for ${peer}`,
   endAlone: 'End the run alone',
@@ -105,9 +105,9 @@ async function soulNew(host: boolean, slot: number): Promise<SoulStart | null> {
   // the host chooses the challenges for both; the joining player is shown them and says yes or no
   let rules: Rules = { cap: false, hard: false, nuz: true };
   if (host) {
-    const r = await rulesScreen(['cap', 'diff', 'xp2'], SOUL_TEXT.rulesTitle, SOUL_TEXT.rulesNote);
+    const r = await rulesScreen(['cap', 'diff', 'nodeath', 'xp2'], SOUL_TEXT.rulesTitle, SOUL_TEXT.rulesNote);
     if (!r) return null;
-    rules = { cap: r.cap, hard: r.hard, ...(r.easy ? { easy: true } : {}), nuz: true, ...(r.xp2 ? { xp2: true } : {}) };
+    rules = { cap: r.cap, hard: r.hard, ...(r.easy ? { easy: true } : {}), nuz: true, ...(r.xp2 ? { xp2: true } : {}), ...(r.cap && r.cakes ? { cakes: true } : {}), ...(r.nodeath ? { nodeath: true } : {}) };
   }
   const save = newSave(who.name, who.look, rules);
   save.soul = newSoul(host, host ? newId() : '');
@@ -141,7 +141,7 @@ async function linkUp(save: Save): Promise<boolean> {
   const s = save.soul!;
   closeSoul();
   const fresh = !s.partner;
-  const link = new SoulLink(s.host, { id: s.id || null, fresh, name: save.name, cap: save.rules.cap, hard: save.rules.hard, easy: !!save.rules.easy, xp2: !!save.rules.xp2 }, s.partner?.id ?? null);
+  const link = new SoulLink(s.host, { id: s.id || null, fresh, name: save.name, cap: save.rules.cap, hard: save.rules.hard, easy: !!save.rules.easy, xp2: !!save.rules.xp2, cakes: !!save.rules.cakes, nodeath: !!save.rules.nodeath }, s.partner?.id ?? null);
   soul.link = link;
   const reached = await waiting('Connecting', link.connect());
   if (!reached) {
@@ -163,6 +163,10 @@ async function linkUp(save: Save): Promise<boolean> {
     else delete save.rules.easy;
     if (link.me.xp2) save.rules.xp2 = true;
     else delete save.rules.xp2;
+    if (link.me.cap && link.me.cakes) save.rules.cakes = true;
+    else delete save.rules.cakes;
+    if (link.me.nodeath) save.rules.nodeath = true;
+    else delete save.rules.nodeath;
   }
   sfx('caught');
   if (fresh) await say(SOUL_TEXT.bound(link.peer.name), { style: 'dark' });
@@ -229,10 +233,10 @@ async function hostScreen(link: SoulLink, save: Save): Promise<boolean> {
         bigCode(c, link.code || '....', 13, 32);
         para(c, partner ? SOUL_TEXT.tellBack(partner.name) : SOUL_TEXT.tellNew, 84, 25, 142, { small: true });
         box(c, 6, 72, 228, 62, 'warm');
-        if (partner) para(c, SOUL_TEXT.reminder, 14, 80, 212, { small: true });
+        if (partner) para(c, SOUL_TEXT.reminder(!!save.rules.nodeath), 14, 80, 212, { small: true });
         else if (!rows.length) {
           para(c, SOUL_TEXT.noFriends, 14, 80, 212, { small: true });
-          para(c, SOUL_TEXT.reminder, 14, 102, 212, { small: true });
+          para(c, SOUL_TEXT.reminder(!!save.rules.nodeath), 14, 102, 212, { small: true });
         }
         else {
           tiny(c, 'OR INVITE A FRIEND', 14, 78, '#a08060');
@@ -329,7 +333,7 @@ async function joinScreen(link: SoulLink, save: Save): Promise<boolean> {
             ink(c, clip(label, 190), 23, y);
           });
         box(c, 6, 82, 228, 52, 'warm');
-        para(c, SOUL_TEXT.reminder, 14, 90, 212, { small: true });
+        para(c, SOUL_TEXT.reminder(!!save.rules.nodeath), 14, 90, 212, { small: true });
         const name = partner?.name ?? link.peer?.name ?? 'the host';
         const status = link.error || (!link.online ? `Connecting${dots(t)}` : link.inRoom ? `Found ${name}. Binding souls${dots(t)}` : partner ? `Looking for ${name}'s room${dots(t)}` : 'Ask your friend for their room code');
         tiny(c, clip(status.toUpperCase(), 236), W / 2, 139, link.error ? '#f8a0a0' : '#e8e0f8', 'center');
@@ -525,6 +529,9 @@ async function tell(e: Effect): Promise<void> {
     sfx('faint');
     if (e.fallen) await say(`${name} was waiting in the Play Pen when its soul partner fell. It has been laid to rest.`);
     else await say(`${name} drops where it stands. Its soul partner, ${peer}'s ${G.save.soul?.names[e.n.area ?? ''] ?? 'Nixie'}, has fallen, and ${name} went with it. Its moves stay in your deck until another takes its place at a Play Pen.`);
+  } else if (e.t === 'fainted') {
+    sfx('faint');
+    await say(`${name} keels over where it stands. Its soul partner, ${peer}'s ${name}, was knocked out, and ${name} is not about to let it nap alone.`);
   } else if (e.t === 'gone') {
     sfx('back');
     await say(`${peer} lost their one chance in ${area}, so the area is lost for you both. ${name} has to be let go. It waves, sort of. It does not understand either.`);
@@ -545,8 +552,9 @@ export async function settle(ow: Overworld): Promise<void> {
   soul.link?.sync();
   saveSoon(true);
   for (const e of fx) await tell(e);
-  // a party emptied by shared deaths is the partner's party falling: the run is over for both
-  if (wipedOut()) await ow.endRun(true);
+  // a party emptied by shared deaths is the partner's party falling: the run is over for both (with No deaths,
+  // a party knocked out by shared faints wakes at its last Care Club, as after any lost battle)
+  if (wipedOut()) await (G.save.rules?.nodeath ? ow.blackout() : ow.endRun(true));
 }
 
 /**

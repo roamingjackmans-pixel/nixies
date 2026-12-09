@@ -135,6 +135,16 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
     are `Soul.called` (by area, synced in `SoulState.called`; if both named one before hearing, the host's stands);
     `soulName` (scenes/soul.ts) asks, `shareNames` (game/soul.ts) applies the partner's. Older runs keep the
     nicknames they had as their pairs' names.
+  - No deaths (2026-12-08, `Rules.nodeath`, a Soullocke only; the host sets it): a Nixie that faints only faints,
+    but its soul partner is knocked out too (as soon as they are out of battle; only if it is in the party). Every
+    other Soullocke rule holds, except that a party that falls wakes at its last Care Club, as in a plain game, and
+    nothing is laid to rest. `deadly()` (world/rules.ts) is what a death or a run's end checks; `nuzlocke()` stays
+    true. Each side counts its faints by area from the battle's own `kos` (`Soul.kos`, sent as `SoulState.kos`);
+    the other knocks out its Nixie from there whenever the count passes `Soul.felt`, so a faint is felt once and a
+    Nixie knocked out that way never counts back. Revives work in battle.
+- Level cap is a dropdown of three (2026-12-08): Off, On and Endless cake (`Rules.cap` + `Rules.cakes`): the Bag
+  has a Birthday Cake that never runs out (`endless` in game/state.ts: `have` says 999, `take` and `give` do
+  nothing, the Bag shows x∞), and no shop sells or buys it. In any other game cakes are counted and sold as before.
 - Difficulty is a dropdown of three (2026-12-04): Cakewalk (`Rules.easy`), Normy (neither) and Hardcore
   (`Rules.hard`, which wins should a save have both). Cakewalk: every foe, wild or a tamer's, lower (`lowerLevel`),
   one notch sloppier (`EASIER` in game/ai.ts; wild Nixies get `'easy'`), and worth experience as if five levels

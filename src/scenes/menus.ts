@@ -14,7 +14,7 @@ import { TINY, measure } from '../engine/font';
 import { ask, choose, hint, para, pickScreen, say, TAPPED, toast, uiOpts } from '../engine/ui';
 import { EV_MAX, addBond, allStats, evolvesInto, gainXp, maxHp, nameOf, xpFor } from '../game/calc';
 import { STAT_COLUMNS, count, favouriteMove, grouped, statValue } from '../game/records';
-import { G, PARTY_MAX, dexCounts, flag, give, have, setFlag, stamps, take } from '../game/state';
+import { G, PARTY_MAX, dexCounts, endless, flag, give, have, setFlag, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie } from '../game/types';
 import { INSTALL_TEXT, installOffer, promptInstall } from '../net/install';
 import { UPDATE_TEXT, switchNow, updateWaiting } from '../net/update';
@@ -369,7 +369,7 @@ export async function bagScreen(): Promise<void> {
           const y = 24 + k * 12;
           if (top + k === i) text(c, '▶', 8, y + 1, { color: '#e04848' });
           ink(c, itemLabel(it.id).slice(0, 22), 16, y);
-          if (it.pocket !== 'key' && it.pocket !== 'tapes') ink(c, `x${have(it.id)}`, 152, y, { align: 'right' });
+          if (it.pocket !== 'key' && it.pocket !== 'tapes') ink(c, endless(it.id) ? 'x∞' : `x${have(it.id)}`, 152, y, { align: 'right' });
         }
         const it = list[i];
         if (it) {
@@ -814,6 +814,9 @@ async function cardTab(): Promise<TabGo> {
           ? [s.rules?.cap ? (cap ? `CAP ${cap}` : 'CAP') : '', s.rules?.hard ? 'HARDCORE' : s.rules?.easy ? 'CAKEWALK' : '', s.rules?.xp2 ? 'DOUBLE XP' : '', 'SOULLOCKE'].filter(Boolean).join('  ')
           : [s.rules?.cap ? (cap ? `LEVEL CAP ${cap}` : 'LEVEL CAP') : '', s.rules?.hard ? 'HARDCORE' : s.rules?.easy ? 'CAKEWALK' : '', s.rules?.nuz ? 'NUZLOCKE' : ''].filter(Boolean).join('  ');
         if (rules) tiny(c, rules, 224, 39, '#c03030', 'right');
+        // and the two that change what the others mean, on a line of their own
+        const more = [s.rules?.cap && s.rules.cakes ? 'ENDLESS CAKE' : '', s.rules?.nodeath ? 'NO DEATHS' : ''].filter(Boolean).join('  ');
+        if (more) tiny(c, more, 224, 46, '#c03030', 'right');
         tiny(c, `MEMBER NO. ${s.id}`, 16, 39, '#606878');
         ink(c, `Coins: ${s.money}`, 16, 50);
         ink(c, `Played: ${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`, 16, 62);

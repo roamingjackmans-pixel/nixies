@@ -197,14 +197,14 @@ describe('what the new screens say', () => {
     const { OVER_TEXT } = await import('../../src/scenes/funeral');
     const { SOUL_TEXT } = await import('../../src/scenes/soul');
     const { SLOT_TEXT } = await import('../../src/scenes/title');
-    const hello = { t: 'soul', v: 1, id: 'x', fresh: true, name: 'Josephine', cap: true, hard: false, xp2: true, fc: '1234' };
+    const hello = { t: 'soul', v: 1, id: 'x', fresh: true, name: 'Josephine', cap: true, hard: false, xp2: true, cakes: true, nodeath: true, fc: '1234' };
     const lines: string[] = [];
     for (const group of [OVER_TEXT, SOUL_TEXT, SLOT_TEXT]) {
       for (const v of Object.values(group)) lines.push(typeof v === 'string' ? v : (v as (a: never, b: never) => string)((group === SOUL_TEXT && v === SOUL_TEXT.offer ? hello : group === SLOT_TEXT ? 3 : 'Josephine') as never, 'Joe, 2 stamps' as never));
     }
     for (const s of lines) for (const ch of s) expect(hasGlyph(ch), `"${ch}" in "${s}"`).toBe(true);
     // the ones drawn in the tiny font
-    for (const s of [SOUL_TEXT.slotHint, SOUL_TEXT.code, SOUL_TEXT.gateQuit, SOUL_TEXT.gateSure, SOUL_TEXT.tellNew, SOUL_TEXT.reminder, SOUL_TEXT.noFriends, SOUL_TEXT.tellBack('Josephine'), SOUL_TEXT.findBack('Josephine'), SLOT_TEXT.loadHint])
+    for (const s of [SOUL_TEXT.slotHint, SOUL_TEXT.code, SOUL_TEXT.gateQuit, SOUL_TEXT.gateSure, SOUL_TEXT.tellNew, SOUL_TEXT.reminder(false), SOUL_TEXT.reminder(true), SOUL_TEXT.noFriends, SOUL_TEXT.tellBack('Josephine'), SOUL_TEXT.findBack('Josephine'), SLOT_TEXT.loadHint])
       for (const ch of s.toUpperCase()) expect(ch === ' ' || hasGlyph(ch, TINY), `"${ch}" in "${s}"`).toBe(true);
   });
 });

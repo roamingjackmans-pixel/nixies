@@ -264,7 +264,7 @@ export async function slotScreen(mode: 'load' | 'new' | 'soul', saves: (Save | n
           ink(c, where[i]!, 224, y + 3, { align: 'right', color: '#3868b0', ...dim });
           tiny(c, `${st} STAMP${st === 1 ? '' : 'S'}   ${s.caught.length} NIXIES   ${Math.floor(mins / 60)}H ${String(mins % 60).padStart(2, '0')}M`, 34, y + 15, fits(s) ? '#606878' : '#a0a0a8');
           // the challenge rules it was started with: a Soullocke (and which side of it), or a Nuzlocke
-          const tags = [s.soul ? (mode !== 'soul' ? 'SOUL' : s.soul.host ? 'HOST' : 'JOIN') : s.rules?.nuz ? 'NUZ' : '', s.rules?.hard ? 'HARD' : s.rules?.easy ? 'CAKE' : '', s.rules?.cap ? 'CAP' : '', s.rules?.xp2 ? '2XP' : ''].filter(Boolean).join(' ');
+          const tags = [s.soul ? (mode !== 'soul' ? 'SOUL' : s.soul.host ? 'HOST' : 'JOIN') : s.rules?.nuz ? 'NUZ' : '', s.rules?.hard ? 'HARD' : s.rules?.easy ? 'CAKE' : '', s.rules?.cap ? (s.rules.cakes ? 'CAP+' : 'CAP') : '', s.rules?.xp2 ? '2XP' : ''].filter(Boolean).join(' ');
           if (tags) tiny(c, tags, 224, y + 15, fits(s) ? '#c03030' : '#a0a0a8', 'right');
         }
         hint(c, mode === 'load' ? SLOT_TEXT.loadHint : mode === 'soul' ? SOUL_TEXT.slotHint : SLOT_TEXT.newHint);
@@ -529,24 +529,31 @@ function lookPreview(c: Ctx, i: number): void {
   c.drawImage(charSprite(`player${i}`, dir, frame), 43, 78 - CH_TOP * 3, CH_W * 3, CH_H * 3);
 }
 
+/** the rows of a new game's challenges that are a dropdown: what each choice is (RULE_TEXT), its label, and the plain one */
+const DROPS = {
+  cap: { name: 'Level cap', keys: ['capOff', 'cap', 'cakes'], labels: ['Off', 'On', 'Endless cake'], plain: 0 },
+  diff: { name: 'Difficulty', keys: DIFFS, labels: DIFFS.map((d) => RULE_TEXT[d].name), plain: 1 },
+} as const;
+type Drop = keyof typeof DROPS;
+const isDrop = (k: string): k is Drop => k in DROPS;
+
 /**
- * New game: the three challenge rules, each on or off, then Start. Once chosen they cannot be changed for this save
- * (src/world/rules.ts). Resolves null if the player backs out. A Soullocke offers two of them (`keys`), under its
- * own title, with `note` on Start: it is a Nuzlocke already.
+ * A new game's challenges (src/world/rules.ts): on / off toggles, and two dropdowns of three, Level cap (Off, On,
+ * Endless cake) and Difficulty (Cakewalk, Normy, Hardcore): A opens the list, left and right step through it. Once
+ * chosen they cannot be changed for this save. `keys` are the rows, in order (a Soullocke has its own, under its own
+ * title, with `note` on Start: it is a Nuzlocke already); null if B backs out.
  */
-/**
- * A new game's challenges: on / off toggles, and Difficulty, a dropdown of three (Cakewalk, Normy, Hardcore: A opens
- * the list, left and right step through it). `keys` are the rows, in order; null if B backs out.
- */
-export async function rulesScreen(keys: readonly ('cap' | 'diff' | 'nuz' | 'xp2')[] = ['cap', 'diff', 'nuz'], title = 'NEW GAME: CHALLENGES', note = 'These cannot be changed once the game starts. Choose carefully. Your future self is watching, and they look tired.'): Promise<Rules | null> {
+export async function rulesScreen(keys: readonly ('cap' | 'diff' | 'nuz' | 'xp2' | 'nodeath')[] = ['cap', 'diff', 'nuz'], title = 'NEW GAME: CHALLENGES', note = 'These cannot be changed once the game starts. Choose carefully. Your future self is watching, and they look tired.'): Promise<Rules | null> {
   const on: Rules = { ...NO_RULES };
-  // Normy unless changed
-  let diff = 1;
+  // each dropdown on its plain choice unless changed (no cap, Normy)
+  const pick: Record<Drop, number> = { cap: DROPS.cap.plain, diff: DROPS.diff.plain };
   const soul = !keys.includes('nuz');
   const last = keys.length;
-  const rowY = (row: number): number => 28 + row * 18;
-  // the whole screen, with the cursor on row `i` and difficulty `d` shown (the dropdown previews what it is on)
-  const paint = (c: Ctx, i: number, d: number, open = false): void => {
+  // five rows (a Soullocke's four and Start) sit closer together
+  const step = last > 3 ? 14 : 18;
+  const rowY = (row: number): number => (step < 18 ? 25 : 28) + row * step;
+  // the whole screen, with the cursor on row `i` (an open dropdown previews choice `j` on its row)
+  const paint = (c: Ctx, i: number, open = -1): void => {
     rect(c, 0, 0, W, H, soul ? '#4a3868' : '#3a6ea5');
     for (let y = 0; y < H; y += 8) rect(c, 0, y, W, 1, soul ? '#3e2e5a' : '#2c5888');
     rect(c, 0, 0, W, 14, soul ? '#241c40' : '#283848');
@@ -555,9 +562,10 @@ export async function rulesScreen(keys: readonly ('cap' | 'diff' | 'nuz' | 'xp2'
     keys.forEach((k, row) => {
       const y = rowY(row);
       if (row === i) text(c, '▶', 14, y + 1, { color: '#e04848' });
-      if (k === 'diff') {
-        ink(c, 'Difficulty', 24, y);
-        if (!open) ink(c, `${RULE_TEXT[DIFFS[d]!].name} ▼`, 222, y, { align: 'right', color: d === 1 ? '#3868b0' : '#c03030' });
+      if (isDrop(k)) {
+        const d = DROPS[k];
+        ink(c, d.name, 24, y);
+        if (!(open >= 0 && row === i)) ink(c, `${d.labels[pick[k]]} ▼`, 222, y, { align: 'right', color: pick[k] === d.plain ? '#3868b0' : '#c03030' });
         return;
       }
       ink(c, RULE_TEXT[k].name, 24, y);
@@ -568,8 +576,8 @@ export async function rulesScreen(keys: readonly ('cap' | 'diff' | 'nuz' | 'xp2'
     ink(c, 'Start', 24, y, { color: '#2868b0' });
     box(c, 6, 98, 228, 48, 'warm');
     const k = keys[i];
-    para(c, i >= last || !k ? note : k === 'diff' ? RULE_TEXT[DIFFS[d]!].text : RULE_TEXT[k].text, 14, 104, 212, { small: true });
-    hint(c, i >= last ? 'A: START   B: BACK' : k === 'diff' ? (open ? 'A: CHOOSE   B: KEEP IT' : 'A: CHOOSE   ◀▶ CHANGE   B: BACK') : '◀▶ ON / OFF   B: BACK');
+    para(c, i >= last || !k ? note : isDrop(k) ? RULE_TEXT[DROPS[k].keys[open >= 0 ? open : pick[k]]!].text : RULE_TEXT[k].text, 14, 104, 212, { small: true });
+    hint(c, i >= last ? 'A: START   B: BACK' : k && isDrop(k) ? (open >= 0 ? 'A: CHOOSE   B: KEEP IT' : 'A: CHOOSE   ◀▶ CHANGE   B: BACK') : '◀▶ ON / OFF   B: BACK');
   };
   // on Start: A straight through is a normal game; the rules are one step up
   let cur = last;
@@ -579,22 +587,23 @@ export async function rulesScreen(keys: readonly ('cap' | 'diff' | 'nuz' | 'xp2'
       start: cur,
       lr: true,
       onMove: (i) => (cur = i),
-      rect: (i) => [10, 24 + i * 18, 220, 16],
-      draw: (c, i) => paint(c, i, diff),
+      rect: (i) => [10, rowY(i) - 4, 220, step - 2],
+      draw: (c, i) => paint(c, i),
     });
     if (r === -1) return null;
     if (cur < last) {
       const k = keys[cur]!;
-      if (k === 'diff') {
+      if (isDrop(k)) {
+        const d = DROPS[k];
         if (r === -10 || r === -11) {
-          const to = Math.max(0, Math.min(DIFFS.length - 1, diff + (r === -10 ? -1 : 1)));
-          if (to !== diff) sfx('move');
-          diff = to;
+          const to = Math.max(0, Math.min(d.keys.length - 1, pick[k] + (r === -10 ? -1 : 1)));
+          if (to !== pick[k]) sfx('move');
+          pick[k] = to;
         } else if (r >= 0) {
           // the dropdown, opened where the choice is shown
           const row = cur;
-          const k2 = await choose(DIFFS.map((d) => RULE_TEXT[d].name), { x: 230, right: true, y: rowY(row) - 4, start: diff, cancel: diff, under: (c, j) => paint(c, row, j, true) });
-          if (k2 >= 0) diff = k2;
+          const k2 = await choose([...d.labels], { x: 230, right: true, y: rowY(row) - 4, start: pick[k], cancel: pick[k], under: (c, j) => paint(c, row, j) });
+          if (k2 >= 0) pick[k] = k2;
         }
         continue;
       }
@@ -605,11 +614,13 @@ export async function rulesScreen(keys: readonly ('cap' | 'diff' | 'nuz' | 'xp2'
       continue;
     }
     if (r < 0) continue;
-    if (diff === 2) on.hard = true;
-    else on.hard = false;
-    if (diff === 0) on.easy = true;
+    on.cap = pick.cap > 0;
+    if (pick.cap === 2) on.cakes = true;
+    else delete on.cakes;
+    on.hard = pick.diff === 2;
+    if (pick.diff === 0) on.easy = true;
     else delete on.easy;
-    const picked = keys.filter((k) => (k === 'diff' ? diff !== 1 : on[k])).map((k) => RULE_TEXT[k === 'diff' ? DIFFS[diff]! : k].name);
+    const picked = keys.filter((k) => (isDrop(k) ? pick[k] !== DROPS[k].plain : on[k])).map((k) => RULE_TEXT[isDrop(k) ? DROPS[k].keys[pick[k]]! : k].name);
     if (picked.length && !(await ask(`Start with ${picked.join(', ')}? It can never be changed for this game.`, {}, false))) continue;
     return on;
   }

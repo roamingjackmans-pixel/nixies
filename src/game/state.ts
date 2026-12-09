@@ -7,7 +7,7 @@ import { Rng, hash } from './rng';
 import { STARTER, cleanSoul, type Soul } from './soul';
 import type { Daycare, Egg, Nixie } from './types';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 export const PARTY_MAX = 4;
 /** how many the Play Pen holds (500 since 2026-12-06: a full pen is about 140 KB of save, 36 KB in the cloud) */
 export const PEN_MAX = 500;
@@ -44,6 +44,8 @@ export function cleanParties(raw: unknown, party: Nixie[]): SavedParty[] {
  * (src/world/trainers.ts). easy: Cakewalk, the other end: lower foes who play sloppier and are worth more experience
  * (world/trainers.ts CAKE); never with hard. Neither is Normy, the game as it was made. nuz: Nuzlocke, one Nixie per area and death on fainting (src/game/rules.ts). xp2: Double
  * XP, every source of experience gives twice as much (offered when a Soullocke is started, for both players).
+ * cakes: with cap, a Birthday Cake that never runs out and that no shop buys (version 9). nodeath: a Soullocke where
+ * a Nixie that faints only faints, and takes its soul partner down with it (version 9; src/game/soul.ts).
  */
 export interface Rules {
   cap: boolean;
@@ -51,6 +53,8 @@ export interface Rules {
   easy?: boolean;
   nuz: boolean;
   xp2?: boolean;
+  cakes?: boolean;
+  nodeath?: boolean;
 }
 export const NO_RULES: Rules = { cap: false, hard: false, nuz: false };
 
@@ -247,6 +251,9 @@ export function migrate(raw: unknown): Save | null {
     s.soul = soul;
     s.rules.nuz = true;
   } else delete s.soul;
+  // version 9: the Level cap with endless cake, and the Soullocke without deaths (no such key: off)
+  if (!s.rules.cakes || !s.rules.cap) delete s.rules.cakes;
+  if (!s.rules.nodeath || !s.soul) delete s.rules.nodeath;
   // version 7: the game's own clock. A save from before it opens at two in the afternoon, like a new game
   s.time = Number.isFinite(s.time) ? Math.max(0, Math.min(1439.99, s.time)) : START_TIME;
   // version 8: saved parties. A save from before them has its party as Party 1, and nine empty ones
@@ -297,12 +304,16 @@ export function stat(k: string, add = 1): void {
   G.save.stats[k] = (G.save.stats[k] ?? 0) + add;
 }
 
-export const have = (id: string): number => G.save.bag[id] ?? 0;
+/** the Birthday Cake that never runs out: the Level cap with endless cake (Rules.cakes); no shop buys it */
+export const endless = (id: string): boolean => id === 'birthdaycake' && !!G.save.rules?.cap && !!G.save.rules.cakes;
+export const have = (id: string): number => (endless(id) ? 999 : G.save.bag[id] ?? 0);
 export function give(id: string, n = 1): void {
   if (!ITEMS[id]) throw new Error(`no item ${id}`);
+  if (endless(id)) return;
   G.save.bag[id] = Math.min(999, have(id) + n);
 }
 export function take(id: string, n = 1): boolean {
+  if (endless(id)) return true;
   const cur = have(id);
   if (cur < n) return false;
   if (cur === n) delete G.save.bag[id];

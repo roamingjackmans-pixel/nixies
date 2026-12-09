@@ -1,7 +1,8 @@
 // The challenge rules a save can be started with (New game, never changed afterwards; G.save.rules):
 //
 // - Level cap: Nixies stop gaining experience at the top level of the next Master Tamer's team (after the eighth,
-//   the Champion's), and there is no cap once you are Champion.
+//   the Champion's), and there is no cap once you are Champion. With endless cake (Rules.cakes) the Bag has a Birthday
+//   Cake that never runs out, to feed a Nixie up to the cap, and no shop buys or sells it.
 // - Hardcore: stronger tamer teams who play better (src/world/trainers.ts).
 // - Nuzlocke: only the first wild Nixie you meet in each area can be befriended (a kind you already have does not
 //   count: keep looking), a cave is one area however many floors it has, and a Nixie that faints is dead. Nothing
@@ -9,7 +10,9 @@
 //   If the whole party falls, the run is over: it goes to the Memorial on the title screen and its slot is emptied.
 // - Double XP (offered when a Soullocke is started, for both players): every source of experience gives twice as much.
 // - Soullocke (its own mode, Save.soul): a Nuzlocke two friends play together, their runs tied area by area
-//   (src/game/soul.ts). The Nuzlocke rules above all hold, and nuzlocke() is true for it.
+//   (src/game/soul.ts). The Nuzlocke rules above all hold, and nuzlocke() is true for it. With No deaths
+//   (Rules.nodeath) a Nixie that faints only faints, but its soul partner faints too, wherever it is; a party that
+//   falls wakes at its last Care Club, as in a plain game. Everything else is still a Soullocke: deadly() is false.
 import { species } from '../data/species';
 import { nameOf } from '../game/calc';
 import { STARTER, shut } from '../game/soul';
@@ -22,11 +25,14 @@ import { trainer } from './trainers';
 
 /** what each rule is, for the New game screen and the Tamer Card */
 export const RULE_TEXT = {
+  capOff: { name: 'Off', short: '', text: 'No Level cap. Grind to 100 before the first Master Tamer if you like. Nobody will stop you. Nobody will be impressed.' },
   cap: { name: 'Level cap', short: 'LEVEL CAP', text: 'Your Nixies stop gaining experience at the level of the strongest Nixie the next Master Tamer has. No cap once you are Champion. No more turning up to a knife fight with a tank.' },
+  cakes: { name: 'Level cap with endless cake', short: 'CAP AND CAKE', text: 'The Level cap, and a Birthday Cake that never runs out: feed any Nixie up to the cap whenever you like. Skip the grind, keep the fair fight. No shop buys it. You cannot sell an endless cake. Nice try.' },
   hard: { name: 'Hardcore', short: 'HARDCORE', text: 'Tamers have stronger teams and play much better. It takes a well-built team to beat each Master Tamer and the League. They have been practising. You have been reading this.' },
   normy: { name: 'Normy', short: 'NORMY', text: 'The game as it was made. Tamers mostly know what they are doing, and so, mostly, do you.' },
   easy: { name: 'Cakewalk', short: 'CAKEWALK', text: 'Wild Nixies and tamers are a few levels lower and play sloppier, and every Nixie you beat gives experience as if it were five levels higher. For people with jobs.' },
   xp2: { name: 'Double XP', short: 'DOUBLE XP', text: 'Everything that gives experience gives twice as much, for both of you: every battle, and every Birthday Cake. Half the grinding. The same number of funerals.' },
+  nodeath: { name: 'No deaths', short: 'NO DEATHS', text: 'A Nixie that faints only faints: no funerals. Its soul partner still faints with it, wherever it is, and the rest of the Soullocke holds. A party that falls wakes at its last Care Club. Still friends. Probably.' },
   nuz: { name: 'Nuzlocke', short: 'NUZLOCKE', text: 'Only the first Nixie you meet in each area can be befriended. A Nixie that faints is dead. Lose your whole party and the run is over. Bring tissues. Bring a shovel.' },
 };
 
@@ -86,6 +92,8 @@ export function wildAreas(soul = false): string[] {
 }
 
 export const nuzlocke = (): boolean => !!G.save.rules?.nuz;
+/** a Nixie that faints dies, and losing the whole party ends the run: a Nuzlocke, but not a Soullocke with No deaths */
+export const deadly = (): boolean => nuzlocke() && !G.save.rules?.nodeath;
 /** Soullocke: this save is one half of a run two friends play together */
 export const soullocke = (): boolean => !!G.save.soul;
 /** Soullocke: the partner's tamer name, for messages */
@@ -174,8 +182,20 @@ export function whyNot(chance: 'dupe' | 'done' | 'shut', mapId: string): string 
 
 // ------------------------------------------------------------------ Nuzlocke deaths
 
-/** after a battle: every Nixie of yours that fainted is dead (Nuzlocke only); returns the ones that just died */
-export function markDead(how: string): Nixie[] {
+/**
+ * After a battle: every Nixie of yours that fainted is dead (Nuzlocke only); returns the ones that just died.
+ * A Soullocke with No deaths counts the faints instead, by area, for the partner's game (Soul.kos): `fell` is the
+ * uid of each of yours knocked out in the battle, once for every time (one revived in it can fall again).
+ */
+export function markDead(how: string, fell: readonly string[] = []): Nixie[] {
+  const soul = G.save.soul;
+  if (soul && G.save.rules?.nodeath) {
+    for (const uid of fell) {
+      const area = G.save.party.find((n) => n.uid === uid)?.area;
+      if (area) soul.kos[area] = (soul.kos[area] ?? 0) + 1;
+    }
+    return [];
+  }
   if (!nuzlocke()) return [];
   const died: Nixie[] = [];
   for (const n of G.save.party) {

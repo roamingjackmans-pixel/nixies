@@ -358,6 +358,73 @@ describe('the same team of four', () => {
   });
 });
 
+describe('No deaths (Rules.nodeath)', () => {
+  beforeEach(() => {
+    host.rules.nodeath = true;
+    guest.rules.nodeath = true;
+    for (const s of [host, guest]) for (const [k, area] of [STARTER, 'route1', 'route2', 'route3'].entries()) s.party.push(nix(area, k + 1));
+    sync();
+  });
+
+  it('a Nixie that falls in a battle does not die, and knocks out its soul partner once', () => {
+    G.save = host;
+    const n = host.party[1]!;
+    n.hp = 0;
+    // it fell twice in that battle (revived in between), and once more in the next
+    expect(markDead('fell', [n.uid, n.uid])).toEqual([]);
+    expect(n.dead).toBeUndefined();
+    expect(host.soul!.kos).toEqual({ route1: 2 });
+    expect(stateOf(host).kos).toEqual({ route1: 2 });
+    const fx = sync();
+    expect(fx.guest).toEqual([{ t: 'fainted', n: guest.party[1] }]);
+    expect(guest.party[1]!.hp).toBe(0);
+    expect(guest.party[1]!.dead).toBeUndefined();
+    // the partner's knocked-out Nixie is not counted as a faint of theirs: nothing comes back
+    expect(fx.host).toEqual([]);
+    expect(guest.soul!.kos).toEqual({});
+    // healed, it is not knocked out again by the same faint, however often it is heard
+    guest.party[1]!.hp = maxHp(guest.party[1]!);
+    expect(sync().guest).toEqual([]);
+    expect(unsettled(guest)).toBe(false);
+    // a new faint is felt
+    markDead('fell', [n.uid]);
+    expect(unsettled(guest)).toBe(false);
+    take(guest, stateOf(host));
+    expect(unsettled(guest)).toBe(true);
+    expect(reconcile(guest, rest)).toEqual([{ t: 'fainted', n: guest.party[1] }]);
+  });
+
+  it('an older copy of the count does not undo a faint, and a count that is not a whole number is not believed', () => {
+    G.save = host;
+    markDead('fell', [host.party[2]!.uid]);
+    sync();
+    take(guest, { kos: { route2: 0 } });
+    expect(guest.soul!.theirKos).toEqual({ route2: 1 });
+    expect(cleanState({ kos: { route1: 1.5, route2: -1, 'bad key!': 3, route3: 2 } }).kos).toEqual({ route3: 2 });
+  });
+
+  it('a whole party knocked out is not the end, and nothing is laid to rest', () => {
+    G.save = guest;
+    markDead('fell', guest.party.map((n) => n.uid));
+    for (const n of guest.party) n.hp = 0;
+    sync();
+    expect(host.party.every((n) => n.hp === 0 && !n.dead)).toBe(true);
+    expect(host.fallen).toEqual([]);
+    expect(host.soul!.over).toBeUndefined();
+  });
+
+  it('a save keeps the rule and its counts, and the rule needs a Soullocke', () => {
+    host.soul!.kos = { route1: 3 };
+    host.soul!.felt = { route2: 1 };
+    const back = migrate(JSON.parse(JSON.stringify(host)));
+    expect(back!.rules.nodeath).toBe(true);
+    expect(back!.soul!.kos).toEqual({ route1: 3 });
+    expect(back!.soul!.felt).toEqual({ route2: 1 });
+    const plain = newSave('Cy', 0, { cap: false, hard: false, nuz: true, nodeath: true });
+    expect(migrate(JSON.parse(JSON.stringify(plain)))!.rules.nodeath).toBeUndefined();
+  });
+});
+
 describe('the end, and what is saved', () => {
   it('a Nixie only leaves the joined party when another takes its place', () => {
     for (const s of [host, guest]) for (const [k, area] of [STARTER, 'route1', 'route2', 'route3'].entries()) s.party.push(nix(area, k + 1));
@@ -382,7 +449,7 @@ describe('the end, and what is saved', () => {
     expect(st.names.route1).toBe('Chompy the M');
     expect(st.party).toEqual(['route1', 'a', 'b', 'c']);
     expect(st.over).toBe(2);
-    expect(cleanState(null)).toEqual({ marks: {}, names: {}, called: {}, party: [], over: 0 });
+    expect(cleanState(null)).toEqual({ marks: {}, names: {}, called: {}, party: [], over: 0, kos: {} });
     expect(cleanState({ called: { route1: 'Bub\u0007 the Unpronounceable', 'bad key!': 'x', route2: '   ' } }).called).toEqual({ route1: 'Bub the Unpr' });
   });
 
@@ -393,8 +460,8 @@ describe('the end, and what is saved', () => {
     host.rules.nuz = false;
     const back = migrate(JSON.parse(JSON.stringify(host)))!;
     expect(back.v).toBe(SAVE_VERSION);
-    expect(back.soul).toEqual(host.soul);
-    expect(back.rules.nuz).toBe(true);
+    expect(back!.soul).toEqual(host.soul);
+    expect(back!.rules.nuz).toBe(true);
     expect(back.party[0]!.area).toBe(STARTER);
     // a save from before Soullocke has no soul block, and junk is not one
     const old = JSON.parse(JSON.stringify(newSave('Old'))) as Record<string, unknown>;

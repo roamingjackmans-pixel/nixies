@@ -12,7 +12,7 @@ import { PICK_INTERRUPTED, ask, choose, closeSay, fadeIn, hint, para, pickNumber
 import { addBond, evolvesInto, ivRating, maxHp, nameOf } from '../game/calc';
 import { count } from '../game/records';
 import { clearSeat, fillFromParty, makeActive, partyName, renameParty, seats, setSeat, tidyParties, whyNotActive, type Seat } from '../game/parties';
-import { G, PARTIES, PARTY_MAX, PARTY_NAME_MAX, PEN_MAX, give, have, healParty, stamps, take } from '../game/state';
+import { G, PARTIES, PARTY_MAX, PARTY_NAME_MAX, PEN_MAX, endless, give, have, healParty, stamps, take } from '../game/state';
 import { STAT_NAMES, STATS, type Nixie, type StyleId } from '../game/types';
 import { shopStock, tapeStock } from '../world/maps';
 import { layToRest, lightHere } from '../world/rules';
@@ -666,7 +666,9 @@ async function editActive(soul?: PenSoul): Promise<void> {
 const single = (id: string): boolean => ITEMS[id]!.pocket === 'tapes' || !!ITEMS[id]!.gear;
 const owned = (id: string): boolean => single(id) && (have(id) > 0 || G.save.daycare.gear.includes(id));
 
-export async function buyList(ids: string[], title: string, who: string): Promise<void> {
+export async function buyList(all: string[], title: string, who: string): Promise<void> {
+  // nobody sells you what you already have without end (Rules.cakes)
+  const ids = all.filter((id) => !endless(id));
   let cur = 0;
   for (;;) {
     const r = await pickScreen({
@@ -731,7 +733,8 @@ async function sellList(who: string): Promise<void> {
   for (;;) {
     const ids = Object.keys(G.save.bag).filter((id) => {
       const it = ITEMS[id];
-      return it && it.pocket !== 'key' && it.pocket !== 'tapes' && (it.sell || it.price);
+      // the endless Birthday Cake is not for sale (Rules.cakes)
+      return it && it.pocket !== 'key' && it.pocket !== 'tapes' && (it.sell || it.price) && !endless(id);
     });
     if (!ids.length) {
       await say('You have nothing I\'d pay for.', { who });

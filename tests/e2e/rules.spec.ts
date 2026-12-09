@@ -3,7 +3,7 @@
 // SHOTS=<folder> also saves pictures of the new screens there.
 import { expect, test, type Page } from '@playwright/test';
 
-type Rules = { cap?: boolean; hard?: boolean; easy?: boolean; nuz?: boolean };
+type Rules = { cap?: boolean; cakes?: boolean; hard?: boolean; easy?: boolean; nuz?: boolean };
 type Nixie = { sp: number; lv: number; hp: number; xp: number; ev: number[]; dead?: string; nick?: string };
 type Save = {
   rules: { cap: boolean; hard: boolean; nuz: boolean };
@@ -73,9 +73,17 @@ async function newGameWith(page: Page, rules: Rules, name = 'Joe'): Promise<stri
   await expect.poll(() => title<string>('t.top().kind')).toBe('other');
   await page.waitForTimeout(300);
   for (let i = 0; i < 3; i++) await key(page, 'ArrowUp');
-  // (the middle row is Difficulty, a dropdown on Normy: right is Hardcore, and A opens the list of all three)
+  // (the top two rows are dropdowns: Level cap on Off, right is On; Difficulty on Normy, right is Hardcore; A opens
+  // the list of all three)
   for (const k of ['cap', 'hard', 'nuz'] as const) {
-    if (k === 'hard' && rules.easy) {
+    if (k === 'cap' && rules.cakes) {
+      await key(page, 'z', 400);
+      expect(await title<string[]>('t.top().labels || []')).toEqual(['Off', 'On', 'Endless cake']);
+      await key(page, 'ArrowDown');
+      await key(page, 'ArrowDown');
+      await shot(page, 'challenges-cap-dropdown');
+      await key(page, 'z', 400);
+    } else if (k === 'hard' && rules.easy) {
       await key(page, 'z', 400);
       expect(await title<string[]>('t.top().labels || []')).toEqual(['Cakewalk', 'Normy', 'Hardcore']);
       await key(page, 'ArrowUp');
@@ -238,6 +246,18 @@ test('Hardcore Nuzlocke: losing the whole party ends the run, which goes to the 
 test('no challenges: straight through the Challenges screen is a normal game', async ({ page }) => {
   const errors = await newGameWith(page, {});
   expect(await bot(page, 'b.G.save.rules')).toEqual({ cap: false, hard: false, nuz: false });
+  expect(errors).toEqual([]);
+});
+
+test('Level cap with endless cake, from the Level cap dropdown: a cake that never runs out, and no shop takes it', async ({ page }) => {
+  const errors = await newGameWith(page, { cap: true, cakes: true }, 'Glutton');
+  expect(await bot(page, 'b.G.save.rules')).toEqual({ cap: true, cakes: true, hard: false, nuz: false });
+  expect(await bot(page, 'b.G.save.bag')).toEqual({});
+  // the Bag has one anyway, and always will
+  await key(page, 'm', 500);
+  expect(await bot(page, 'b.menu("Bag")')).toBe(true);
+  await page.waitForTimeout(500);
+  await shot(page, 'bag-endless-cake');
   expect(errors).toEqual([]);
 });
 
