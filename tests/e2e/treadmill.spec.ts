@@ -49,6 +49,7 @@ test('the Snack Chef gives the Treadmill; running on it lays an egg and hatches 
     const n = JSON.parse(JSON.stringify(pair[0]));
     n.uid = 'egg-test';
     n.lv = 1;
+    n.temp = 4; // Stubborn: + Defense, - Attack, marked on the genes card
     s.eggs.push({ n, left: 150, total: 150 });
   })()`);
   expect(await bot(page, 'b.G.save.party.length')).toBe(1);

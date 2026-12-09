@@ -2,7 +2,7 @@
 // hatching. The rules are in src/game/breed.ts; this file is only what you see and choose.
 import { eggSprite, nixieIcon, nixieSprite } from '../art/sprites';
 import { GROUPS } from '../data/breeding';
-import { ITEMS } from '../data/items';
+import { ITEMS, TEMPERAMENTS } from '../data/items';
 import { MOVES } from '../data/moves';
 import { species } from '../data/species';
 import { STYLES } from '../data/styles';
@@ -360,12 +360,17 @@ export async function eggScreen(): Promise<void> {
 /** an egg hatches: the show, a nickname, and the baby joins you (or goes to the Play Pen). `place`: where you are. */
 /** a newly hatched Nixie's genes, graded D to S as everywhere else (the numbers stay hidden) */
 function drawGenes(c: Ctx, n: Nixie): void {
+  // its temperament helps one stat (+) and holds back another (-); a neutral one (up = down) marks nothing
+  const tm = TEMPERAMENTS[n.temp];
+  const odd = !!tm && tm.up !== tm.down;
   box(c, 6, 6, 104, 96, 'warm');
   lit(c, 'GENES', 14, 11);
   STATS.forEach((st, i) => {
     const y = 26 + i * 12;
     const v = n.iv[i] ?? 0;
     tiny(c, STAT_SHORT[st], 16, y + 1);
+    if (odd && i === tm.up) lit(c, '+', 38, y - 1, { color: '#d04838' });
+    if (odd && i === tm.down) lit(c, '-', 38, y - 1, { color: '#3878d0' });
     lit(c, GRADE(v), 96, y - 1, { align: 'right', color: v >= 24 ? '#c89010' : '#606878' });
   });
 }
