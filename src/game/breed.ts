@@ -18,7 +18,7 @@ import type { Daycare, Egg, GearKind, Nixie, Sex, Species } from './types';
 /** steps the pair must be walked for to make an egg */
 export const EGG_STEPS = 500;
 /** eggs the Nanny will keep on her shelf; the pair stop making more until you collect */
-export const SHELF_MAX = 3;
+export const SHELF_MAX = 4;
 /** eggs you can carry at once */
 export const BASKET_MAX = 4;
 /** the chance each move a parent knows is passed on */
