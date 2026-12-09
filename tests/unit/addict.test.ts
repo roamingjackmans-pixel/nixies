@@ -35,7 +35,7 @@ describe('the Fighting Addicts', () => {
     expect(addict(3).team[0]!.lv).toBe(8);
   });
 
-  it("never above his hall's Master Tamer's strongest, in each difficulty (the League's Gordo has no ceiling)", () => {
+  it("never above his hall's Master Tamer's strongest, in each difficulty (the League's Gordo: the Champion's)", () => {
     for (const [rules, k] of [[{ cap: false, hard: false, easy: true, nuz: false }, 1], [{ cap: false, hard: false, nuz: false }, 2], [{ cap: false, hard: true, nuz: false }, 3]] as const) {
       G.save = newSave('Di', 0, rules);
       party(90);
@@ -48,7 +48,7 @@ describe('the Fighting Addicts', () => {
       party(9);
       expect(trainer('addict2').team[0]!.lv).toBe(7);
       party(90);
-      expect(trainer(`addict${LEAGUE_ADDICT}`).team[0]!.lv).toBe(88);
+      expect(trainer(`addict${LEAGUE_ADDICT}`).team.every((t) => t.lv === CAPS[8]![k])).toBe(true);
     }
   });
 
