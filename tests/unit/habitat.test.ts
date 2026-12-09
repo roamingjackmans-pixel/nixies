@@ -8,7 +8,7 @@ import { REGION_H, REGION_W, placeAt } from '../../src/scenes/regionmap';
 import { REGION, areaKinds, areaWilds, growsFrom, habitats, placeOf, roads } from '../../src/world/habitat';
 import { stepFrom } from '../../src/scenes/worldmap';
 import { BANDS } from '../../src/game/clock';
-import { allMapIds, getMap, hasMap } from '../../src/world/maps';
+import { EXTRA_RARE, allMapIds, getMap, hasMap } from '../../src/world/maps';
 import { areaOf, wildAreas } from '../../src/world/rules';
 
 describe('the region map', () => {
@@ -85,8 +85,8 @@ describe('where Nixies live', () => {
   it('matches the wild tables: grass, water, gifts and the Good Boys', () => {
     const at = (name: string): Record<string, string> => Object.fromEntries(habitats(sid(name)).map((h) => [h.area, h.how]));
     expect(at('Peepsqueak')).toEqual({ route1: 'wild' });
-    // in the grass on Route 2, and out on the water of Route 5 (Toadstool only from 25 since 2026-12-06: none wild)
-    expect(at('Polliwart')).toEqual({ route2: 'wild', route5: 'water' });
+    // out on the water of Route 5, its extra rare, and nowhere else (2026-12-09; Toadstool only from 25: none wild)
+    expect(at('Polliwart')).toEqual({ route5: 'water' });
     expect(at('Toadstool')).toEqual({});
     expect(at('Piranhappy')).toEqual({ route3: 'water', route5: 'water' });
     expect(at('Chipmunch')).toEqual({ dozewater: 'gift' });
@@ -156,5 +156,44 @@ describe('the pause menu Map', () => {
     }
     // towns have none (outside a Soullocke)
     expect(areaKinds('pebblebrook')).toEqual([]);
+  });
+});
+
+describe('the extra rares (2026-12-09)', () => {
+  /** the areas with wild Nixies, in the order you travel, in threes */
+  const groups = (): string[][] => {
+    const all = wildAreas();
+    return Array.from({ length: Math.ceil(all.length / 3) }, (_, i) => all.slice(i * 3, i * 3 + 3));
+  };
+  /** every extra rare: its area and kind */
+  const extras = (): { area: string; sp: number }[] =>
+    wildAreas().flatMap((area) => BANDS.flatMap((b) => areaWilds(area)[b].filter((w) => w.extra).map((w) => ({ area, sp: w.sp }))));
+
+  it('one in every three places, five in all, each a three-form family met as itself and nowhere else', () => {
+    const xs = extras();
+    expect(xs).toHaveLength(5);
+    for (const g of groups()) expect(xs.filter((x) => g.includes(x.area)), g.join(' ')).toHaveLength(1);
+    for (const { area, sp } of xs) {
+      const s = SPECIES[sp - 1]!;
+      expect(s.stage, s.name).toBe(1);
+      expect(s.stages, s.name).toBe(3);
+      let f = s;
+      while (f.evo) f = SPECIES[f.evo.to - 1]!;
+      expect(f.base.reduce((a, b) => a + b, 0), f.name).toBeGreaterThanOrEqual(535);
+      // nowhere else, in any form
+      const family = new Set([s.id, SPECIES[s.evo!.to - 1]!.id, f.id]);
+      const elsewhere = wildAreas().filter((a) => a !== area && areaKinds(a).some((k) => family.has(k)));
+      expect(elsewhere, s.name).toEqual([]);
+      expect(BANDS.filter((b) => areaWilds(area)[b].some((w) => family.has(w.sp))), s.name).toHaveLength(1);
+    }
+  });
+
+  it('a rare turns up 75% more often than it did (7 to a common 30, not 4), an extra rare 30% as often as a rare did', () => {
+    const w = getMap('route1').wild!;
+    const day = w.filter((s) => s.when?.includes('day')).map((s) => s.w);
+    expect(day).toContain(30);
+    expect(day).toContain(7);
+    expect(day).toContain(1.2);
+    expect(EXTRA_RARE).toBeCloseTo(4 * 0.3);
   });
 });

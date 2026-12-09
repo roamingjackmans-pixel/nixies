@@ -48,6 +48,12 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - Wild Nixies by the light (2026-12-04): every area has only four or five kinds in each light, the water counted
   in, and one of them (the last in each list) much rarer than the rest. `wilds()` and the area lists at the top of
   world/maps.ts; a cave of two floors is one area with the same kinds. Every family's first form must be met.
+  The weights (2026-12-09): a common 30, the rare 7 (75% more than the old 4). One area in every three (travel
+  order, so five) has an extra rare at 1.2 (30% of the old rare), marked "!" in its list, in one light: a
+  three-form family whose last form totals 535 or more, met only there and only as its first form (Gustlet Route 1,
+  Glowray Route 3, Polliwart Route 5 water, Fawnd Route 8, Lumicygnet Victory Road). A late one must evolve by bond
+  or late enough for its levels (world.test: no wild Nixie over 8 levels past its evolution). The Map tags it SUPER
+  RARE; habitat.test checks all of it.
 - Moves: 554 (2026-12-06). Every family has a move only it can learn (`SIG_OF` in kits.ts, learned after its last
   evolution). Every family has a learnset of its own (`buildLearnsets` in data/learnsets.ts; the old kits A-D are
   gone): no two families of a style learn the same move within about five levels of each other (data.test checks:

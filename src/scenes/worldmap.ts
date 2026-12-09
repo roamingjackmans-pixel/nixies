@@ -322,8 +322,9 @@ function slot(c: Ctx, w: AreaWild, x: number, y: number, frame: number, cave: bo
     rect(c, x + 24, y + 14, 8, 6, '#b8bcc4');
   }
   tiny(c, tamed ? fitTiny(species(w.sp).name.toUpperCase(), 52) : '???', x + 28, y + 36, tamed ? '#283040' : '#808890', 'center');
-  const tags = [w.rare ? 'RARE' : '', w.water ? 'WATER' : ''].filter(Boolean).join(' ');
-  if (tags) tiny(c, tags, x + 28, y + 44, w.rare ? '#c03030' : '#3868b0', 'center');
+  // (SUPER RARE leaves no room for WATER: the blue square beside it says so)
+  const tags = w.extra ? 'SUPER RARE' : [w.rare ? 'RARE' : '', w.water ? 'WATER' : ''].filter(Boolean).join(' ');
+  if (tags) tiny(c, tags, x + 28, y + 44, w.extra ? '#c040c0' : w.rare ? '#c03030' : '#3868b0', 'center');
 }
 
 /** a place name that fits: shortened with a full stop if it must be */

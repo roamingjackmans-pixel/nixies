@@ -167,6 +167,8 @@ export interface AreaWild {
   water: boolean;
   /** far rarer than the rest (each light of each place has one: world/maps.ts wilds) */
   rare: boolean;
+  /** rarer still: the extra rare of one place in every three (world/maps.ts EXTRA_RARE) */
+  extra: boolean;
 }
 
 /**
@@ -188,7 +190,7 @@ export function areaWilds(area: string): Record<Band, AreaWild[]> {
         }
     const top = Math.max(0, ...[...by.values()].map((v) => v.w));
     out[band] = [...by.entries()]
-      .map(([sp, v]) => ({ sp, share: total ? v.w / total : 0, water: v.water, rare: v.w * 3 < top }))
+      .map(([sp, v]) => ({ sp, share: total ? v.w / total : 0, water: v.water, rare: v.w * 3 < top, extra: v.w * 10 < top }))
       .sort((a, b) => Number(a.water) - Number(b.water) || b.share - a.share);
   }
   return out;

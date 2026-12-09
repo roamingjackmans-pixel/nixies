@@ -38,11 +38,19 @@ function grown(name: string, lo: number): number {
   return sp.id;
 }
 
-/** how often a common Nixie turns up against the one rare kind in each light (the owner's rule: much rarer) */
+/**
+ * How often a common Nixie turns up against the one rare kind in each light (the owner's rule: much rarer; 75% more
+ * common since 2026-12-09, it was 4), and against the extra rares: one in every three areas, a three-form family met
+ * only there, in one light, as its first form, 30% as often as a rare was (the owner's rule, 2026-12-09).
+ */
 const COMMON = 30;
-const RARE = 4;
+const RARE = 7;
+export const EXTRA_RARE = 1.2;
 
-/** a kind of Nixie in a wild table: its name ("~" in front: met on the water), and its own levels if it has them */
+/**
+ * A kind of Nixie in a wild table: its name ("~" in front: met on the water; "!" after that: the extra rare, always
+ * met as itself, never grown), and its own levels if it has them.
+ */
 type Row = string | [string, number, number];
 
 /**
@@ -63,9 +71,13 @@ function wilds(lv: [number, number], spec: Wilds, water: [number, number] = lv):
     rows.forEach((row, i) => {
       const [raw, lo0, hi0] = typeof row === 'string' ? [row, undefined, undefined] : row;
       const onWater = raw.startsWith('~');
-      const name = onWater ? raw.slice(1) : raw;
+      const bare = onWater ? raw.slice(1) : raw;
+      const extra = bare.startsWith('!');
+      const name = extra ? bare.slice(1) : bare;
       const [lo, hi] = lo0 !== undefined ? [lo0, hi0!] : onWater ? water : lv;
-      const slot: WildSlot = { sp: grown(name, lo), lo, hi, w: i === rows.length - 1 ? RARE : COMMON, when: [band] };
+      // (the rare one is the last of the list that is not the extra rare)
+      const rare = !extra && rows.slice(i + 1).every((r) => (typeof r === 'string' ? r : r[0]).replace('~', '').startsWith('!'));
+      const slot: WildSlot = { sp: extra ? sid(name) : grown(name, lo), lo, hi, w: extra ? EXTRA_RARE : rare ? RARE : COMMON, when: [band] };
       (onWater ? wet : land).push(slot);
     });
   }
@@ -74,27 +86,30 @@ function wilds(lv: [number, number], spec: Wilds, water: [number, number] = lv):
 
 // ------------------------------------------------------------------ the wilds: who lives where, and when
 // In each light an area has four or five kinds (the water counts), and the last of them is rare. A cave of two floors
-// is one area: both floors have the same kinds, the lower floor a little higher.
+// is one area: both floors have the same kinds, the lower floor a little higher. One area in every three has an extra
+// rare ("!"), in one light, and that family lives nowhere else: Gustlet (Route 1), Glowray (Route 3), Polliwart
+// (Route 5), Fawnd (Route 8) and Lumicygnet (Victory Road). Each is a three-form family whose last form has a stat
+// total of 535 or more, met as its first form (so a late one must evolve late, or by bond: tests/unit/habitat.test.ts).
 
 const ROUTE1: Wilds = {
-  day: ['Peepsqueak', 'Nibblit', 'Chickpea', 'Gustlet', 'Knuckub'],
-  low: ['Larvalous', 'Sheepish', 'Lumicygnet', 'Dewcalf', 'Glimkit'],
+  day: ['Peepsqueak', 'Nibblit', 'Chickpea', '!Gustlet', 'Knuckub'],
+  low: ['Larvalous', 'Sheepish', 'Dewcalf', 'Glimkit'],
   night: ['Bookwurm', 'Hisskid', 'Rascoon', 'Shadekit', 'Omenling'],
 };
 const ROUTE2: Wilds = {
   day: ['Lambam', 'Alpacuddle', 'Squabble', 'Goosebump', 'Jabbit'],
   low: ['Wheeasel', 'Hedgehug', 'Rumblecalf', 'Bristlepup', 'Lunette'],
-  night: ['Meowlice', 'Polliwart', 'Zapnymph', 'Mosscub', 'Spitekit'],
+  night: ['Meowlice', 'Zapnymph', 'Mosscub', 'Spitekit'],
 };
 const MULCHWOOD: Wilds = {
-  day: ['Bumblebrat', 'Rosebuddy', 'Scarabble', 'Fawnd', 'Ocelattle'],
+  day: ['Bumblebrat', 'Rosebuddy', 'Scarabble', 'Ocelattle'],
   low: ['Weevilish', 'Wolverwhine', 'Burrito', 'Sootwhelp', 'Lodebeetle'],
   night: ['Cocoonundrum', 'Mothball', 'Chillspin', 'Sporeling', 'Wispferret'],
 };
 const ROUTE3: Wilds = {
   day: ['Pinchkin', 'Peckpocket', 'Joeyjab', '~Piranhappy', 'Crownstar'],
   low: ['Urchild', 'Shrimpact', '~Jellybeam', '~Riptooth', 'Tortea'],
-  night: ['Odorable', 'Camoleon', '~Barbfry', '~Glowray', '~Reefwarden'],
+  night: ['Odorable', 'Camoleon', '~Barbfry', '~!Glowray', '~Reefwarden'],
 };
 const SEACAVE: Wilds = {
   day: ['Shyell', 'Pebbuddy', 'Huelet', 'Gravelback', 'Mocktopus'],
@@ -107,14 +122,14 @@ const ROUTE4: Wilds = {
   night: ['Ingrat', 'Scornpion', 'Cindersnap', 'Etchling', 'Eclipsehyena'],
 };
 const ROUTE5: Wilds = {
-  day: ['Koalaby', 'Sloothe', 'Purrloaf', '~Polliwart', 'Raincrane'],
+  day: ['Koalaby', 'Sloothe', 'Purrloaf', '~!Polliwart', 'Raincrane'],
   low: ['Hisskid', 'Redtapeworm', 'Sluggish', '~Dewcalf', 'Mirekomodo'],
   night: ['Wickid', 'Casserowl', 'Sporeling', ['~Piranhappy', 25, 32], 'Gloamloris'],
 };
 const ROUTE6: Wilds = {
   day: ['Hooligoose', 'Capybuddy', '~Piranhavoc', '~Ottermatic', 'Glintfisher'],
   low: ['Crabrawl', 'Stoatally', 'Hippowham', '~Jellybeam', 'Vaultoise'],
-  night: ['Huelet', 'Magpilfer', '~Riptooth', '~Glowray', 'Reveriekoi'],
+  night: ['Huelet', 'Magpilfer', '~Riptooth', 'Reveriekoi'],
 };
 const GLOOMTUNNEL: Wilds = {
   day: ['Pebbuddy', 'Scarabble', 'Shyell', 'Oreling', 'Cosmole'],
@@ -133,7 +148,7 @@ const MTREGRET: Wilds = {
 };
 const ROUTE8: Wilds = {
   day: ['Alpacuddle', 'Sheepish', ['Haymoose', 46, 52], 'Scapegoat', ['Briarhart', 46, 52]],
-  low: ['Deerest', 'Squabble', 'Wheeasel', 'Dawnswan', ['Hearthdove', 46, 52]],
+  low: ['Squabble', 'Wheeasel', '!Fawnd', ['Hearthdove', 46, 52]],
   night: ['Floepup', 'Rimeburr', 'Chillspin', 'Glimkit', ['Owlchemist', 46, 52]],
 };
 const ROUTE9: Wilds = {
@@ -142,7 +157,7 @@ const ROUTE9: Wilds = {
   night: ['Dingbat', 'Chihuahuh', 'Spitekit', 'Omenling', 'Glaciersaber'],
 };
 const VICTORYROAD: Wilds = {
-  day: ['Scarabble', 'Sheepish', 'Sluggish', 'Pebbuddy', 'Escargoliath'],
+  day: ['Scarabble', '!Lumicygnet', 'Sluggish', 'Pebbuddy', 'Escargoliath'],
   low: ['Wickid', 'Cosmole', 'Floepup', 'Gravelback', 'Chillspin'],
   night: ['Dingbat', 'Joeyjab', 'Geckouch', 'Etchling', 'Shadekit'],
 };
