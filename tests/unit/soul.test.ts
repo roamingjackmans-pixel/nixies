@@ -7,7 +7,7 @@ import { Rng } from '../../src/game/rng';
 import { STARTER, cleanSoul, cleanState, linked, nameTaken, newSoul, reconcile, shareNames, shut, stateOf, take, unsettled, type Effect } from '../../src/game/soul';
 import { G, PARTY_MAX, SAVE_VERSION, addNixie, migrate, newSave, type Fallen, type Save } from '../../src/game/state';
 import type { Nixie } from '../../src/game/types';
-import { getMap } from '../../src/world/maps';
+import { EXTRA_RARE, getMap } from '../../src/world/maps';
 import { fallenOf, markDead, recordArea, soulAreaName, whyNot, wildAreas, wildChance, wildTable } from '../../src/world/rules';
 
 const rng = new Rng(11);
@@ -286,7 +286,8 @@ describe('tall grass in the first two towns', () => {
   it('is there in a Soullocke only, and each town is an area of its own', () => {
     for (const id of ['dozewater', 'pebblebrook']) {
       G.save = host;
-      expect(wildTable(getMap(id), false)).toEqual(wildTable(getMap('route1'), false));
+      // (Route 1's, but its extra rare, which is Route 1's alone)
+      expect(wildTable(getMap(id), false)).toEqual(wildTable(getMap('route1'), false)!.filter((s) => s.w !== EXTRA_RARE));
       expect(wildTable(getMap(id), true)).toBeUndefined();
       expect(wildChance(id, 19)).toBe('first');
       expect(soulAreaName(id)).toBe(getMap(id).name);

@@ -180,10 +180,14 @@ describe('the extra rares (2026-12-09)', () => {
       let f = s;
       while (f.evo) f = SPECIES[f.evo.to - 1]!;
       expect(f.base.reduce((a, b) => a + b, 0), f.name).toBeGreaterThanOrEqual(535);
-      // nowhere else, in any form
+      // nowhere else, in any form: no other wild table (a Soullocke's town grass too), no gift, no Good Boy
       const family = new Set([s.id, SPECIES[s.evo!.to - 1]!.id, f.id]);
-      const elsewhere = wildAreas().filter((a) => a !== area && areaKinds(a).some((k) => family.has(k)));
+      const elsewhere = wildAreas(true).filter((a) => a !== area && areaKinds(a).some((k) => family.has(k)));
       expect(elsewhere, s.name).toEqual([]);
+      for (const m of allMapIds().map((id) => getMap(id))) {
+        for (const w of [...(m.wild ?? []), ...(m.waterWild ?? []), ...(m.soul?.wild ?? [])]) if (family.has(w.sp)) expect(areaOf(m.id), `${s.name} on ${m.id}`).toBe(area);
+      }
+      for (const k of family) expect(habitats(k).filter((h) => h.area !== area), SPECIES[k - 1]!.name).toEqual([]);
       expect(BANDS.filter((b) => areaWilds(area)[b].some((w) => family.has(w.sp))), s.name).toHaveLength(1);
     }
   });

@@ -162,7 +162,10 @@ const VICTORYROAD: Wilds = {
   night: ['Dingbat', 'Joeyjab', 'Geckouch', 'Etchling', 'Shadekit'],
 };
 
+/** Route 1's Nixies, for the tall grass of the first two towns in a Soullocke: all but its extra rare, which is Route
+ * 1's alone (the owner's rule, 2026-12-09: an extra rare is met in one place and nowhere else) */
 const ROUTE1_WILD = wilds([2, 5], ROUTE1).wild;
+const TOWN_GRASS = ROUTE1_WILD.filter((s) => s.w !== EXTRA_RARE);
 
 // ------------------------------------------------------------------ rooms that every town has
 
@@ -260,7 +263,7 @@ def('dozewater', () => {
     ],
     sign: 'DOZEWATER: "A Great Place To End Up."', pond: true,
     // a Soullocke gets a little of Route 1 in both of the first two towns: two more pairs to start with
-    soulGrass: { at: [12, 3, 4, 3], wild: ROUTE1_WILD },
+    soulGrass: { at: [12, 3, 4, 3], wild: TOWN_GRASS },
     npcs: [
       npc('dz1', 'retiree', ['Dozewater! Population: declining.', 'The grass up north is full of Nixies. Do not walk in it without one of your own. They gang up.']),
       npc('dz2', 'girl', ['Are you a grown-up? You have grown-up eyes. Like you\'ve seen a spreadsheet.'], { wander: true }),
@@ -296,7 +299,7 @@ def('pebblebrook', () => genTown({
     { kind: 'house2', to: 'pb_house2' },
   ],
   sign: 'PEBBLEBROOK. A Deed-Restricted Community. Lawns: 2.5 inches.',
-  soulGrass: { at: [18, 22, 4, 3], wild: ROUTE1_WILD },
+  soulGrass: { at: [18, 22, 4, 3], wild: TOWN_GRASS },
   npcs: [
     npc('pb1', 'retiree', ['The Master Tamer won\'t see anyone with fewer than four Nixies. "Incomplete paperwork," she calls it.']),
     npc('pb2', 'winemom', ['Brenda\'s Nixies are walls. Little hits bounce right off, and the big ones too, mostly.', 'My sister beat her with Nixies that hit with their MINDS. Sp. Atk, she called it. Went right around all that Defense.']),

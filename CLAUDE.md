@@ -50,7 +50,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   world/maps.ts; a cave of two floors is one area with the same kinds. Every family's first form must be met.
   The weights (2026-12-09): a common 30, the rare 7 (75% more than the old 4). One area in every three (travel
   order, so five) has an extra rare at 1.2 (30% of the old rare), marked "!" in its list, in one light: a
-  three-form family whose last form totals 535 or more, met only there and only as its first form (Gustlet Route 1,
+  three-form family whose last form totals 535 or more, met only there (no other table, not a Soullocke's town grass, no
+  gift) and only as its first form (Gustlet Route 1,
   Glowray Route 3, Polliwart Route 5 water, Fawnd Route 8, Lumicygnet Victory Road). A late one must evolve by bond
   or late enough for its levels (world.test: no wild Nixie over 8 levels past its evolution). The Map tags it SUPER
   RARE; habitat.test checks all of it.

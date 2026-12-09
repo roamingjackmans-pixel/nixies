@@ -5,7 +5,7 @@ import { ITEMS } from '../../src/data/items';
 import { SPECIES } from '../../src/data/species';
 import { hasGlyph } from '../../src/engine/font';
 import { reach, walkable } from '../../src/world/gen';
-import { ROADBLOCKS, allMapIds, getMap, hasMap, roadsBehind, shopStock, tapeStock } from '../../src/world/maps';
+import { EXTRA_RARE, ROADBLOCKS, allMapIds, getMap, hasMap, roadsBehind, shopStock, tapeStock } from '../../src/world/maps';
 import { allBossIds, trainer } from '../../src/world/trainers';
 import { tileAt, type MapDef } from '../../src/world/types';
 
@@ -40,7 +40,8 @@ describe('the world', () => {
     for (const id of with_) {
       const m = getMap(id);
       const open = reach(m, ...entry(m), THROUGH);
-      expect(m.soul!.wild).toEqual(getMap('route1').wild);
+      // (Route 1's, but its extra rare, which is Route 1's alone)
+      expect(m.soul!.wild).toEqual(getMap('route1').wild!.filter((s) => s.w !== EXTRA_RARE));
       // small, all of it open lawn you can walk to, and nothing standing in it
       expect(m.soul!.grass.length, id).toBe(12);
       for (const i of m.soul!.grass) {
