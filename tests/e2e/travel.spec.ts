@@ -55,6 +55,8 @@ test('Quick Retreat from the Bag, the Teleporter from the Bag and from the Map, 
   await bot(page, 'b.warp("route3")');
   await bot(page, 'b.waitIdle()');
   expect(await bot(page, 'b.G.save.flags.cc_pebblebrook')).toBe(1);
+  // hurt, to see the Quick Retreat heal it
+  await bot(page, '(() => { b.G.save.party[0].hp = 1; })()');
 
   // the Bag's key items (the fourth pocket, one to the left), Quick Retreat first
   const openKeys = async (): Promise<void> => {
@@ -67,8 +69,13 @@ test('Quick Retreat from the Bag, the Teleporter from the Bag and from the Map, 
   await key(page, 'z', 400);
   for (let i = 0; i < 10 && (await where()) === 'route3'; i++) await key(page, 'z', 400);
   await expect.poll(where, { timeout: 10_000 }).toBe('portbrine_care');
+  // (A through "fed and fussed over")
+  await expect.poll(async () => (await top(page)).text ?? '', { timeout: 10_000 }).toContain('fussed over');
+  for (let i = 0; i < 10 && (await top(page)).kind !== 'world'; i++) await key(page, 'z', 300);
   await bot(page, 'b.waitIdle()');
   expect(await bot(page, '[b.ow.pl.x, b.ow.pl.y]')).toEqual([5, 3]);
+  // and healed
+  expect(await bot(page, 'b.G.save.party[0].hp > 1')).toBe(true);
   // (in a Care Club now, which counts as having been to it)
   expect(await bot(page, 'b.G.save.flags.cc_portbrine')).toBe(1);
 

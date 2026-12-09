@@ -1,6 +1,6 @@
 // Getting about without walking (2026-12-09): the Quick Retreat (Dusty's gift, the fourth stamp) takes you back to the
-// last Care Club you rested at; the Teleporter (Rex's, the seventh) to the front door of any Care Club you have been
-// to, picked on the Map. Neither works inside the World Tamer League: nobody leaves the League early.
+// last Care Club you rested at and heals the party there; the Teleporter (Rex's, the seventh) to the front door of any
+// Care Club you have been to, picked on the Map. Neither works inside the World Tamer League: nobody leaves it early.
 //
 // A trip is asked for from a menu (the Bag or the Map) and taken by the overworld once every menu is closed
 // (Overworld.pause): `travel.pending`.

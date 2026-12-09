@@ -748,7 +748,15 @@ export class Overworld implements Layer {
       // the spot outside the Care Club's door, facing out, as if you had just walked out of it
       const [x, y] = this.arrival(`${t.care}_care`, getMap(t.care));
       await this.go(t.care, [x, y, 0]);
-    } else await this.go(t.map, [t.x, t.y, 1]);
+    } else {
+      // the Quick Retreat: back where you last rested, and everyone fed and fussed over, as at the counter (the dead
+      // of a Nuzlocke stay dead: healParty)
+      await this.go(t.map, [t.x, t.y, 1]);
+      healParty();
+      sfx('heal');
+      await say('Back where you last rested. Your Nixies have been fed and fussed over.');
+      this.hooks.save();
+    }
   }
 
   // ---------------------------------------------------------------- every frame

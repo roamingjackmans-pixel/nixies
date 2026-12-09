@@ -53,7 +53,7 @@ const list: ItemDef[] = [
   { id: 'flamingo', name: 'Inflatable Flamingo', pocket: 'key', desc: 'Paddle across water in style. Seats one, plus dignity, which it does not seat.' },
   { id: 'headlamp', name: 'Headlamp', pocket: 'key', desc: 'Lights up dark caves. Makes you look like a dentist.' },
   { id: 'scooter', name: 'Mom\'s Scooter', pocket: 'key', desc: 'Hold B to go fast (or set it to always on in the title Settings, and hold B to walk). She wants it back with a full charge.' },
-  { id: 'retreat', name: 'Quick Retreat', pocket: 'key', desc: 'A big red button. Takes you back to the last Care Club you rested at, from anywhere but the League. Dusty never uses his. He says running is for cowards and joggers.' },
+  { id: 'retreat', name: 'Quick Retreat', pocket: 'key', desc: 'A big red button. Takes you back to the last Care Club you rested at, from anywhere but the League, and your Nixies get fussed over. Dusty never uses his. He says running is for cowards and joggers.' },
   { id: 'teleporter', name: 'Teleporter', pocket: 'key', desc: 'Takes you to the front door of any Care Club you have been to: pick one on the Map. Do not ask where you are in between.' },
   { id: 'leaguepass', name: 'League Lanyard', pocket: 'key', desc: 'Gets you into the World Tamer League. Do not laminate it.' },
   { id: 'staffbadge', name: 'Synergy Badge', pocket: 'key', desc: 'Your old Synergy Solutions staff badge. Nobody ever switched it off. The photo is you, two years and one haircut ago.' },
