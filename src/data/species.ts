@@ -6,7 +6,7 @@ import { SIG_OF } from './kits';
 import { buildLearnsets, type Learnset } from './learnsets';
 import { LEARNSETS } from './learnsets.gen';
 import { MOVES } from './moves';
-import { GROWTH_TUNE, STYLE_TUNE } from './styles';
+import { GROWTH_TUNE, STYLES, STYLE_IDS, STYLE_TUNE } from './styles';
 import { LINES_A } from './lines1';
 export type { EvoSpec, FormDef, LineDef } from './linedef';
 import { LINES_B } from './lines2';
@@ -104,6 +104,39 @@ function build(): Species[] {
 
 export const SPECIES: Species[] = build();
 export const SPECIES_COUNT = SPECIES.length;
+
+/** the three Nixies Dr. Fennimore offers, by number */
+export const STARTER_IDS = [1, 4, 7];
+
+/** a part of the Nixipedia: its name, the colour of the strip beside its rows, and its Nixies in order */
+export interface DexSection {
+  id: string;
+  name: string;
+  color: string;
+  ids: number[];
+}
+
+/**
+ * The Nixipedia's order (2026-12-09): the starters' three families first, then every other Nixie by playstyle (in
+ * STYLE_IDS order; by number inside a style, so a family stays together), then the four legendaries. Only the order
+ * the book shows them in: a Nixie's number is still its place in SPECIES.
+ */
+export const DEX_SECTIONS: DexSection[] = (() => {
+  const starterLines = new Set(STARTER_IDS.map((id) => SPECIES[id - 1]!.line));
+  const starter = (s: Species): boolean => starterLines.has(s.line);
+  const rest = SPECIES.filter((s) => !starter(s) && !s.legendary);
+  return [
+    { id: 'starters', name: 'STARTERS', color: '#3868b0', ids: SPECIES.filter(starter).map((s) => s.id) },
+    ...STYLE_IDS.map((st) => ({ id: st, name: STYLES[st].name.toUpperCase(), color: STYLES[st].color[0], ids: rest.filter((s) => s.style === st).map((s) => s.id) })),
+    { id: 'legendary', name: 'LEGENDARIES', color: '#f8d040', ids: SPECIES.filter((s) => s.legendary && !starter(s)).map((s) => s.id) },
+  ];
+})();
+
+/** every Nixie in the Nixipedia's order */
+export const DEX_ORDER: number[] = DEX_SECTIONS.flatMap((d) => d.ids);
+
+/** the Nixipedia section a Nixie is in */
+export const dexSection = (id: number): DexSection => DEX_SECTIONS.find((d) => d.ids.includes(id))!;
 
 export function species(id: number): Species {
   const s = SPECIES[id - 1];

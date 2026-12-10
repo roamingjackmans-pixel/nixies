@@ -2,7 +2,8 @@
 // and for each place the wild Nixies of each light. One you have never seen is a grey dot, one you have seen is its
 // shadow, one you have befriended is itself, with its name. So you can tell what is still out there, and when.
 // With the Teleporter (2026-12-09) it also takes you places: opened from the Bag, A on a town whose Care Club you
-// have been to goes to that Care Club's front door (every other place is greyed out); opened from the pause menu, MENU
+// have been to goes to that Care Club's front door, and Dozewater to Mom's (every other place is greyed out); opened
+// from the pause menu, MENU
 // on such a town does it. Neither inside the League (scenes/travel.ts).
 import { flatSprite, nixieIcon } from '../art/sprites';
 import { species } from '../data/species';
@@ -17,7 +18,7 @@ import { G, have } from '../game/state';
 import { REGION, areaKinds, areaWilds, type AreaWild } from '../world/habitat';
 import { areaName } from '../world/rules';
 import { REGION_H, REGION_W, drawPlace, drawRegion, ground, placeAt } from './regionmap';
-import { inLeague, teleportable, travel } from './travel';
+import { HOME_TOWN, inLeague, teleportable, travel } from './travel';
 
 /** where the map sits on the screen, and the panel beside it */
 const MX = 4;
@@ -211,7 +212,7 @@ function drawTeleport(c: Ctx, cur: string, here: string | null, t: number): void
   ink(c, fit(areaName(cur), 84), PX + 8, MY + 15);
   if (teleportable(cur)) {
     tiny(c, 'TO THE FRONT DOOR', PX + 8, MY + 34, '#606878');
-    tiny(c, 'OF ITS CARE CLUB.', PX + 8, MY + 42, '#606878');
+    tiny(c, cur === HOME_TOWN ? 'OF MOM\'S HOUSE.' : 'OF ITS CARE CLUB.', PX + 8, MY + 42, '#606878');
     tiny(c, 'A: GO', PX + 8, MY + 114, '#3868b0');
   } else {
     tiny(c, p.kind === 'town' ? 'YOU HAVE NOT BEEN' : 'NO CARE CLUB HERE.', PX + 8, MY + 34, '#a0a0a8');

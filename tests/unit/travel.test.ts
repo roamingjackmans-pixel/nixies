@@ -4,7 +4,7 @@ import { ITEMS } from '../../src/data/items';
 import { G, SAVE_VERSION, migrate, newSave } from '../../src/game/state';
 import { getMap } from '../../src/world/maps';
 import { REGION } from '../../src/world/habitat';
-import { CARE_TOWNS, careFlag, inLeague, teleportable } from '../../src/scenes/travel';
+import { CARE_TOWNS, careFlag, doorOf, inLeague, teleportable } from '../../src/scenes/travel';
 
 describe('getting about', () => {
   it('the Teleporter goes only to towns whose Care Club you have been to, and every Care Club is on the map', () => {
@@ -16,9 +16,11 @@ describe('getting about', () => {
     }
     G.save.flags[careFlag('portbrine')] = 1;
     expect(teleportable('portbrine')).toBe(true);
-    // Dozewater has no Care Club, and a route is not a town
-    G.save.flags[careFlag('dozewater')] = 1;
-    expect(teleportable('dozewater')).toBe(false);
+    // Dozewater has no Care Club, but Mom's house is always there to go to; a route is not a town
+    expect(teleportable('dozewater')).toBe(true);
+    expect(doorOf('dozewater')).toBe('home1f');
+    expect(getMap('dozewater').buildings.some((b) => b.to === 'home1f')).toBe(true);
+    expect(doorOf('portbrine')).toBe('portbrine_care');
     expect(teleportable('route1')).toBe(false);
   });
 

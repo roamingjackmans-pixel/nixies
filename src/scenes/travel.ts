@@ -1,6 +1,7 @@
 // Getting about without walking (2026-12-09): the Quick Retreat (Dusty's gift, the fourth stamp) takes you back to the
 // last Care Club you rested at and heals the party there; the Teleporter (Rex's, the seventh) to the front door of any
-// Care Club you have been to, picked on the Map. Neither works inside the World Tamer League: nobody leaves it early.
+// Care Club you have been to, picked on the Map, or to the front door of Mom's house in Dozewater (2026-12-09). Neither
+// works inside the World Tamer League: nobody leaves it early.
 //
 // A trip is asked for from a menu (the Bag or the Map) and taken by the overworld once every menu is closed
 // (Overworld.pause): `travel.pending`.
@@ -10,6 +11,13 @@ import { G, flag } from '../game/state';
 
 /** the towns with a Care Club, in the order you reach them (`<town>_care` is the Care Club) */
 export const CARE_TOWNS = ['pebblebrook', 'mulchhollow', 'portbrine', 'grumblegulch', 'fogbottom', 'saltlick', 'cinderhaven', 'chillington', 'plateau'] as const;
+
+/** the home town: the Teleporter can always take you to the front door of Mom's house there (`HOME_DOOR`) */
+export const HOME_TOWN = 'dozewater';
+export const HOME_DOOR = 'home1f';
+
+/** the building whose front door the Teleporter leaves you at in a town: its Care Club, or Mom's house at home */
+export const doorOf = (town: string): string => (town === HOME_TOWN ? HOME_DOOR : `${town}_care`);
 
 /** where to go: a map and a spot on it (the Quick Retreat), or the front door of a town's Care Club (the Teleporter) */
 export type Trip = { map: string; x: number; y: number } | { care: string };
@@ -23,8 +31,9 @@ export const careFlag = (town: string): string => `cc_${town}`;
 /** inside the World Tamer League (its four rooms, the Champion's and the Hall of Fame) */
 export const inLeague = (mapId: string): boolean => /^(league\d|champion|halloffame)$/.test(mapId);
 
-/** a town whose Care Club you have been to: the Teleporter can take you to its front door */
+/** a town whose Care Club you have been to, or home: the Teleporter can take you to its front door */
 export function teleportable(town: string): boolean {
+  if (town === HOME_TOWN) return true;
   return (CARE_TOWNS as readonly string[]).includes(town) && flag(careFlag(town)) > 0;
 }
 

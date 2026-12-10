@@ -1,7 +1,8 @@
 // The save file and the things the rest of the game does to it (party, Play Pen, bag, flags, the Nixipedia).
 import { ITEMS } from '../data/items';
 import { species } from '../data/species';
-import { heal, makeNixie, maxHp, nameOf, sexFor, type MakeOpts } from './calc';
+import { GLITTER_BOMB, GLITTER_ODDS, heal, makeNixie, maxHp, nameOf, sexFor, type MakeOpts } from './calc';
+import type { BabyOpts } from './breed';
 import { START_TIME } from './clock';
 import { Rng, hash } from './rng';
 import { STARTER, cleanSoul, type Soul } from './soul';
@@ -364,7 +365,17 @@ export function stamps(): number {
 
 /** make a Nixie that belongs to the player */
 export function mint(sp: number, lv: number, o: MakeOpts = {}): Nixie {
-  return makeNixie(sp, lv, G.rng, { ot: G.save.name, otId: G.save.id, map: G.save.map, ...o });
+  return makeNixie(sp, lv, G.rng, { ot: G.save.name, otId: G.save.id, map: G.save.map, glitter: glitterChance(), ...o });
+}
+
+/** the chance a new Nixie of yours, or a wild one, glitters: four times the usual with the Glitter Bomb */
+export function glitterChance(): number {
+  return (have('glitterbomb') > 0 ? GLITTER_BOMB : 1) / GLITTER_ODDS;
+}
+
+/** what an egg laid for this save is made with: its tamer, and the Glitter Bomb's luck */
+export function eggOpts(): BabyOpts {
+  return { ot: G.save.name, otId: G.save.id, luck: have('glitterbomb') > 0 ? GLITTER_BOMB : 1 };
 }
 
 /** no room for one more: the party is full (or it is a Soullocke, where newcomers wait in the pen) and so is the pen */

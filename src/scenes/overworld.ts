@@ -11,7 +11,7 @@ import { ask, choose, fadeIn, fadeOut, say, toast } from '../engine/ui';
 import { readyEgg, stepDaycare } from '../game/breed';
 import { advance, bandAt, clockText } from '../game/clock';
 import { reconcile } from '../game/soul';
-import { G, flag, give, have, healParty, memorialOf, partyAlive, setFlag, wipedOut, type Memorial } from '../game/state';
+import { G, eggOpts, flag, give, have, healParty, memorialOf, partyAlive, setFlag, wipedOut, type Memorial } from '../game/state';
 import { getMap, hasMap, roadsBehind, townOfRoom } from '../world/maps';
 import { afterBattle, runScript, type World } from '../world/story';
 import { trainer } from '../world/trainers';
@@ -24,7 +24,7 @@ import { fightTrainer, fightWild, rollWild } from './encounter';
 import { daycare, eggScreen, hatchEgg } from './daycare';
 import { bagScreen, dexScreen, infoScreen, partyScreen } from './menus';
 import { worldMap } from './worldmap';
-import { careFlag, travel, type Trip } from './travel';
+import { careFlag, doorOf, travel, type Trip } from './travel';
 import { drawMachine, millFrame, run as runMill, treadmill } from './treadmill';
 import { placeOf } from '../world/habitat';
 import { bondCheck, careHeal, judge, leagueSwitch, moveTutor, pickLeagueTeams, playPen, shadyTrader, shop, tapeShop } from './town';
@@ -541,7 +541,7 @@ export class Overworld implements Layer {
     // the Daycare: every step brings the pair nearer an egg and the eggs you carry nearer hatching (src/game/breed.ts)
     if (!G.flash) {
       const shelf = G.save.daycare.shelf.length;
-      stepDaycare(G.save.daycare, G.save.eggs, G.rng, { ot: G.save.name, otId: G.save.id });
+      stepDaycare(G.save.daycare, G.save.eggs, G.rng, eggOpts());
       if (G.save.daycare.shelf.length > shelf) toast('The Nanny texts you: "Egg."', 2200);
     }
     const w = this.map.warps.find((x) => x.x === p.x && x.y === p.y);
@@ -785,8 +785,8 @@ export class Overworld implements Layer {
   async trip(t: Trip): Promise<void> {
     sfx('jump');
     if ('care' in t) {
-      // the spot outside the Care Club's door, facing out, as if you had just walked out of it
-      const [x, y] = this.arrival(`${t.care}_care`, getMap(t.care));
+      // the spot outside the Care Club's door (Mom's, at home), facing out, as if you had just walked out of it
+      const [x, y] = this.arrival(doorOf(t.care), getMap(t.care));
       await this.go(t.care, [x, y, 0]);
     } else {
       // the Quick Retreat: back where you last rested, and everyone fed and fussed over, as at the counter (the dead

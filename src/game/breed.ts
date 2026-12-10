@@ -86,6 +86,8 @@ export function heirlooms(mom: Nixie, dad: Nixie): string[] {
 export interface BabyOpts {
   ot?: string;
   otId?: string;
+  /** how many times likelier a glittering baby is (the Glitter Bomb: GLITTER_BOMB) */
+  luck?: number;
 }
 
 /** the Nixie in an egg laid by these two; `gear` is what the Nanny holds and `fav` the parent it favours */
@@ -93,7 +95,7 @@ export function makeBaby(mom: Nixie, dad: Nixie, gear: string[], fav: Sex, rng: 
   const sp = baseForm(species(mom.sp));
   const heir = (mom.glitter ? GLITTER_HEIR : 1) * (dad.glitter ? GLITTER_HEIR : 1);
   const sex: Sex = rng.next() < (sp.female ?? 0.5) ? 'f' : 'm';
-  const n = makeNixie(sp.id, 1, rng, { ot: o.ot, otId: o.otId, glitter: Math.min(1, heir / GLITTER_ODDS), sex });
+  const n = makeNixie(sp.id, 1, rng, { ot: o.ot, otId: o.otId, glitter: Math.min(1, (heir * (o.luck ?? 1)) / GLITTER_ODDS), sex });
   // genes: a shuffled list of the six stats; the mother's picks come off the front, then the father's
   const plan = genePlan(gear, fav);
   const order = rng.shuffle([0, 1, 2, 3, 4, 5]);

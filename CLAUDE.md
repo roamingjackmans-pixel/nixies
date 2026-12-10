@@ -147,8 +147,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   in the Nixipedia, but never reaches the party or the pen. The nickname comes after.
 - Getting about (2026-12-09, `src/scenes/travel.ts`). The Quick Retreat (key item, Dusty's gift with the fourth stamp)
   takes you from the Bag to where you last rested (`Save.home`) and heals the party (2026-12-09). The Teleporter (Rex's, the seventh) opens the Map
-  with every place greyed out but the Care Clubs you have been to (`cc_<town>` flags, set as you walk into one); A
-  takes you to that Care Club's front door. Once you have it, the pause menu's Map does the same with MENU on such a
+  with every place greyed out but the Care Clubs you have been to (`cc_<town>` flags, set as you walk into one) and
+  Dozewater, always lit (`HOME_TOWN`); A takes you to that Care Club's front door, or Mom's (`doorOf`). Once you have it, the pause menu's Map does the same with MENU on such a
   town. Neither works inside the League (`inLeague`: its rooms, the Champion's and the Hall of Fame). A menu only
   asks for a trip (`travel.pending`); `Overworld.pause` takes it once the menus are closed. Saves from before (version
   10) got both items if past those stamps, and every stamped town's Care Club counted as visited.
@@ -223,7 +223,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - A wild or tamer's Nixie fields its three newest attacks and two newest utility moves (`fieldFive` in
   `data/species.ts`), so the order of a family's learnset (data/learnsets.ts) decides what a tamer's deck looks like.
 - Glittering Nixies (2026-12-07): 1 in 800 (`GLITTER_ODDS` in calc.ts, eggs too; a glittering parent still makes it
-  8x likelier). Its colours are its own turned 150 degrees round the wheel, never random. A wild one all but blows up
+  8x likelier). The Glitter Bomb (key item, 2026-12-09) makes it 4x for wild Nixies, gifts and eggs (`GLITTER_BOMB`,
+  `glitterChance` and `eggOpts` in state.ts): Dr. Fennimore gives it once all 253 are befriended (flag `gotGlitter`). Its colours are its own turned 150 degrees round the wheel, never random. A wild one all but blows up
   in stars as it appears, and any glittering Nixie sent out throws off a few (`glitterBurst` in scenes/battle.ts;
   `__nx.wild(who, lv, true)` calls one up, glitter.spec).
 - `src/game/battle.ts` — the battle rules: pure, deterministic, plain-JSON state, returns events. Never looks at a
@@ -245,7 +246,10 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   grid the region map is drawn on. `src/scenes/regionmap.ts` draws it. The Nixipedia entry has two pages, About and
   Where; Where flashes the places a Nixie can be met, and says nothing until you have befriended one.
 - The pause menu's Map (2026-12-06, `src/scenes/worldmap.ts`): the arrows move between places (`stepFrom`), A opens
-  a place's wild Nixies by light (`areaWilds` in habitat.ts). Never seen: a grey dot and ???; seen: its shadow and
+  a place's wild Nixies by light (`areaWilds` in habitat.ts).
+- The Nixipedia's order (2026-12-09, `DEX_SECTIONS` / `DEX_ORDER` in data/species.ts): the starters' three families,
+  then every other Nixie by playstyle (`STYLE_IDS` order, by number inside one), then the four legendaries. Only the
+  order shown: a Nixie's number is still its place. ◀▶ jump a section; a strip down the list is the section's colour. Never seen: a grey dot and ???; seen: its shadow and
   ???; befriended: its icon and name. A colour beside each says where it is found (green grass, blue water, stone in a
   cave), with RARE and WATER written under it.
 - Sound and music volume are the device's, not a save's (2026-12-06): title > Settings (`settingsScreen` in

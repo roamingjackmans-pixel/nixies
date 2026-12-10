@@ -9,7 +9,7 @@ import { addBond, makeNixie, maxHp, nameOf, relevel, toBattler } from '../game/c
 import { soloSession } from '../game/session';
 import { count } from '../game/records';
 import { legendArea, linked } from '../game/soul';
-import { G, PARTY_MAX, addNixie, penFull, see, setFlag, stat, whyPen } from '../game/state';
+import { G, PARTY_MAX, addNixie, glitterChance, penFull, see, setFlag, stat, whyPen } from '../game/state';
 import type { Nixie } from '../game/types';
 import { soul } from '../net/soul';
 import { PEN_FULL_TEXT, areaOf, chanceText, isDark, isSunny, markDead, recordArea, soulAreaName, soulPeer, whyNot, wildChance, wildTable } from '../world/rules';
@@ -170,7 +170,7 @@ export function rollWild(map: MapDef, water: boolean): Nixie | null {
   if (!table?.length) return null;
   const slot = G.rng.weighted(table, (s) => s.w);
   const lv = G.rng.range(slot.lo, slot.hi);
-  return makeNixie(slot.sp, lv, G.rng, { map: map.name });
+  return makeNixie(slot.sp, lv, G.rng, { map: map.name, glitter: glitterChance() });
 }
 
 /** Nuzlocke: the Nixies that just died, said plainly after the battle */

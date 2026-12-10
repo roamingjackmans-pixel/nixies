@@ -8,7 +8,7 @@ import { fadeIn, fadeLevel } from './engine/ui';
 import { chooseAction } from './game/ai';
 import { stepDaycare } from './game/breed';
 import type { Action, BattleState } from './game/battle';
-import { G, addNixie, give, healParty, mint, setFlag } from './game/state';
+import { G, addNixie, eggOpts, give, healParty, mint, setFlag } from './game/state';
 import { soul } from './net/soul';
 import { fightTrainer, fightWild, rollWild } from './scenes/encounter';
 import { soulName, soulTouch } from './scenes/soul';
@@ -199,7 +199,7 @@ export function installDebug(ow: Overworld): void {
     heal: () => healParty(),
     /** count n steps for the Daycare without walking them: eggs are laid, and the ones you carry get nearer hatching */
     steps(n: number): void {
-      for (let i = 0; i < n; i++) stepDaycare(G.save.daycare, G.save.eggs, G.rng, { ot: G.save.name, otId: G.save.id });
+      for (let i = 0; i < n; i++) stepDaycare(G.save.daycare, G.save.eggs, G.rng, eggOpts());
     },
     warp: (map: string) => ow.run(() => ow.go(map)),
     /** a wild battle with that Nixie here and now (`glitter` makes it a glittering one) */

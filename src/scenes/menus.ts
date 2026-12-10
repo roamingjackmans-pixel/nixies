@@ -3,7 +3,7 @@ import { nixieIcon, nixieSprite } from '../art/sprites';
 import { ITEMS, ITEM_LIST, TEMPERAMENTS, itemLabel, tapeFits } from '../data/items';
 import { MOVES, describe } from '../data/moves';
 import { GROUPS } from '../data/breeding';
-import { SPECIES, species } from '../data/species';
+import { DEX_ORDER, DEX_SECTIONS, SPECIES, dexSection, species } from '../data/species';
 import { GLOSSARY } from '../data/glossary';
 import { STYLES, STYLE_IDS } from '../data/styles';
 import { sfx } from '../engine/audio';
@@ -539,34 +539,47 @@ async function dexEntry(id: number): Promise<number> {
   }
 }
 
+/** a colour light enough that dark writing reads better on it than white */
+function lightColor(hex: string): boolean {
+  const v = parseInt(hex.slice(1, 7), 16);
+  return 0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255) > 150;
+}
+
 export async function dexScreen(): Promise<void> {
+  // the list runs in the Nixipedia's order (DEX_ORDER): starters, each playstyle, legendaries; ◀▶ jump a section
+  const N = DEX_ORDER.length;
   let cur = 0;
   const seen = (id: number): boolean => G.save.seen.includes(id);
+  const firstOf = DEX_SECTIONS.map((d) => DEX_ORDER.indexOf(d.ids[0]!));
   for (;;) {
     const r = await pickScreen({
-      count: SPECIES.length,
+      count: N,
       start: cur,
+      lr: true,
       onMove: (i) => (cur = i),
       rect: (i) => {
-        const top = Math.max(0, Math.min(SPECIES.length - 10, cur - 4));
+        const top = Math.max(0, Math.min(N - 10, cur - 4));
         return [4, 20 + (i - top) * 12, 130, 12];
       },
       draw(c, i, t) {
         const d = dexCounts();
         backdrop(c, `NIXIPEDIA   SEEN ${d.seen}   FRIENDS ${d.caught}/${SPECIES.length}`);
         box(c, 2, 16, 136, 132, 'plain');
-        const top = Math.max(0, Math.min(SPECIES.length - 10, i - 4));
+        const top = Math.max(0, Math.min(N - 10, i - 4));
         for (let k = 0; k < 10; k++) {
-          const sp = SPECIES[top + k];
-          if (!sp) break;
+          const id = DEX_ORDER[top + k];
+          if (id === undefined) break;
+          const sp = species(id);
           const y = 23 + k * 12;
-          if (top + k === i) text(c, '▶', 8, y + 1, { color: '#e04848' });
+          // a strip in the section's colour down the left, so the sections show as you scroll
+          rect(c, 6, y - 1, 2, 12, dexSection(id).color);
+          if (top + k === i) text(c, '▶', 9, y + 1, { color: '#e04848' });
           tiny(c, String(sp.id).padStart(3, '0'), 16, y + 2, '#606878');
           ink(c, seen(sp.id) ? sp.name : '----------', 32, y, seen(sp.id) ? {} : { color: '#a8b0b8', shadow: null });
           if (G.save.caught.includes(sp.id)) text(c, '♥', 124, y, { color: '#e84868' });
         }
         box(c, 140, 16, 98, 132, 'warm');
-        const sp = SPECIES[i]!;
+        const sp = species(DEX_ORDER[i]!);
         if (seen(sp.id)) {
           c.drawImage(nixieSprite(sp.id, { frame: Math.floor(t / 500) % 2 }), 157, 30);
           ink(c, sp.name, 189, 100, { align: 'center' });
@@ -580,12 +593,23 @@ export async function dexScreen(): Promise<void> {
           c.restore();
           ink(c, '?????', 189, 100, { align: 'center' });
         }
-        hint(c, 'A: READ   B: BACK');
+        const sec = dexSection(sp.id);
+        rect(c, 150, 133, 78, 9, sec.color);
+        tiny(c, sec.name, 189, 135, lightColor(sec.color) ? '#283848' : '#ffffff', 'center');
+        hint(c, '◀▶ SECTION   A: READ   B: BACK');
       },
     });
+    if (r === -10 || r === -11) {
+      // to the start of this section (or the one before, from its start), or of the next
+      const k = DEX_SECTIONS.indexOf(dexSection(DEX_ORDER[cur]!));
+      const to = r === -11 ? (k + 1) % firstOf.length : cur > firstOf[k]! ? k : (k - 1 + firstOf.length) % firstOf.length;
+      cur = firstOf[to]!;
+      sfx('move');
+      continue;
+    }
     if (r < 0) return;
     cur = r;
-    let id = SPECIES[r]!.id;
+    let id = DEX_ORDER[r]!;
     if (!seen(id)) {
       sfx('nope');
       continue;
@@ -593,14 +617,14 @@ export async function dexScreen(): Promise<void> {
     for (;;) {
       const k = await dexEntry(id);
       if (k === -10 || k === -11) {
-        // step to the next one you have seen
-        let n = id;
-        for (let g = 0; g < SPECIES.length; g++) {
-          n = ((n - 1 + (k === -11 ? 1 : SPECIES.length - 1)) % SPECIES.length) + 1;
-          if (seen(n)) break;
+        // step to the next one you have seen, in the Nixipedia's order
+        let at = DEX_ORDER.indexOf(id);
+        for (let g = 0; g < N; g++) {
+          at = (at + (k === -11 ? 1 : N - 1)) % N;
+          if (seen(DEX_ORDER[at]!)) break;
         }
-        id = n;
-        cur = id - 1;
+        id = DEX_ORDER[at]!;
+        cur = at;
       } else break;
     }
   }

@@ -260,6 +260,16 @@ export const SCRIPTS: Record<string, Script> = {
       return;
     }
     const d = G.save.caught.length;
+    if (d >= SPECIES_COUNT && !flag('gotGlitter')) {
+      // every kind befriended (2026-12-09): the Glitter Bomb, four times the glittering
+      await w.say('All two hundred and fifty-three. You\'ve played with them all. I\'m going to put your name on the grant. Second. In small type.', who);
+      await w.say('And you get this. I built it for the grant committee. They said it was "a safety hazard" and "not science." Neither, it turns out, is my marriage.', who);
+      setFlag('gotGlitter');
+      await getItem(w, 'glitterbomb');
+      await w.say('It makes glittering Nixies turn up four times as often. Eggs too. Do not open it indoors. Do not open it at all, really.', who);
+      w.save();
+      return;
+    }
     await w.say(d >= SPECIES_COUNT ? 'All two hundred and fifty-three. You\'ve played with them all. I\'m going to put your name on the grant. Second. In small type.' : `You've made friends with ${d} kinds of Nixie so far. There are ${SPECIES_COUNT}. I checked twice. My third husband checked once, badly.`, who);
   },
 

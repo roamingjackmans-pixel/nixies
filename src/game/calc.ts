@@ -138,6 +138,8 @@ export function sexFor(sp: Species, uid: string): Sex | undefined {
 
 /** one wild Nixie (or egg) in this many glitters: 800 since 2026-12-07 (it was 400) */
 export const GLITTER_ODDS = 800;
+/** the Glitter Bomb (Dr. Fennimore's, for all 253 befriended, 2026-12-09) makes glittering this many times likelier */
+export const GLITTER_BOMB = 4;
 
 export function makeNixie(spId: number, lv: number, rng: Rng, o: MakeOpts = {}): Nixie {
   const sp = species(spId);

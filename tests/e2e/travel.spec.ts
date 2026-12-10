@@ -115,6 +115,22 @@ test('Quick Retreat from the Bag, the Teleporter from the Bag and from the Map, 
   await expect.poll(where, { timeout: 10_000 }).toBe('portbrine_care');
   expect(door[1]).toBeGreaterThan(0);
 
+  // Dozewater has no Care Club, but the Teleporter goes to the front door of Mom's house there (2026-12-09)
+  await bot(page, 'b.waitIdle()');
+  await key(page, 'm', 500);
+  expect(await bot(page, 'b.menu("Map")')).toBe(true);
+  await expect.poll(async () => (await top(page)).kind).toBe('map');
+  await steer(page, 'dozewater');
+  expect((await top(page)).text).toBe('dozewater');
+  await shot(page, 'teleporter-home');
+  await key(page, 'm', 400);
+  await expect.poll(where, { timeout: 10_000 }).toBe('dozewater');
+  await bot(page, 'b.waitIdle()');
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(600);
+  await page.keyboard.up('ArrowUp');
+  await expect.poll(where, { timeout: 10_000 }).toBe('home1f');
+
   // not in the League
   await bot(page, 'b.warp("league1")');
   await bot(page, 'b.waitIdle()');

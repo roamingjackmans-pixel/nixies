@@ -12,7 +12,7 @@ import { W, bar, box, lit, rect, tiny, type Ctx } from '../engine/gfx';
 import { hint, toast } from '../engine/ui';
 import { EGG_STEPS, SHELF_MAX, gearKinds, parents, readyEgg, stepDaycare } from '../game/breed';
 import { advance } from '../game/clock';
-import { G } from '../game/state';
+import { G, eggOpts } from '../game/state';
 
 /** real milliseconds a stride takes: the scooter takes 105 a tile, and this is four times as quick */
 export const STRIDE_MS = 105 / 4;
@@ -25,7 +25,7 @@ export function stride(): void {
   G.save.steps++;
   if (G.flash) return;
   const shelf = G.save.daycare.shelf.length;
-  stepDaycare(G.save.daycare, G.save.eggs, G.rng, { ot: G.save.name, otId: G.save.id });
+  stepDaycare(G.save.daycare, G.save.eggs, G.rng, eggOpts());
   if (G.save.daycare.shelf.length > shelf) toast('The Nanny texts you: "Egg."', 2200);
 }
 
