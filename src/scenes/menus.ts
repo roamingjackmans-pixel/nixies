@@ -3,7 +3,7 @@ import { nixieIcon, nixieSprite } from '../art/sprites';
 import { ITEMS, ITEM_LIST, TEMPERAMENTS, itemLabel, tapeFits } from '../data/items';
 import { MOVES, describe } from '../data/moves';
 import { GROUPS } from '../data/breeding';
-import { DEX_ORDER, DEX_SECTIONS, SPECIES, dexSection, species } from '../data/species';
+import { DEX_ORDER, DEX_SECTIONS, SPECIES, dexNoText, dexSection, species } from '../data/species';
 import { GLOSSARY } from '../data/glossary';
 import { STYLES, STYLE_IDS } from '../data/styles';
 import { sfx } from '../engine/audio';
@@ -80,7 +80,7 @@ export async function summary(list: Nixie[], start = 0): Promise<void> {
         tiny(c, 'HP', 8, 121, '#c88020');
         bar(c, 20, 120, 52, 5, f, hpColor(f));
         tiny(c, `${n.hp}/${st[0]}`, 72, 129, '#404858', 'right');
-        tiny(c, n.glitter ? 'GLITTER' : `NO. ${String(sp.id).padStart(3, '0')}`, 8, 137, n.glitter ? '#c89010' : '#606878');
+        tiny(c, n.glitter ? 'GLITTER' : `NO. ${dexNoText(sp.id)}`, 8, 137, n.glitter ? '#c89010' : '#606878');
         box(c, 80, 16, 158, 130, 'plain');
         const x = 88;
         let y = 23;
@@ -471,7 +471,7 @@ function dexWhere(c: Ctx, id: number, caught: boolean, homes: Habitat[], cur: nu
   drawRegion(c, 4, 18, { flash: homes.map((h) => h.area), pick: picked?.area, here, t });
   box(c, 138, 16, 100, 132, 'warm');
   c.drawImage(nixieIcon(id, false, Math.floor(t / 400) % 2), 140, 17);
-  tiny(c, `NO. ${String(id).padStart(3, '0')}`, 176, 24, '#806040');
+  tiny(c, `NO. ${dexNoText(id)}`, 176, 24, '#806040');
   tiny(c, !caught ? '? PLACES' : !homes.length ? 'NOT WILD' : `${homes.length} PLACE${homes.length === 1 ? '' : 'S'}`, 176, 33, '#806040');
   ink(c, sp.name, 144, 50);
   rect(c, 143, 62, 90, 1, '#e0c898');
@@ -522,7 +522,7 @@ async function dexEntry(id: number): Promise<number> {
       taps: DEX_TABS,
       onMove: (i) => (cur = i),
       draw(c, i, t) {
-        backdrop(c, `NIXIPEDIA  NO. ${String(id).padStart(3, '0')}`);
+        backdrop(c, `NIXIPEDIA  NO. ${dexNoText(id)}`);
         DEX_PAGES.forEach((label, k) => {
           const [x, , w] = DEX_TABS[k]!;
           panel(c, x, 2, w - 2, 11, k === dexPage ? '#f8d040' : '#58708c');
@@ -574,7 +574,7 @@ export async function dexScreen(): Promise<void> {
           // a strip in the section's colour down the left, so the sections show as you scroll
           rect(c, 6, y - 1, 2, 12, dexSection(id).color);
           if (top + k === i) text(c, '▶', 9, y + 1, { color: '#e04848' });
-          tiny(c, String(sp.id).padStart(3, '0'), 16, y + 2, '#606878');
+          tiny(c, dexNoText(sp.id), 16, y + 2, '#606878');
           ink(c, seen(sp.id) ? sp.name : '----------', 32, y, seen(sp.id) ? {} : { color: '#a8b0b8', shadow: null });
           if (G.save.caught.includes(sp.id)) text(c, '♥', 124, y, { color: '#e84868' });
         }

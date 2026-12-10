@@ -76,7 +76,8 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
 - Shuffled deck: draw 4, play 1, the rest are discarded; reshuffle when the deck runs out.
 - Playstyles only, no elemental chart. 47 lines of three forms, 35 of two, 42 single (4 legendary) = 253 (1.1.0
   added 50 families, 5 a style: two of three, one of two, two single, all serious, a real animal crossed with an element
-  or a force, `src/data/lines3.ts`; new families only ever go at the end, since a Nixie's number is its place).
+  or a force, `src/data/lines3.ts`; new families only ever go at the end of SPECIES, since a Nixie's id is its place there and saves keep it; the
+  number the player sees is its Nixipedia place, `dexNo`).
 - Every evolution is a different-looking creature (its own art recipe and usually a different body plan).
 - The look of a Nixie (2026-12-03). No hats: nothing worn on a head (a crest, horns, a flame or a mushroom that
   grows there is fine). No two fully grown Nixies look alike, also inside one playstyle: a style is a flavour, never
@@ -249,7 +250,9 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   a place's wild Nixies by light (`areaWilds` in habitat.ts).
 - The Nixipedia's order (2026-12-09, `DEX_SECTIONS` / `DEX_ORDER` in data/species.ts): the starters' three families,
   then every other Nixie by playstyle (`STYLE_IDS` order, by number inside one), then the four legendaries. Only the
-  order shown: a Nixie's number is still its place. ◀▶ jump a section; a strip down the list is the section's colour. Never seen: a grey dot and ???; seen: its shadow and
+  order shown. ◀▶ jump a section; a strip down the list is the section's colour. The number the player sees
+  everywhere (the list, an entry, a Nixie's summary) is that place, 001 to 253 (`dexNo` / `dexNoText`, 2026-12-10);
+  the id inside the game (`Species.id`, what saves, trades and battles keep) stays its place in SPECIES. Never seen: a grey dot and ???; seen: its shadow and
   ???; befriended: its icon and name. A colour beside each says where it is found (green grass, blue water, stone in a
   cave), with RARE and WATER written under it.
 - Sound and music volume are the device's, not a save's (2026-12-06): title > Settings (`settingsScreen` in

@@ -2,7 +2,7 @@
 // key item for befriending every kind, which makes glittering four times as likely for wild Nixies, gifts and eggs.
 import { describe, expect, it } from 'vitest';
 import { ITEMS } from '../../src/data/items';
-import { DEX_ORDER, DEX_SECTIONS, SPECIES, STARTER_IDS, dexSection, sid, species } from '../../src/data/species';
+import { DEX_ORDER, DEX_SECTIONS, SPECIES, STARTER_IDS, dexNo, dexNoText, dexSection, sid, species } from '../../src/data/species';
 import { STYLE_IDS } from '../../src/data/styles';
 import { makeBaby } from '../../src/game/breed';
 import { GLITTER_BOMB, GLITTER_ODDS, makeNixie } from '../../src/game/calc';
@@ -34,6 +34,15 @@ describe('the Nixipedia order', () => {
     }
     expect(dexSection(sid('Melancollie')).id).toBe('legendary');
     expect(dexSection(STARTER_IDS[0]!).id).toBe('starters');
+  });
+
+  it('numbers every Nixie by its place in it: 001 to 253, starters first, the legendaries last', () => {
+    DEX_ORDER.forEach((id, i) => expect(dexNo(id)).toBe(i + 1));
+    expect(dexNoText(STARTER_IDS[0]!)).toBe('001');
+    expect(dexNoText(sid('Axolunar'))).toBe('009');
+    expect(['Melancollie', 'Dozerman', 'Hangryhound', 'Corgiggle'].map((n) => dexNo(sid(n)))).toEqual([250, 251, 252, 253]);
+    // only the number shown moves: a Nixie's id (its place in SPECIES, what saves keep) does not
+    SPECIES.forEach((s, i) => expect(s.id).toBe(i + 1));
   });
 });
 

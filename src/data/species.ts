@@ -135,6 +135,15 @@ export const DEX_SECTIONS: DexSection[] = (() => {
 /** every Nixie in the Nixipedia's order */
 export const DEX_ORDER: number[] = DEX_SECTIONS.flatMap((d) => d.ids);
 
+/**
+ * A Nixie's number as the player sees it (2026-12-10): its place in the Nixipedia, 1 to 253. Only shown, never kept:
+ * saves, trades and battles go by `Species.id`, its place in SPECIES, which never changes.
+ */
+const DEX_NO = new Map(DEX_ORDER.map((id, i) => [id, i + 1]));
+export const dexNo = (id: number): number => DEX_NO.get(id) ?? id;
+/** the number written the way the Nixipedia writes it: three digits */
+export const dexNoText = (id: number): string => String(dexNo(id)).padStart(3, '0');
+
 /** the Nixipedia section a Nixie is in */
 export const dexSection = (id: number): DexSection => DEX_SECTIONS.find((d) => d.ids.includes(id))!;
 
