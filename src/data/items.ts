@@ -34,7 +34,6 @@ const list: ItemDef[] = [
   { id: 'familytree', name: 'Family Tree', pocket: 'items', desc: 'Daycare gear. Each parent passes on three genes, so all six come from the family.', price: 15000, gear: 'each3' },
   { id: 'carboncopy', name: 'Carbon Copy', pocket: 'items', desc: 'Daycare gear. The parent you pick passes on five genes, the other one. Triplicate not included.', price: 15000, gear: 'one5' },
   { id: 'milkmansnote', name: 'Milkman\'s Note', pocket: 'items', desc: 'Daycare gear. Two pints, and come in for a cuppa. Neither parent passes on any genes: all six are rolled fresh. Nobody asks.', price: 5000, gear: 'fresh' },
-  { id: 'glitterybed', name: 'Glittery Bed', pocket: 'items', desc: 'Daycare gear. The Nanny\'s gift to a Champion. Sequins, a canopy, a smell of victory. While she has it, a glittering egg is three times as likely.', gear: 'glitter' },
   // ---- to sell
   { id: 'giftcard', name: 'Gift Card', pocket: 'items', desc: 'For a shop that closed. Sells for a decent price anyway.', sell: 2500 },
   { id: 'shinyrock', name: 'Shiny Rock', pocket: 'items', desc: 'A rock. Shiny. People pay for these.', sell: 800 },
@@ -58,6 +57,7 @@ const list: ItemDef[] = [
   { id: 'retreat', name: 'Quick Retreat', pocket: 'key', desc: 'A big red button. Takes you back to the last Care Club you rested at, from anywhere but the League, and your Nixies get fussed over. Dusty never uses his. He says running is for cowards and joggers.' },
   { id: 'treadmill', name: 'Treadmill', pocket: 'key', desc: 'Folds flat. Set it down anywhere and run in place, four times as fast as a scooter. Every stride counts as a step: eggs come sooner and hatch sooner. The Snack Chef used it twice.' },
   { id: 'teleporter', name: 'Teleporter', pocket: 'key', desc: 'Takes you to the front door of any Care Club you have been to, or of Mom\'s house: pick one on the Map. Do not ask where you are in between.' },
+  { id: 'glitterybed', name: 'Glittery Bed', pocket: 'key', desc: 'The Nanny\'s gift to a Champion. Sequins, a canopy, a smell of victory. While it is in your Bag, a glittering egg is three times as likely.' },
   { id: 'glitterbomb', name: 'Glitter Bomb', pocket: 'key', desc: 'Dr. Fennimore\'s prize for befriending all 253 kinds of Nixie. Glittering Nixies turn up four times as often, wild ones and eggs. Like all glitter, it never fully goes away.' },
   { id: 'leaguepass', name: 'League Lanyard', pocket: 'key', desc: 'Gets you into the World Tamer League. Do not laminate it.' },
   { id: 'staffbadge', name: 'Synergy Badge', pocket: 'key', desc: 'Your old Synergy Solutions staff badge. Nobody ever switched it off. The photo is you, two years and one haircut ago.' },

@@ -230,7 +230,7 @@ test('a Nuzlocke has no Daycare, and a lone tamer with no pen cannot empty the p
   expect(errors).toEqual([]);
 });
 
-test('a Champion gets the Nanny\'s Glittery Bed once, and it goes on beside the Milkman\'s Note', async ({ page }) => {
+test('a Champion gets the Nanny\'s Glittery Bed once, a key item; the Milkman\'s Note goes to her as gear', async ({ page }) => {
   const errors = await newGame(page);
   await bot(page, `(() => {
     for (const [n, lv] of [['Squirrage', 50], ['Hamageddon', 45], ['Knuckub', 20], ['Axolittle', 20]]) b.give(n, lv);
@@ -245,29 +245,33 @@ test('a Champion gets the Nanny\'s Glittery Bed once, and it goes on beside the 
   let s = await save(page);
   expect(s.bag.glitterybed).toBe(1);
   expect(await bot(page, 'b.G.save.flags.gotBed')).toBe(1);
-  // hand over the Note (sold at her desk: breed.test) and the bed: the bed sits beside a gene plan
+  // the Note (sold at her desk: breed.test) is gear; the bed is not, and is never offered
   await bot(page, `b.item('milkmansnote')`);
   await key(page, 'ArrowDown');
   await key(page, 'ArrowRight');
   await key(page, 'z');
   await pick(page, 'Hand over gear');
+  expect((await top(page)).labels).not.toContain('Glittery Bed');
   await pick(page, 'Milkman\'s Note');
-  await readOn(page, (t) => !!t.labels?.includes('Hand over gear'));
-  await pick(page, 'Hand over gear');
-  await pick(page, 'Glittery Bed');
   await readOn(page, (t) => !!t.labels?.includes('Hand over gear'));
   await pick(page, 'Back');
   await readOn(page, atDesk);
-  await shot(page, 'daycare-bed');
   s = await save(page);
-  expect([...s.daycare.gear].sort()).toEqual(['glitterybed', 'milkmansnote']);
+  expect(s.daycare.gear).toEqual(['milkmansnote']);
   // and only once
   await key(page, 'x');
   await bot(page, 'b.waitIdle()');
   const talk = bot(page, `b.talkTo('nanny')`).catch(() => undefined);
   await readOn(page, atDesk);
-  expect((await save(page)).bag.glitterybed ?? 0).toBe(0);
+  expect((await save(page)).bag.glitterybed).toBe(1);
   await key(page, 'x');
   await talk;
+  await bot(page, 'b.waitIdle()');
+  // in the Bag's key items (the fourth pocket, one to the left)
+  await key(page, 'm', 500);
+  expect(await bot(page, 'b.menu("Bag")')).toBe(true);
+  await page.waitForTimeout(400);
+  await key(page, 'ArrowLeft', 400);
+  await shot(page, 'bag-bed');
   expect(errors).toEqual([]);
 });

@@ -8,7 +8,8 @@
 //   fresh. Breeder gear raises that: two or three from each parent, or three or five from the one you pick; or the
 //   Milkman's Note lowers it to none, all six rolled fresh.
 // - Glittering: 1 in GLITTER_ODDS, eight times likelier for each glittering parent, four times with the Glitter Bomb,
-//   and three times more while the Nanny has the Glittery Bed (hers to give once you have beaten the League).
+//   and three times more with the Glittery Bed (the Nanny's gift once you have beaten the League): both key items,
+//   both counted while in the Bag (BabyOpts.luck, from eggOpts in state.ts).
 // - Moves: each move a parent knows right now that the mother's family could learn has an even chance of being
 //   passed on. The baby fields five (src/data/species.ts fieldFive); any others it remembers, for the Move Tutor.
 import { ITEMS, tapeFits } from '../data/items';
@@ -28,8 +29,6 @@ export const BASKET_MAX = 4;
 export const MOVE_PASS = 0.5;
 /** one glittering parent makes a glittering baby this many times likelier (1 in GLITTER_ODDS otherwise) */
 export const GLITTER_HEIR = 8;
-/** the Glittery Bed makes a glittering baby this many times likelier */
-export const GLITTER_BED = 3;
 
 /** steps an egg of this species takes to hatch: the harder the family is to befriend, the longer */
 export function hatchSteps(sp: Species): number {
@@ -92,15 +91,14 @@ export function heirlooms(mom: Nixie, dad: Nixie): string[] {
 export interface BabyOpts {
   ot?: string;
   otId?: string;
-  /** how many times likelier a glittering baby is (the Glitter Bomb: GLITTER_BOMB) */
+  /** how many times likelier a glittering baby is (the Glitter Bomb: GLITTER_BOMB; the Glittery Bed: GLITTER_BED) */
   luck?: number;
 }
 
 /** the Nixie in an egg laid by these two; `gear` is what the Nanny holds and `fav` the parent it favours */
 export function makeBaby(mom: Nixie, dad: Nixie, gear: string[], fav: Sex, rng: Rng, o: BabyOpts = {}): Nixie {
   const sp = baseForm(species(mom.sp));
-  const bed = gearKinds(gear).includes('glitter') ? GLITTER_BED : 1;
-  const heir = (mom.glitter ? GLITTER_HEIR : 1) * (dad.glitter ? GLITTER_HEIR : 1) * bed;
+  const heir = (mom.glitter ? GLITTER_HEIR : 1) * (dad.glitter ? GLITTER_HEIR : 1);
   const sex: Sex = rng.next() < (sp.female ?? 0.5) ? 'f' : 'm';
   const n = makeNixie(sp.id, 1, rng, { ot: o.ot, otId: o.otId, glitter: Math.min(1, (heir * (o.luck ?? 1)) / GLITTER_ODDS), sex });
   // genes: a shuffled list of the six stats; the mother's picks come off the front, then the father's

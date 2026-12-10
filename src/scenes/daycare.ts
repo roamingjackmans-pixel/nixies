@@ -50,7 +50,7 @@ export const NANNY = {
   bed: [
     'Well, well. The Champion, at my little desk. I saw it on the telly. I cried. I had a lot of wine.',
     'I have something for you, sugar. My Glittery Bed. Sequins, a canopy, the works. Guests who sleep in it have glittery babies three times as often.',
-    'Hand it back to me as gear and I\'ll make it up for your two. Don\'t ask what it has seen.',
+    'Keep it in your Bag, and every egg you get from me is three times as likely to glitter. Don\'t ask what it has seen.',
   ],
   how: [
     'Leave me two Nixies from the same egg group, one female and one male. Go for a walk. Come back to an egg. I do not explain the middle part.',
@@ -134,7 +134,7 @@ function desk(c: Ctx, t: number): void {
 }
 
 /** shorter names for the gear line when all four pieces do not fit (Mood Lighting, a gene plan and the bed) */
-const SHORT: Record<string, string> = { moodlighting: 'LIGHTING', glitterybed: 'BED', spittingimage: 'IMAGE', carboncopy: 'COPY', milkmansnote: 'NOTE' };
+const SHORT: Record<string, string> = { moodlighting: 'LIGHTING', spittingimage: 'IMAGE', carboncopy: 'COPY', milkmansnote: 'NOTE' };
 
 /** what the Nanny holds, for the line under the board: gear that favours one parent says which */
 export function gearLine(gear: string[], fav: Sex): string {

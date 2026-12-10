@@ -1,7 +1,7 @@
 // The save file and the things the rest of the game does to it (party, Play Pen, bag, flags, the Nixipedia).
 import { ITEMS, QUICK_USE } from '../data/items';
 import { species } from '../data/species';
-import { GLITTER_BOMB, GLITTER_ODDS, heal, makeNixie, maxHp, nameOf, sexFor, type MakeOpts } from './calc';
+import { GLITTER_BED, GLITTER_BOMB, GLITTER_ODDS, heal, makeNixie, maxHp, nameOf, sexFor, type MakeOpts } from './calc';
 import type { BabyOpts } from './breed';
 import { START_TIME } from './clock';
 import { Rng, hash } from './rng';
@@ -241,6 +241,8 @@ export function migrate(raw: unknown): Save | null {
   s.fallen ??= [];
   // version 3: the Daycare, the eggs you carry, and every Nixie female or male (but for the Four Good Boys)
   const d = (s.daycare ?? {}) as Partial<Daycare>;
+  // the Glittery Bed was gear the Nanny held for a day (2026-12-10); it is a key item now, back in the Bag
+  if (Array.isArray(d.gear) && d.gear.includes('glitterybed')) s.bag.glitterybed = 1;
   s.daycare = {
     pair: Array.isArray(d.pair) ? d.pair.slice(0, 2) : [],
     steps: Math.max(0, Math.floor(Number(d.steps) || 0)),
@@ -377,9 +379,10 @@ export function glitterChance(): number {
   return (have('glitterbomb') > 0 ? GLITTER_BOMB : 1) / GLITTER_ODDS;
 }
 
-/** what an egg laid for this save is made with: its tamer, and the Glitter Bomb's luck */
+/** what an egg laid for this save is made with: its tamer, and the luck of the Glitter Bomb and the Glittery Bed */
 export function eggOpts(): BabyOpts {
-  return { ot: G.save.name, otId: G.save.id, luck: have('glitterbomb') > 0 ? GLITTER_BOMB : 1 };
+  const luck = (have('glitterbomb') > 0 ? GLITTER_BOMB : 1) * (have('glitterybed') > 0 ? GLITTER_BED : 1);
+  return { ot: G.save.name, otId: G.save.id, luck };
 }
 
 /** no room for one more: the party is full (or it is a Soullocke, where newcomers wait in the pen) and so is the pen */
