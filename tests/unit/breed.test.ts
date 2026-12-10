@@ -216,15 +216,15 @@ describe('the baby', () => {
     expect(rate()).toBeGreaterThan(plain + 0.055);
   });
 
-  it('the Glittery Bed makes a glittering baby twice as likely, and draws no extra random numbers', () => {
-    expect(GLITTER_BED).toBe(2);
+  it('the Glittery Bed makes a glittering baby three times as likely, and draws no extra random numbers', () => {
+    expect(GLITTER_BED).toBe(3);
     const mom = make('Squirrage', 50, 'f');
     const dad = make('Hamageddon', 50, 'm');
     const strip = (n: Nixie): Partial<Nixie> => ({ ...n, uid: '' });
     for (let seed = 1; seed <= 40; seed++) {
       // the same baby as twice the luck, glitter and all; the Glitter Bomb stacks on top
-      expect(strip(makeBaby(mom, dad, ['glitterybed'], 'f', new Rng(seed)))).toEqual(strip(makeBaby(mom, dad, [], 'f', new Rng(seed), { luck: 2 })));
-      expect(strip(makeBaby(mom, dad, ['glitterybed'], 'f', new Rng(seed), { luck: 4 }))).toEqual(strip(makeBaby(mom, dad, [], 'f', new Rng(seed), { luck: 8 })));
+      expect(strip(makeBaby(mom, dad, ['glitterybed'], 'f', new Rng(seed)))).toEqual(strip(makeBaby(mom, dad, [], 'f', new Rng(seed), { luck: 3 })));
+      expect(strip(makeBaby(mom, dad, ['glitterybed'], 'f', new Rng(seed), { luck: 4 }))).toEqual(strip(makeBaby(mom, dad, [], 'f', new Rng(seed), { luck: 12 })));
     }
     const r = new Rng(9);
     const rate = (gear: string[]): number => {
@@ -232,11 +232,11 @@ describe('the baby', () => {
       for (let i = 0; i < 4000; i++) if (makeBaby(mom, dad, gear, 'f', r, { luck: 50 }).glitter) g++;
       return g / 4000;
     };
-    // 50 in 800 against 100 in 800
+    // 50 in 800 against 150 in 800
     const plain = rate([]);
     const bed = rate(['glitterybed']);
-    expect(bed).toBeGreaterThan(plain * 1.6);
-    expect(bed).toBeLessThan(plain * 2.5);
+    expect(bed).toBeGreaterThan(plain * 2.4);
+    expect(bed).toBeLessThan(plain * 3.6);
   });
 });
 

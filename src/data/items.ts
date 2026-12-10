@@ -34,7 +34,7 @@ const list: ItemDef[] = [
   { id: 'familytree', name: 'Family Tree', pocket: 'items', desc: 'Daycare gear. Each parent passes on three genes, so all six come from the family.', price: 15000, gear: 'each3' },
   { id: 'carboncopy', name: 'Carbon Copy', pocket: 'items', desc: 'Daycare gear. The parent you pick passes on five genes, the other one. Triplicate not included.', price: 15000, gear: 'one5' },
   { id: 'milkmansnote', name: 'Milkman\'s Note', pocket: 'items', desc: 'Daycare gear. Two pints, and come in for a cuppa. Neither parent passes on any genes: all six are rolled fresh. Nobody asks.', price: 5000, gear: 'fresh' },
-  { id: 'glitterybed', name: 'Glittery Bed', pocket: 'items', desc: 'Daycare gear. The Nanny\'s gift to a Champion. Sequins, a canopy, a smell of victory. While she has it, a glittering egg is twice as likely.', gear: 'glitter' },
+  { id: 'glitterybed', name: 'Glittery Bed', pocket: 'items', desc: 'Daycare gear. The Nanny\'s gift to a Champion. Sequins, a canopy, a smell of victory. While she has it, a glittering egg is three times as likely.', gear: 'glitter' },
   // ---- to sell
   { id: 'giftcard', name: 'Gift Card', pocket: 'items', desc: 'For a shop that closed. Sells for a decent price anyway.', sell: 2500 },
   { id: 'shinyrock', name: 'Shiny Rock', pocket: 'items', desc: 'A rock. Shiny. People pay for these.', sell: 800 },

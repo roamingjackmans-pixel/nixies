@@ -8,7 +8,7 @@
 //   fresh. Breeder gear raises that: two or three from each parent, or three or five from the one you pick; or the
 //   Milkman's Note lowers it to none, all six rolled fresh.
 // - Glittering: 1 in GLITTER_ODDS, eight times likelier for each glittering parent, four times with the Glitter Bomb,
-//   and twice more while the Nanny has the Glittery Bed (hers to give once you have beaten the League).
+//   and three times more while the Nanny has the Glittery Bed (hers to give once you have beaten the League).
 // - Moves: each move a parent knows right now that the mother's family could learn has an even chance of being
 //   passed on. The baby fields five (src/data/species.ts fieldFive); any others it remembers, for the Move Tutor.
 import { ITEMS, tapeFits } from '../data/items';
@@ -29,7 +29,7 @@ export const MOVE_PASS = 0.5;
 /** one glittering parent makes a glittering baby this many times likelier (1 in GLITTER_ODDS otherwise) */
 export const GLITTER_HEIR = 8;
 /** the Glittery Bed makes a glittering baby this many times likelier */
-export const GLITTER_BED = 2;
+export const GLITTER_BED = 3;
 
 /** steps an egg of this species takes to hatch: the harder the family is to befriend, the longer */
 export function hatchSteps(sp: Species): number {

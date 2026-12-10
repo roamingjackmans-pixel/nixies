@@ -49,7 +49,7 @@ export const NANNY = {
   which: 'Whose looks should the baby get most of?',
   bed: [
     'Well, well. The Champion, at my little desk. I saw it on the telly. I cried. I had a lot of wine.',
-    'I have something for you, sugar. My Glittery Bed. Sequins, a canopy, the works. Guests who sleep in it have glittery babies twice as often.',
+    'I have something for you, sugar. My Glittery Bed. Sequins, a canopy, the works. Guests who sleep in it have glittery babies three times as often.',
     'Hand it back to me as gear and I\'ll make it up for your two. Don\'t ask what it has seen.',
   ],
   how: [
