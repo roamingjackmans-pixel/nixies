@@ -9,12 +9,13 @@ import { STYLES } from '../data/styles';
 import { music, sfx } from '../engine/audio';
 import { now, pop, push, tween, wait, type Layer } from '../engine/core';
 import { promptText } from '../engine/dom';
+import { TINY, measure } from '../engine/font';
 import { H, W, bar, box, ink, lit, panel, rect, text, tiny, type Ctx } from '../engine/gfx';
 import { ask, choose, closeSay, fadeIn, fadeOut, hint, para, pickScreen, say } from '../engine/ui';
 import { BASKET_MAX, EGG_STEPS, SHELF_MAX, gearKinds, isGenePlan, match, parents } from '../game/breed';
 import { maxHp, nameOf } from '../game/calc';
 import { count } from '../game/records';
-import { G, PARTY_MAX, addNixie, give, kin, registerCaught, stamps, take, whyPen } from '../game/state';
+import { G, PARTY_MAX, addNixie, flag, give, kin, registerCaught, setFlag, stamps, take, whyPen } from '../game/state';
 import { STATS, STAT_SHORT, type Egg, type Nixie, type Sex } from '../game/types';
 import { gearStock } from '../world/maps';
 import { summary } from './menus';
@@ -46,11 +47,16 @@ export const NANNY = {
   holding: 'I\'m not holding any of your gear.',
   have: 'I have one of those already. One is all it takes.',
   which: 'Whose looks should the baby get most of?',
+  bed: [
+    'Well, well. The Champion, at my little desk. I saw it on the telly. I cried. I had a lot of wine.',
+    'I have something for you, sugar. My Glittery Bed. Sequins, a canopy, the works. Guests who sleep in it have glittery babies twice as often.',
+    'Hand it back to me as gear and I\'ll make it up for your two. Don\'t ask what it has seen.',
+  ],
   how: [
     'Leave me two Nixies from the same egg group, one female and one male. Go for a walk. Come back to an egg. I do not explain the middle part.',
     'The baby is always its mother\'s kind, in its very first form. It gets one gene from each parent, and sometimes moves they know, if its mother\'s family could ever learn them.',
     `Carry the egg and keep walking, and it hatches. You can carry ${BASKET_MAX}. I keep up to ${SHELF_MAX} on my shelf.`,
-    'Bring me gear and I can do better: faster eggs, faster hatching, more genes from the parents. I sell it, too.',
+    'Bring me gear and I can do better: faster eggs, faster hatching, more genes from the parents, or none at all. I sell it, too.',
     'The Four Good Boys are one of a kind. They don\'t stay here. I have asked.',
   ],
 };
@@ -124,13 +130,27 @@ function desk(c: Ctx, t: number): void {
     else rect(c, 143 + k * 11, 98, 2, 2, '#d8b0c0');
   }
   tiny(c, `BASKET ${s.eggs.length}/${BASKET_MAX}`, W - 6, 96, '#803858', 'right');
-  // gear that favours one parent says which
-  const names = d.gear.map((id) => {
-    const g = ITEMS[id]!.gear;
-    return `${ITEMS[id]!.name.toUpperCase()}${g === 'one3' || g === 'one5' ? (d.fav === 'f' ? ' (MOTHER)' : ' (FATHER)') : ''}`;
-  }).join(', ');
-  tiny(c, d.gear.length ? `GEAR: ${names}` : 'GEAR: NONE. THE NANNY SELLS IT.', 6, 105, '#606878');
+  tiny(c, gearLine(d.gear, d.fav), 6, 105, '#606878');
 }
+
+/** shorter names for the gear line when all four pieces do not fit (Mood Lighting, a gene plan and the bed) */
+const SHORT: Record<string, string> = { moodlighting: 'LIGHTING', glitterybed: 'BED', spittingimage: 'IMAGE', carboncopy: 'COPY', milkmansnote: 'NOTE' };
+
+/** what the Nanny holds, for the line under the board: gear that favours one parent says which */
+export function gearLine(gear: string[], fav: Sex): string {
+  if (!gear.length) return 'GEAR: NONE. THE NANNY SELLS IT.';
+  const one = (id: string, short: boolean): string => {
+    const g = ITEMS[id]!.gear;
+    const who = g === 'one3' || g === 'one5' ? (fav === 'f' ? (short ? ' (MOM)' : ' (MOTHER)') : short ? ' (DAD)' : ' (FATHER)') : '';
+    return ((short && SHORT[id]) || ITEMS[id]!.name.toUpperCase()) + who;
+  };
+  const line = (short: boolean): string => 'GEAR: ' + gear.map((id) => one(id, short)).join(', ');
+  const long = line(false);
+  return measure(long, TINY) <= GEAR_W ? long : line(true);
+}
+
+/** room for the gear line: the screen less its margins */
+export const GEAR_W = W - 12;
 
 /** the desk's six, two to a row: Collect eggs first, top left (2026-12-10), where the cursor starts */
 const OPTIONS = ['Collect eggs', 'Leave a Nixie', 'Take one back', 'Breeder gear', 'How it works', 'Goodbye'];
@@ -147,7 +167,19 @@ export async function daycare(): Promise<void> {
   }
 }
 
+/** the Nanny's gift to a Champion, the first time at her desk after the League (flag gotBed) */
+async function championGift(): Promise<void> {
+  if (!flag('champion') || flag('gotBed')) return;
+  for (const line of NANNY.bed) await say(line, { who: WHO });
+  setFlag('gotBed');
+  give('glitterybed');
+  sfx('item');
+  G.onChange();
+  await say('You got the Glittery Bed! It went in the Bag. Somehow.');
+}
+
 async function atDesk(): Promise<void> {
+  await championGift();
   let cur = 0;
   for (;;) {
     const d = G.save.daycare;

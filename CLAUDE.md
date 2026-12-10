@@ -95,7 +95,10 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   mother's kind in its first form. Each parent passes on one gene (IV); each move a parent knows right now has an
   even chance of passing, but only moves the mother's family could learn. There are no held items: breeder gear is
   handed to the Nanny (her desk: Collect eggs top left, where the cursor starts; eggs hatch 2x, eggs come 2x, two or three genes from each parent, three or five from the one
-  you pick). The Nanny is in every Care Club from the third (Port Brine) on; the first Care Club has no Friend Desk.
+  you pick, or none from either with the Milkman's Note, 2026-12-10; one gene plan at a time). The Glittery Bed
+  (2026-12-10) is her gift the first time you are at her desk as Champion (flag `gotBed`; no price, so never sold or
+  bought): while she holds it, beside any other gear, a glittering egg is twice as likely (`GLITTER_BED` in breed.ts,
+  on top of the Glitter Bomb and glittering parents). `gearLine` shortens the names when all she holds won't fit. The Nanny is in every Care Club from the third (Port Brine) on; the first Care Club has no Friend Desk.
 - A Nuzlocke (and so a Soullocke) has no Nanny and nobody at the Friend Desk (2026-12-03): one Nixie an area means
   no eggs and no trades. They are not in the room at all (`NpcDef.notNuz`), the Nanny's corner is the plain Care
   Club's again (`MapDef.nuz`, laid over the tiles by `Overworld.load` like the Soullocke grass), and a sign or a

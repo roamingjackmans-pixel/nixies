@@ -818,7 +818,7 @@ export function shopStock(stamps: number): string[] {
 
 /** breeder gear the Nanny sells at the Daycare, by stamps */
 export function gearStock(stamps: number): string[] {
-  const s = ['eggcozy', 'moodlighting', 'babybook', 'spittingimage'];
+  const s = ['eggcozy', 'moodlighting', 'babybook', 'spittingimage', 'milkmansnote'];
   if (stamps >= 5) s.push('familytree', 'carboncopy');
   return s;
 }

@@ -5,7 +5,10 @@
 //   (group Unique) never do.
 // - The baby is always the first form of its mother's family, at level 1.
 // - Genes: each parent passes on one of its six, picked at random (never the same stat twice); the rest are rolled
-//   fresh. Breeder gear raises that: two or three from each parent, or three or five from the one you pick.
+//   fresh. Breeder gear raises that: two or three from each parent, or three or five from the one you pick; or the
+//   Milkman's Note lowers it to none, all six rolled fresh.
+// - Glittering: 1 in GLITTER_ODDS, eight times likelier for each glittering parent, four times with the Glitter Bomb,
+//   and twice more while the Nanny has the Glittery Bed (hers to give once you have beaten the League).
 // - Moves: each move a parent knows right now that the mother's family could learn has an even chance of being
 //   passed on. The baby fields five (src/data/species.ts fieldFive); any others it remembers, for the Move Tutor.
 import { ITEMS, tapeFits } from '../data/items';
@@ -25,6 +28,8 @@ export const BASKET_MAX = 4;
 export const MOVE_PASS = 0.5;
 /** one glittering parent makes a glittering baby this many times likelier (1 in GLITTER_ODDS otherwise) */
 export const GLITTER_HEIR = 8;
+/** the Glittery Bed makes a glittering baby this many times likelier */
+export const GLITTER_BED = 2;
 
 /** steps an egg of this species takes to hatch: the harder the family is to befriend, the longer */
 export function hatchSteps(sp: Species): number {
@@ -58,6 +63,7 @@ export function gearKinds(gear: string[]): GearKind[] {
 /** how many genes the mother and the father pass on with this gear */
 export function genePlan(gear: string[], fav: Sex): { mom: number; dad: number } {
   const k = gearKinds(gear);
+  if (k.includes('fresh')) return { mom: 0, dad: 0 };
   if (k.includes('each3')) return { mom: 3, dad: 3 };
   if (k.includes('one5')) return fav === 'f' ? { mom: 5, dad: 1 } : { mom: 1, dad: 5 };
   if (k.includes('each2')) return { mom: 2, dad: 2 };
@@ -66,7 +72,7 @@ export function genePlan(gear: string[], fav: Sex): { mom: number; dad: number }
 }
 
 /** which gene-plan gear is in a list (the Nanny holds one at a time) */
-export const isGenePlan = (g: GearKind | undefined): boolean => g === 'each2' || g === 'each3' || g === 'one3' || g === 'one5';
+export const isGenePlan = (g: GearKind | undefined): boolean => g === 'each2' || g === 'each3' || g === 'one3' || g === 'one5' || g === 'fresh';
 
 /** could a Nixie of this family ever know the move: by growing up, or from a mixtape that suits its playstyle */
 export function couldLearn(sp: Species, moveId: string): boolean {
@@ -93,7 +99,8 @@ export interface BabyOpts {
 /** the Nixie in an egg laid by these two; `gear` is what the Nanny holds and `fav` the parent it favours */
 export function makeBaby(mom: Nixie, dad: Nixie, gear: string[], fav: Sex, rng: Rng, o: BabyOpts = {}): Nixie {
   const sp = baseForm(species(mom.sp));
-  const heir = (mom.glitter ? GLITTER_HEIR : 1) * (dad.glitter ? GLITTER_HEIR : 1);
+  const bed = gearKinds(gear).includes('glitter') ? GLITTER_BED : 1;
+  const heir = (mom.glitter ? GLITTER_HEIR : 1) * (dad.glitter ? GLITTER_HEIR : 1) * bed;
   const sex: Sex = rng.next() < (sp.female ?? 0.5) ? 'f' : 'm';
   const n = makeNixie(sp.id, 1, rng, { ot: o.ot, otId: o.otId, glitter: Math.min(1, (heir * (o.luck ?? 1)) / GLITTER_ODDS), sex });
   // genes: a shuffled list of the six stats; the mother's picks come off the front, then the father's

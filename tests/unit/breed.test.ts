@@ -7,13 +7,13 @@ import { ITEMS } from '../../src/data/items';
 import { MOVES } from '../../src/data/moves';
 import { SPECIES, baseForm, everLearns, sid, species } from '../../src/data/species';
 import { MAIN, TINY, hasGlyph, measure, wrap } from '../../src/engine/font';
-import { BASKET_MAX, EGG_STEPS, SHELF_MAX, couldLearn, genePlan, hatchSteps, heirlooms, layEgg, makeBaby, match, parents, readyEgg, stepDaycare } from '../../src/game/breed';
+import { BASKET_MAX, EGG_STEPS, SHELF_MAX, GLITTER_BED, couldLearn, genePlan, hatchSteps, heirlooms, layEgg, makeBaby, match, parents, readyEgg, stepDaycare } from '../../src/game/breed';
 import { makeNixie, sexFor } from '../../src/game/calc';
 import { Rng } from '../../src/game/rng';
 import { SAVE_VERSION, everyNixie, migrate, newDaycare, newSave } from '../../src/game/state';
 import type { Daycare, Egg, Nixie, Sex } from '../../src/game/types';
 import { cleanNixie } from '../../src/net/link';
-import { NANNY, eggMood, pairMood } from '../../src/scenes/daycare';
+import { GEAR_W, NANNY, eggMood, gearLine, pairMood } from '../../src/scenes/daycare';
 import { allMapIds, gearStock, getMap } from '../../src/world/maps';
 
 const rng = new Rng(4242);
@@ -129,8 +129,11 @@ describe('the baby', () => {
       expect(counts(['spittingimage'], 'm')).toEqual([1, 3]);
       expect(counts(['carboncopy'], 'f')).toEqual([5, 1]);
       expect(counts(['carboncopy'], 'm')).toEqual([1, 5]);
+      // the Milkman's Note: none from either, all six rolled fresh
+      expect(counts(['milkmansnote'], 'f')).toEqual([0, 0]);
+      expect(counts(['milkmansnote'], 'm')).toEqual([0, 0]);
       // gear that is not about genes changes nothing here
-      expect(counts(['eggcozy', 'moodlighting'], 'f')).toEqual([1, 1]);
+      expect(counts(['eggcozy', 'moodlighting', 'glitterybed'], 'f')).toEqual([1, 1]);
     }
     expect(genePlan(['eggcozy'], 'f')).toEqual({ mom: 1, dad: 1 });
     // each gene comes from the same stat it sat in
@@ -211,6 +214,29 @@ describe('the baby', () => {
     dad.glitter = true;
     // 8 x 8 in 800 for two glittering parents (GLITTER_ODDS), against 1 in 800
     expect(rate()).toBeGreaterThan(plain + 0.055);
+  });
+
+  it('the Glittery Bed makes a glittering baby twice as likely, and draws no extra random numbers', () => {
+    expect(GLITTER_BED).toBe(2);
+    const mom = make('Squirrage', 50, 'f');
+    const dad = make('Hamageddon', 50, 'm');
+    const strip = (n: Nixie): Partial<Nixie> => ({ ...n, uid: '' });
+    for (let seed = 1; seed <= 40; seed++) {
+      // the same baby as twice the luck, glitter and all; the Glitter Bomb stacks on top
+      expect(strip(makeBaby(mom, dad, ['glitterybed'], 'f', new Rng(seed)))).toEqual(strip(makeBaby(mom, dad, [], 'f', new Rng(seed), { luck: 2 })));
+      expect(strip(makeBaby(mom, dad, ['glitterybed'], 'f', new Rng(seed), { luck: 4 }))).toEqual(strip(makeBaby(mom, dad, [], 'f', new Rng(seed), { luck: 8 })));
+    }
+    const r = new Rng(9);
+    const rate = (gear: string[]): number => {
+      let g = 0;
+      for (let i = 0; i < 4000; i++) if (makeBaby(mom, dad, gear, 'f', r, { luck: 50 }).glitter) g++;
+      return g / 4000;
+    };
+    // 50 in 800 against 100 in 800
+    const plain = rate([]);
+    const bed = rate(['glitterybed']);
+    expect(bed).toBeGreaterThan(plain * 1.6);
+    expect(bed).toBeLessThan(plain * 2.5);
   });
 });
 
@@ -374,19 +400,22 @@ describe('Care Clubs', () => {
 });
 
 describe('breeder gear and the Nanny', () => {
-  it('the six pieces exist, each does a different thing, and the Nanny sells them all by five stamps', () => {
+  it('the eight pieces exist, each does a different thing, and the Nanny sells all but her bed by five stamps', () => {
     const gear = Object.values(ITEMS).filter((i) => i.gear);
-    expect(gear.map((i) => i.gear).sort()).toEqual(['each2', 'each3', 'hatch', 'one3', 'one5', 'pace']);
+    expect(gear.map((i) => i.gear).sort()).toEqual(['each2', 'each3', 'fresh', 'glitter', 'hatch', 'one3', 'one5', 'pace']);
     for (const it of gear) {
-      expect(it.price, it.id).toBeGreaterThan(0);
+      // the Glittery Bed is a gift: no price, so no shop buys it either
+      if (it.id === 'glitterybed') expect(it.price ?? it.sell ?? 0).toBe(0);
+      else expect(it.price, it.id).toBeGreaterThan(0);
       expect(it.name.length, it.id).toBeLessThanOrEqual(19);
       // the shop's side panel: 68 px wide, twelve lines of small text
       expect(wrap(it.desc, 68, TINY).length, it.id).toBeLessThanOrEqual(12);
       for (const ch of it.desc.toUpperCase()) expect(ch === ' ' || hasGlyph(ch, TINY), `${it.id}: "${ch}"`).toBe(true);
     }
     for (let st = 0; st <= 8; st++) for (const id of gearStock(st)) expect(ITEMS[id]?.gear, id).toBeTruthy();
-    expect(gearStock(0).length).toBe(4);
-    expect([...gearStock(5)].sort()).toEqual(gear.map((i) => i.id).sort());
+    expect(gearStock(0).length).toBe(5);
+    expect([...gearStock(5)].sort()).toEqual(gear.map((i) => i.id).filter((id) => id !== 'glitterybed').sort());
+    for (let st = 0; st <= 8; st++) expect(gearStock(st)).not.toContain('glitterybed');
   });
 
   it('everything she says is in letters the font has, and her board fits two lines', () => {
@@ -411,6 +440,15 @@ describe('breeder gear and the Nanny', () => {
         }
     // every pair of groups fits, whichever two they are
     for (const a of BREED_GROUPS) for (const b of BREED_GROUPS) expect(wrap(`Different groups: ${GROUPS[a].name} and ${GROUPS[b].name}. Just good friends.`, 222).length).toBeLessThanOrEqual(2);
+    // the gear line under the board fits whatever she holds: the two speeds, any gene plan, either parent, and the bed
+    const plans = gearStock(8).filter((id) => ITEMS[id]!.gear !== 'hatch' && ITEMS[id]!.gear !== 'pace');
+    for (const plan of plans)
+      for (const fav of ['f', 'm'] as Sex[]) {
+        const s = gearLine(['eggcozy', 'moodlighting', plan, 'glitterybed'], fav);
+        for (const ch of s) expect(hasGlyph(ch, TINY), `"${ch}" in "${s}"`).toBe(true);
+        expect(measure(s, TINY), s).toBeLessThanOrEqual(GEAR_W);
+      }
+    expect(gearLine(['glitterybed'], 'f')).toBe('GEAR: GLITTERY BED');
     for (const left of [100, 60, 30, 5, 0]) {
       const s = eggMood({ n: make('Chipmunch', 1, 'f'), left, total: 100 });
       // the egg list has 190 px for it

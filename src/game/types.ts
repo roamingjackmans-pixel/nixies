@@ -240,9 +240,10 @@ export interface ItemDef {
 
 /**
  * What a piece of breeder gear does: eggs hatch twice as fast, the pair make eggs twice as fast, each parent passes
- * on two or three genes, or the one parent you pick passes on three or five.
+ * on two or three genes, or the one parent you pick passes on three or five, or neither passes on any (`fresh`); and
+ * `glitter`, the Glittery Bed, makes a glittering egg twice as likely.
  */
-export type GearKind = 'hatch' | 'pace' | 'each2' | 'each3' | 'one3' | 'one5';
+export type GearKind = 'hatch' | 'pace' | 'each2' | 'each3' | 'one3' | 'one5' | 'fresh' | 'glitter';
 
 /** an egg: the Nixie inside it, made the moment the egg was laid, and how far it has to go */
 export interface Egg {
