@@ -1,6 +1,6 @@
 // The Quick Retreat and the Teleporter (scenes/travel.ts): which Care Clubs can be gone to, the League, and older saves.
 import { describe, expect, it } from 'vitest';
-import { ITEMS } from '../../src/data/items';
+import { ITEMS, QUICK_USE } from '../../src/data/items';
 import { G, SAVE_VERSION, migrate, newSave } from '../../src/game/state';
 import { getMap } from '../../src/world/maps';
 import { REGION } from '../../src/world/habitat';
@@ -48,5 +48,18 @@ describe('getting about', () => {
     // a save that is already up to date is left alone
     const again = migrate(JSON.parse(JSON.stringify({ ...m, bag: {} })))!;
     expect(again.bag.retreat).toBeUndefined();
+  });
+});
+
+describe('a registered key item (2026-12-10)', () => {
+  it('only the Quick Retreat, the Teleporter and the Treadmill can be registered, and a save keeps only one of them', () => {
+    expect(QUICK_USE).toEqual(['retreat', 'teleporter', 'treadmill']);
+    for (const id of QUICK_USE) expect(ITEMS[id]?.pocket, id).toBe('key');
+    const s = newSave('Cy');
+    const keep = migrate(JSON.parse(JSON.stringify({ ...s, v: 12, reg: 'treadmill' })))!;
+    expect(keep.reg).toBe('treadmill');
+    const drop = migrate(JSON.parse(JSON.stringify({ ...s, v: 12, reg: 'nixipedia' })))!;
+    expect(drop.reg).toBeUndefined();
+    expect('reg' in migrate(JSON.parse(JSON.stringify({ ...s, v: 12 })))!).toBe(false);
   });
 });

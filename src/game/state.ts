@@ -1,5 +1,5 @@
 // The save file and the things the rest of the game does to it (party, Play Pen, bag, flags, the Nixipedia).
-import { ITEMS } from '../data/items';
+import { ITEMS, QUICK_USE } from '../data/items';
 import { species } from '../data/species';
 import { GLITTER_BOMB, GLITTER_ODDS, heal, makeNixie, maxHp, nameOf, sexFor, type MakeOpts } from './calc';
 import type { BabyOpts } from './breed';
@@ -8,7 +8,7 @@ import { Rng, hash } from './rng';
 import { STARTER, cleanSoul, type Soul } from './soul';
 import type { Daycare, Egg, Nixie } from './types';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 export const PARTY_MAX = 4;
 /** how many the Play Pen holds (500 since 2026-12-06: a full pen is about 140 KB of save, 36 KB in the cloud) */
 export const PEN_MAX = 500;
@@ -193,6 +193,8 @@ export interface Save {
   active: number;
   /** the three saved parties chosen at the League's door, the only ones its attendants will swap between (version 11) */
   league?: number[];
+  /** the key item registered in the Bag: holding MENU uses it (version 13; `QUICK_USE` in data/items.ts) */
+  reg?: string;
 }
 
 /** an empty Daycare (the rules are in src/game/breed.ts) */
@@ -280,6 +282,8 @@ export function migrate(raw: unknown): Save | null {
   if (Array.isArray(s.league)) s.league = [...new Set(s.league.filter((k) => Number.isInteger(k) && k >= 0 && k < PARTIES))].slice(0, 3);
   else delete s.league;
   s.parties[s.active]!.uids = s.party.map((n) => n.uid);
+  // version 13: a registered key item (none before it; only one that can be)
+  if (!QUICK_USE.includes(s.reg as string)) delete s.reg;
   s.v = SAVE_VERSION;
   for (const n of everyNixie(s)) {
     n.ev ??= [0, 0, 0, 0, 0, 0];

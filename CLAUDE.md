@@ -94,7 +94,7 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   or 90/10). The four legendaries are in the group Unique, have no sex and cannot be bred. The baby is always its
   mother's kind in its first form. Each parent passes on one gene (IV); each move a parent knows right now has an
   even chance of passing, but only moves the mother's family could learn. There are no held items: breeder gear is
-  handed to the Nanny (eggs hatch 2x, eggs come 2x, two or three genes from each parent, three or five from the one
+  handed to the Nanny (her desk: Collect eggs top left, where the cursor starts; eggs hatch 2x, eggs come 2x, two or three genes from each parent, three or five from the one
   you pick). The Nanny is in every Care Club from the third (Port Brine) on; the first Care Club has no Friend Desk.
 - A Nuzlocke (and so a Soullocke) has no Nanny and nobody at the Friend Desk (2026-12-03): one Nixie an area means
   no eggs and no trades. They are not in the room at all (`NpcDef.notNuz`), the Nanny's corner is the plain Care
@@ -153,6 +153,10 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   town. Neither works inside the League (`inLeague`: its rooms, the Champion's and the Hall of Fame). A menu only
   asks for a trip (`travel.pending`); `Overworld.pause` takes it once the menus are closed. Saves from before (version
   10) got both items if past those stamps, and every stamped town's Care Club counted as visited.
+- A registered key item (2026-12-10): MENU in the Bag on the Quick Retreat, the Teleporter or the Treadmill (`QUICK_USE`
+  in data/items.ts) registers it (`Save.reg`, version 13; MENU again unregisters), marked ★ HOLD MENU. Out walking,
+  holding MENU (`QUICK_HOLD_MS`, 400 ms) uses it as the Bag would (`Overworld.quickUse`); a shorter press opens the
+  menu as always. With nothing registered MENU opens the menu on the press, as before.
 - Trent (2026-12-09): the first fight (the lab) is the starter that beats yours (`setRivalStarter`). Every later
   one is four Nixies of the styles that beat the styles that beat the zone he is met in (`rivalStyles`, from each
   style's `beatenBy` in data/styles.ts, which says the same as its `counter` text: keep the two in step), the most

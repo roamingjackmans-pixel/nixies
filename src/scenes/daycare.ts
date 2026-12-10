@@ -132,7 +132,8 @@ function desk(c: Ctx, t: number): void {
   tiny(c, d.gear.length ? `GEAR: ${names}` : 'GEAR: NONE. THE NANNY SELLS IT.', 6, 105, '#606878');
 }
 
-const OPTIONS = ['Leave a Nixie', 'Take one back', 'Collect eggs', 'Breeder gear', 'How it works', 'Goodbye'];
+/** the desk's six, two to a row: Collect eggs first, top left (2026-12-10), where the cursor starts */
+const OPTIONS = ['Collect eggs', 'Leave a Nixie', 'Take one back', 'Breeder gear', 'How it works', 'Goodbye'];
 
 /** the Nanny's desk: leave and collect Nixies, pick up eggs, hand over gear */
 export async function daycare(): Promise<void> {
@@ -150,7 +151,7 @@ async function atDesk(): Promise<void> {
   let cur = 0;
   for (;;) {
     const d = G.save.daycare;
-    const off = [d.pair.length >= 2, !d.pair.length, !d.shelf.length, false, false, false];
+    const off = [!d.shelf.length, d.pair.length >= 2, !d.pair.length, false, false, false];
     const r = await pickScreen({
       count: OPTIONS.length,
       cols: 2,
@@ -164,7 +165,7 @@ async function atDesk(): Promise<void> {
           const x = 4 + (k % 2) * 118;
           const y = 115 + Math.floor(k / 2) * 12;
           if (k === i) text(c, '▶', x + 2, y + 1, { color: '#e04848' });
-          const str = k === 2 && d.shelf.length ? `${label} (${d.shelf.length})` : label;
+          const str = k === 0 && d.shelf.length ? `${label} (${d.shelf.length})` : label;
           ink(c, str, x + 11, y, off[k] ? { color: '#a8a0a8', shadow: '#e0d8e0' } : {});
         });
         hint(c, 'A: CHOOSE   MENU: LOOK AT THEM   B: LEAVE');
@@ -177,9 +178,9 @@ async function atDesk(): Promise<void> {
       continue;
     }
     cur = r;
-    if (r === 0) await leaveOne();
-    else if (r === 1) await takeBack();
-    else if (r === 2) await collect();
+    if (r === 0) await collect();
+    else if (r === 1) await leaveOne();
+    else if (r === 2) await takeBack();
     else if (r === 3) await gearMenu();
     else if (r === 4) for (const line of NANNY.how) await say(line, { who: WHO });
   }

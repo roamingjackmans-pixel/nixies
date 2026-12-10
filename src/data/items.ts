@@ -79,6 +79,9 @@ TAPES.forEach(([m, price], i) => {
 
 export const ITEMS: Record<string, ItemDef> = {};
 for (const it of list) ITEMS[it.id] = it;
+/** the key items that can be registered in the Bag (MENU there), so that holding MENU uses them (2026-12-10) */
+export const QUICK_USE = ['retreat', 'teleporter', 'treadmill'];
+
 export const ITEM_LIST = list;
 
 export function item(id: string): ItemDef {

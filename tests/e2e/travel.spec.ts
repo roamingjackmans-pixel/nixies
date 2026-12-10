@@ -28,8 +28,8 @@ const shot = async (page: Page, name: string): Promise<void> => {
   if (process.env.SHOTS) await page.locator('#screen').screenshot({ path: `${process.env.SHOTS}/${name}.png` });
 };
 
-test('Quick Retreat from the Bag, the Teleporter from the Bag and from the Map, and neither in the League', async ({ page }) => {
-  test.setTimeout(180_000);
+/** a new game as Joe, the bot ready; the page's errors are collected in the list returned */
+async function newGame(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('./');
@@ -46,6 +46,12 @@ test('Quick Retreat from the Bag, the Teleporter from the Bag and from the Map, 
   for (let i = 0; i < 40 && !(await page.evaluate(() => !!(window as unknown as { __nx?: unknown }).__nx)); i++) await key(page, 'z');
   await page.waitForFunction(() => !!(window as unknown as { __nx?: unknown }).__nx, undefined, { timeout: 20_000 });
   await bot(page, 'b.waitIdle()');
+  return errors;
+}
+
+test('Quick Retreat from the Bag, the Teleporter from the Bag and from the Map, and neither in the League', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = await newGame(page);
   const where = (): Promise<string> => bot<string>(page, 'b.G.save.map');
 
   // last rested in Port Brine's Care Club, been in Pebblebrook's too, and carrying both
@@ -140,5 +146,46 @@ test('Quick Retreat from the Bag, the Teleporter from the Bag and from the Map, 
   await expect.poll(async () => (await top(page)).text ?? '').toContain('Nobody leaves the League early');
   for (let i = 0; i < 6; i++) await key(page, 'x', 200);
   expect(await where()).toBe('league1');
+  expect(errors).toEqual([]);
+});
+
+test('a key item registered in the Bag is used by holding MENU, and a press still opens the menu', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = await newGame(page);
+  const where = (): Promise<string> => bot<string>(page, 'b.G.save.map');
+  await bot(page, `(() => { b.give('Shrimpact', 20); b.G.save.flags.starter = 1; b.item('retreat'); b.G.save.home = { map: 'portbrine_care', x: 5, y: 3 }; })()`);
+  await bot(page, 'b.warp("route3")');
+  await bot(page, 'b.waitIdle()');
+  // the Bag's key pocket: MENU on the Quick Retreat registers it
+  await key(page, 'm', 500);
+  expect(await bot(page, 'b.menu("Bag")')).toBe(true);
+  await page.waitForTimeout(400);
+  await key(page, 'ArrowLeft', 300);
+  await key(page, 'm', 400);
+  expect(await bot(page, 'b.G.save.reg')).toBe('retreat');
+  await shot(page, 'registered');
+  for (let i = 0; i < 6 && (await top(page)).kind !== 'world'; i++) await key(page, 'x', 300);
+  await bot(page, 'b.waitIdle()');
+  // a press opens the menu as always
+  await key(page, 'm', 500);
+  expect((await top(page)).labels).toContain('Bag');
+  await key(page, 'x', 400);
+  await expect.poll(async () => (await top(page)).kind).toBe('world');
+  expect(await where()).toBe('route3');
+  // held, it uses the Quick Retreat
+  await page.keyboard.down('KeyM');
+  await page.waitForTimeout(700);
+  await page.keyboard.up('KeyM');
+  for (let i = 0; i < 10 && (await where()) === 'route3'; i++) await key(page, 'z', 400);
+  await expect.poll(where, { timeout: 10_000 }).toBe('portbrine_care');
+  for (let i = 0; i < 10 && (await top(page)).kind !== 'world'; i++) await key(page, 'z', 300);
+  // MENU on it again unregisters it
+  await bot(page, 'b.waitIdle()');
+  await key(page, 'm', 500);
+  expect(await bot(page, 'b.menu("Bag")')).toBe(true);
+  await page.waitForTimeout(400);
+  await key(page, 'ArrowLeft', 300);
+  await key(page, 'm', 400);
+  expect(await bot(page, 'b.G.save.reg')).toBeUndefined();
   expect(errors).toEqual([]);
 });

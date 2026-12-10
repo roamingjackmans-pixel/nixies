@@ -2,7 +2,7 @@
 import { scooting } from '../engine/scooter';
 import { BUILDINGS, INFO, T, TS, groundUnder } from '../art/tiles';
 import { CH_TOP, alertSprite, buildingSprite, charSprite, flamingoSprite, giftSprite, nixieIcon, tileset } from '../art/sprites';
-import { ITEMS } from '../data/items';
+import { ITEMS, QUICK_USE } from '../data/items';
 import { music, sfx } from '../engine/audio';
 import { Input, now, pop, push, tween, wait, type Layer } from '../engine/core';
 import { H, W, box, ctxOf, ink, lit, makeCanvas, rect, tiny, type Ctx } from '../engine/gfx';
@@ -22,7 +22,7 @@ import { soulEnding, soulName, soulPen } from './soul';
 import { tileAt, type MapDef, type NpcDef } from '../world/types';
 import { fightTrainer, fightWild, rollWild } from './encounter';
 import { daycare, eggScreen, hatchEgg } from './daycare';
-import { bagScreen, dexScreen, infoScreen, partyScreen } from './menus';
+import { bagScreen, dexScreen, infoScreen, partyScreen, useItem } from './menus';
 import { worldMap } from './worldmap';
 import { careFlag, doorOf, travel, type Trip } from './travel';
 import { drawMachine, millFrame, run as runMill, treadmill } from './treadmill';
@@ -68,6 +68,15 @@ export interface Hooks {
 /** Pause menu > Quit (font glyphs checked in tests/unit/pwa.test.ts) */
 export const QUIT_ASK = 'Quit to the title screen? Your game is saved first.';
 
+/** how long MENU must be held to use the registered key item, in ms (a shorter press opens the menu) */
+export const QUICK_HOLD_MS = 400;
+
+/** the key item registered in the Bag, if you still have it and it can be registered */
+function registered(): string | undefined {
+  const id = G.save.reg;
+  return id && QUICK_USE.includes(id) && have(id) > 0 ? id : undefined;
+}
+
 export class Overworld implements Layer {
   opaque = true;
   map!: MapDef;
@@ -76,6 +85,8 @@ export class Overworld implements Layer {
   npcs: NpcRT[] = [];
   pl = { x: 0, y: 0, px: 0, py: 0, dir: 0, frame: 0, mv: null as NpcRT['mv'], jump: 0, surf: false, stepN: 0 };
   busy = false;
+  /** how long MENU has been held, with a key item registered (-1: not held); a short press still opens the menu */
+  menuT = -1;
   banner = { text: '', t: 9999 };
   t = 0;
   grace = 4;
@@ -734,20 +745,35 @@ export class Overworld implements Layer {
         await this.hooks.quit();
         return;
       } else return;
-      // the Bag or the Map asked for a trip (scenes/travel.ts): the menu closes and off you go
-      const trip = travel.pending;
-      if (trip) {
-        travel.pending = null;
-        await this.trip(trip);
-        return;
-      }
-      // the Bag asked for the Treadmill: it is set down here once the menus are closed
-      if (treadmill.pending) {
-        treadmill.pending = false;
-        await this.treadmill();
-        return;
-      }
+      if (await this.takePending()) return;
     }
+  }
+
+  /** what a menu asked for once it closes: a trip, or the Treadmill set down; true if there was one */
+  private async takePending(): Promise<boolean> {
+    // the Bag or the Map asked for a trip (scenes/travel.ts): the menu closes and off you go
+    const trip = travel.pending;
+    if (trip) {
+      travel.pending = null;
+      await this.trip(trip);
+      return true;
+    }
+    // the Bag asked for the Treadmill: it is set down here once the menus are closed
+    if (treadmill.pending) {
+      treadmill.pending = false;
+      await this.treadmill();
+      return true;
+    }
+    return false;
+  }
+
+  /** MENU held with a key item registered in the Bag: use it, as from the Bag (2026-12-10) */
+  async quickUse(): Promise<void> {
+    const id = registered();
+    if (!id) return;
+    sfx('select');
+    await useItem(id);
+    await this.takePending();
   }
 
   /**
@@ -847,8 +873,25 @@ export class Overworld implements Layer {
         void this.run(() => this.arrived());
       } else if (p.jump) p.jump = Math.sin(Math.min(1, p.mv!.t / p.mv!.dur) * Math.PI) * 7 + 0.01;
     }
-    if (p.mv || this.busy || !top) return;
+    if (p.mv || this.busy || !top) {
+      this.menuT = -1;
+      return;
+    }
     if (this.hooks.idle?.()) return;
+    if (this.menuT >= 0) {
+      if (Input.held('menu')) {
+        this.menuT += dt;
+        if (this.menuT >= QUICK_HOLD_MS) {
+          this.menuT = -1;
+          void this.run(() => this.quickUse());
+        }
+      } else {
+        this.menuT = -1;
+        sfx('select');
+        void this.run(() => this.pause());
+      }
+      return;
+    }
     if (Input.hit('a')) {
       Input.eat();
       void this.run(() => this.interact());
@@ -856,6 +899,12 @@ export class Overworld implements Layer {
     }
     if (Input.hit('menu')) {
       Input.eat();
+      // with a key item registered, MENU waits to see whether it is held (QUICK_HOLD_MS) or let go: a press
+      // opens the menu as always, a hold uses the item
+      if (registered()) {
+        this.menuT = 0;
+        return;
+      }
       sfx('select');
       void this.run(() => this.pause());
       return;

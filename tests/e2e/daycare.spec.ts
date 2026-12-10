@@ -80,6 +80,8 @@ test('the Daycare: a pair is left, gear handed over, an egg laid, collected and 
   void bot(page, `b.talkTo('nanny')`);
   await readOn(page, atDesk);
   await shot(page, 'daycare-empty');
+  // (Collect eggs is top left; Leave a Nixie beside it)
+  await key(page, 'ArrowRight');
   await key(page, 'z');
   await pick(page, 'Squirrage');
   expect((await top(page)).title).toContain('place');
@@ -103,7 +105,6 @@ test('the Daycare: a pair is left, gear handed over, an egg laid, collected and 
 
   // gear: the Spitting Image asks whose looks the baby should get; the Egg Cozy just goes on the shelf
   await key(page, 'ArrowDown');
-  await key(page, 'ArrowRight');
   await key(page, 'z');
   await pick(page, 'Hand over gear');
   await pick(page, 'Spitting Image');
@@ -139,7 +140,6 @@ test('the Daycare: a pair is left, gear handed over, an egg laid, collected and 
   // collect it; the pause menu now has Eggs
   void bot(page, `b.talkTo('nanny')`);
   await readOn(page, atDesk);
-  await key(page, 'ArrowDown');
   await key(page, 'z');
   await readOn(page, atDesk);
   await key(page, 'x');
@@ -180,7 +180,7 @@ test('the Daycare: a pair is left, gear handed over, an egg laid, collected and 
   // take both parents back: they go where there is room (the pen), and the desk is empty again
   void bot(page, `b.talkTo('nanny')`);
   await readOn(page, atDesk);
-  await key(page, 'ArrowRight');
+  await key(page, 'ArrowDown');
   await key(page, 'z');
   await pick(page, 'Both of them');
   await readOn(page, atDesk);
@@ -200,6 +200,7 @@ test('a Nuzlocke has no Daycare, and a lone tamer with no pen cannot empty the p
   // nobody in the Play Pen: a party member cannot be left, because nobody can take its place
   void bot(page, `b.talkTo('nanny')`);
   await readOn(page, atDesk);
+  await key(page, 'ArrowRight');
   await key(page, 'z');
   await pick(page, 'Chipmunch');
   await readOn(page, atDesk);

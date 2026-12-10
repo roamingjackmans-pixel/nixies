@@ -1,6 +1,6 @@
 // The pause menu and its screens: your Nixies, a Nixie's summary, the bag, the Nixipedia, your tamer card, options.
 import { nixieIcon, nixieSprite } from '../art/sprites';
-import { ITEMS, ITEM_LIST, TEMPERAMENTS, itemLabel, tapeFits } from '../data/items';
+import { ITEMS, ITEM_LIST, QUICK_USE, TEMPERAMENTS, itemLabel, tapeFits } from '../data/items';
 import { MOVES, describe } from '../data/moves';
 import { GROUPS } from '../data/breeding';
 import { DEX_ORDER, DEX_SECTIONS, SPECIES, dexNoText, dexSection, species } from '../data/species';
@@ -355,6 +355,9 @@ export async function useItem(id: string): Promise<boolean> {
 
 const POCKETS: ['items' | 'treats' | 'tapes' | 'key', string][] = [['items', 'ITEMS'], ['treats', 'SNACKS'], ['tapes', 'MIXTAPES'], ['key', 'KEY ITEMS']];
 
+/** what the Bag's pickScreen returns for MENU: register the key item under the cursor */
+const REGISTER = -20;
+
 export async function bagScreen(): Promise<void> {
   let pocket = 0;
   const cur = [0, 0, 0, 0];
@@ -387,6 +390,8 @@ export async function bagScreen(): Promise<void> {
           if (top + k === i) text(c, '▶', 8, y + 1, { color: '#e04848' });
           ink(c, itemLabel(it.id).slice(0, 22), 16, y);
           if (it.pocket !== 'key' && it.pocket !== 'tapes') ink(c, endless(it.id) ? 'x∞' : `x${have(it.id)}`, 152, y, { align: 'right' });
+          // the registered key item: holding MENU uses it
+          if (G.save.reg === it.id) tiny(c, '★ HOLD MENU', 152, y + 2, '#3868b0', 'right');
         }
         const it = list[i];
         if (it) {
@@ -395,11 +400,26 @@ export async function bagScreen(): Promise<void> {
         }
         box(c, 2, 118, 236, 30, 'plain');
         ink(c, `Coins: ${G.save.money}`, 10, 127);
-        hint(c, '◀▶ POCKET   A: USE   B: BACK');
+        hint(c, it && QUICK_USE.includes(it.id) ? (G.save.reg === it.id ? 'A: USE   MENU: UNREGISTER   B: BACK' : 'A: USE   MENU: REGISTER   B: BACK') : '◀▶ POCKET   A: USE   B: BACK');
       },
+      menuCode: REGISTER,
     });
     if (r === -1) return;
-    if (r === -10) pocket = (pocket + 3) % 4;
+    if (r === REGISTER) {
+      // MENU on a key item that can be registered: holding MENU out walking will use it (or no longer will)
+      const it = list[cur[pocket]!];
+      if (!it || !QUICK_USE.includes(it.id)) {
+        sfx('nope');
+        if (it?.pocket === 'key') toast('Only the Quick Retreat, the Teleporter and the Treadmill can be registered.', 1800);
+      } else if (G.save.reg === it.id) {
+        delete G.save.reg;
+        toast(`${it.name} unregistered.`, 1400);
+      } else {
+        G.save.reg = it.id;
+        sfx('select');
+        toast(`${it.name} registered. Hold MENU to use it.`, 1800);
+      }
+    } else if (r === -10) pocket = (pocket + 3) % 4;
     else if (r === -11) pocket = (pocket + 1) % 4;
     else if (r >= 0 && list[r]) {
       cur[pocket] = r;
