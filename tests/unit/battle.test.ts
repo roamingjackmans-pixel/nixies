@@ -200,3 +200,49 @@ describe('experience comes from every knockout, however the battle ends', () => 
     expect(xpShares(r.state, 0).size).toBe(0);
   });
 });
+
+describe('Endure: nothing knocks it out for the rest of the turn (owner, 2026-12-11)', () => {
+  /** our Nixie at 1 HP plays these cards; the foe plays its own, or passes */
+  const turn = (mine: string[], foe: string[] = [], over: Partial<BattlerInit> = {}, foeOver: Partial<BattlerInit> = {}) => {
+    const state = fight({ hp: 1, ...over }, foeOver);
+    state.calm = true;
+    state.sides[0].hand = mine.map((m) => ({ m, o: 0 }));
+    state.sides[0].choice = { t: 'cards', idx: mine.map((_, i) => i) };
+    state.sides[1].hand = foe.map((m) => ({ m, o: 0 }));
+    state.sides[1].choice = foe.length ? { t: 'cards', idx: foe.map((_, i) => i) } : { t: 'pass' };
+    resolveTurn(state);
+    return state;
+  };
+  it('Not Today, then Rampage at 1 HP: the recoil leaves it on 1', () => {
+    const st = turn(['nottoday', 'rampage']);
+    expect(act(st.sides[0]).hp).toBe(1);
+    expect(act(st.sides[1]).hp).toBeLessThan(500);
+  });
+  it('Thorns leave it on 1', () => {
+    const state = fight({ hp: 1 }, {});
+    state.calm = true;
+    act(state.sides[1]).c.thorns = 80;
+    state.sides[0].hand = [{ m: 'nottoday', o: 0 }, { m: 'bonk', o: 0 }];
+    state.sides[0].choice = { t: 'cards', idx: [0, 1] };
+    state.sides[1].choice = { t: 'pass' };
+    resolveTurn(state);
+    expect(act(state.sides[0]).hp).toBe(1);
+  });
+  it('poison leaves it on 1 that turn, and takes it the next', () => {
+    const state = fight({ hp: 1 }, {});
+    act(state.sides[0]).c.poison = 3;
+    state.sides[0].hand = [{ m: 'nottoday', o: 0 }];
+    state.sides[0].choice = { t: 'cards', idx: [0] };
+    state.sides[1].choice = { t: 'pass' };
+    resolveTurn(state);
+    expect(act(state.sides[0]).hp).toBe(1);
+    state.sides[0].choice = { t: 'pass' };
+    state.sides[1].choice = { t: 'pass' };
+    resolveTurn(state);
+    expect(state.sides[0].team[0]!.hp).toBe(0);
+  });
+  it('a quicker foe that hits before Not Today is played still knocks it out', () => {
+    const st = turn(['nottoday'], ['anklebiter'], { spe: 1 }, { spe: 999, atk: 300 });
+    expect(st.sides[0].team[0]!.hp).toBe(0);
+  });
+});

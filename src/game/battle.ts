@@ -514,6 +514,9 @@ function changeHp(st: BattleState, s: number, idx: number, d: number, why: Extra
   const b = side.team[idx]!;
   if (b.hp <= 0 && why !== 'revive') return 0;
   const before = b.hp;
+  // Endure (Not Today and the like, owner 2026-12-11): nothing knocks it out for the rest of the turn, not recoil, not
+  // poison, not an HP cost
+  if (d < 0 && why !== 'revive' && ctr(b, 'endure') > 0 && b.hp > 0) d = Math.max(d, 1 - b.hp);
   b.hp = clamp(b.hp + d, 0, b.maxHp);
   const real = b.hp - before;
   if (real !== 0) ev.push({ e: 'hp', s, idx, d: real, why, v: snaps(st) });
@@ -760,9 +763,11 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
         const th = thornsNow(t);
         if (th > 0) {
           // the first hit of an attack takes the Thorns in full, the rest of a flurry half
-          const td = Math.min(u.hp, Math.max(1, Math.round(th * (i === 0 ? 1 : 0.5) * ((foeSide.res.spiker ?? 0) >= 4 ? 1.5 : 1))));
-          u.hp -= td;
-          ev.push({ e: 'thorn', s, dmg: td, v: snaps(st) });
+          const td = Math.min(ctr(u, 'endure') > 0 ? u.hp - 1 : u.hp, Math.max(1, Math.round(th * (i === 0 ? 1 : 0.5) * ((foeSide.res.spiker ?? 0) >= 4 ? 1.5 : 1))));
+          if (td > 0) {
+            u.hp -= td;
+            ev.push({ e: 'thorn', s, dmg: td, v: snaps(st) });
+          }
         }
         for (const f0 of m.onHit ?? []) {
           const f = st.calm ? calmFx(f0, chance) : f0;
