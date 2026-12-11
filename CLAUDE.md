@@ -114,7 +114,7 @@ node scripts/apply-tune.mjs                             #   ...and this writes t
 npx vitest run --config vitest.sim.config.ts combo      # the most damage by the end of turn 2 (and on turn 1 alone),
                                                         #   every playstyle's team of four -> docs/balance/combos.md
 npx vitest run --config vitest.sim.config.ts teams      # each style's best four, and every two-and-two of the best two,
-                                                        #   in round robins -> docs/balance/teams.md (about 4 minutes)
+                                                        #   each team picked for its own combo -> docs/balance/teams.md (about 15 min)
 npx vitest run --config vitest.sim.config.ts accuracy   # every move that can miss, 20 plays each, and how far 20 plays
                                                         #   stray at each accuracy -> docs/balance/accuracy.md
 $env:TOUR = '1'; npx playwright test tour.spec          # the bot visits every map, person, door and tamer (slow;
