@@ -166,7 +166,7 @@ P('allin', 'All In', 'berserker', 2, 206, 1, { cost: 12 });
 U('adrenaline', 'Adrenaline', 'berserker', 2, [up('spe'), add('charge', 30)], { cost: 10, quick: true });
 P('thrashabout', 'Thrash About', 'berserker', 2, 80, 3, { recoil: 15 });
 P('lastgasp', 'Last Gasp', 'berserker', 2, 122, 1, { scale: { per: 'missingHp', pct: 2, max: 200 } });
-U('nottoday', 'Not Today', 'berserker', 3, [add('endure', 1), up('atk')], { prio: 1 });
+U('nottoday', 'Not Today', 'berserker', 3, [add('endure', 1)], { quick: true, cost: 10 });
 U('goferal', 'Go Feral', 'berserker', 3, [up('atk', 3)], { cost: 25 });
 P('soreloser', 'Sore Loser', 'berserker', 3, 259, 1, { drain: 40 });
 S('primalscream', 'Primal Scream', 'berserker', 3, 277, 1, { cost: 10, fx: [down('def')] });

@@ -30,7 +30,7 @@ Part of CLAUDE.md, split out so it loads only when you work in this area. The ow
   rolls; an effect on the foe from a move that may miss counts for its chance: `calmFx`). A move's rules text says its
   accuracy and crit chance when they are not the usual.
 - Moves of a knocked-out Nixie stay in the deck. Boosts sit on the Nixie that is out and are lost when it leaves.
-- Endure (Not Today, Grit Your Teeth, Death Wish; owner, 2026-12-11): once played, nothing knocks the Nixie out for
+- Endure (Not Today, Grit Your Teeth, Death Wish; owner, 2026-12-11; Not Today is Quick, Endure only, costs 10% HP): once played, nothing knocks the Nixie out for
   the rest of that turn: not hits, recoil, Thorns, poison or an HP cost (`changeHp` and the Thorns in battle.ts). A foe
   that hits before it is played still can.
 - Shuffled deck: draw 4, play 1, the rest are discarded; reshuffle when the deck runs out.

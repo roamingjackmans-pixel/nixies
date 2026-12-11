@@ -8,31 +8,31 @@ Average battle: 16.3 turns. Unfinished battles (100 turns): 9.
 
 | Style | Win rate | Relative to average |
 | :- | -: | -: |
-| Berserker | 56.4% | +13% |
-| Mystic | 54.2% | +8% |
+| Berserker | 58.1% | +16% |
+| Mystic | 53.6% | +7% |
 | Trickster | 53.6% | +7% |
-| Venom | 53.3% | +7% |
-| Spiker | 52.2% | +4% |
-| Bulwark | 48.8% | -3% |
-| Flurry | 48.6% | -3% |
-| Slugger | 47.6% | -5% |
-| Nurturer | 45.6% | -9% |
-| Saboteur | 39.7% | -21% |
+| Venom | 52.5% | +5% |
+| Spiker | 51.7% | +3% |
+| Flurry | 48.9% | -2% |
+| Bulwark | 47.9% | -4% |
+| Slugger | 47.1% | -6% |
+| Nurturer | 45.8% | -8% |
+| Saboteur | 40.8% | -18% |
 
 ## Pairings (row beats column, % of battles)
 
 | | Flurr | Slugg | Bulwa | Mysti | Venom | Spike | Nurtu | Berse | Trick | Sabot |
 | :- | -: | -: | -: | -: | -: | -: | -: | -: | -: | -: |
-| Flurry | - | 55 | 5 | 65 | 55 | 0 | 65 | 43 | 73 | 78 |
-| Slugger | 45 | - | 68 | 40 | 50 | 63 | 73 | 38 | 1 | 53 |
-| Bulwark | 95 | 33 | - | 40 | 23 | 33 | 71 | 50 | 53 | 43 |
-| Mystic | 35 | 60 | 60 | - | 45 | 70 | 75 | 50 | 30 | 63 |
-| Venom | 45 | 50 | 78 | 55 | - | 70 | 20 | 33 | 80 | 50 |
-| Spiker | 100 | 38 | 68 | 30 | 30 | - | 78 | 50 | 45 | 33 |
-| Nurturer | 35 | 28 | 29 | 25 | 80 | 23 | - | 48 | 56 | 88 |
-| Berserker | 57 | 63 | 50 | 50 | 68 | 50 | 53 | - | 43 | 75 |
+| Flurry | - | 55 | 5 | 65 | 55 | 0 | 65 | 45 | 73 | 78 |
+| Slugger | 45 | - | 68 | 40 | 50 | 63 | 73 | 33 | 1 | 53 |
+| Bulwark | 95 | 33 | - | 40 | 23 | 33 | 71 | 43 | 53 | 43 |
+| Mystic | 35 | 60 | 60 | - | 45 | 70 | 75 | 45 | 30 | 63 |
+| Venom | 45 | 50 | 78 | 55 | - | 70 | 20 | 25 | 80 | 50 |
+| Spiker | 100 | 38 | 68 | 30 | 30 | - | 78 | 45 | 45 | 33 |
+| Nurturer | 35 | 28 | 29 | 25 | 80 | 23 | - | 50 | 56 | 88 |
+| Berserker | 55 | 68 | 57 | 55 | 75 | 55 | 50 | - | 43 | 65 |
 | Trickster | 28 | 99 | 48 | 70 | 20 | 55 | 44 | 57 | - | 63 |
-| Saboteur | 23 | 48 | 57 | 38 | 50 | 68 | 13 | 25 | 38 | - |
+| Saboteur | 23 | 48 | 57 | 38 | 50 | 68 | 13 | 35 | 38 | - |
 
 ## Stat totals of fully grown Nixies by style
 
