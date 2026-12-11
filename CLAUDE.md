@@ -175,7 +175,7 @@ trading and friend battles go through the shared Shoallhell server (game id `nx`
   in the save's difficulty (2026-12-09; Gordo stops at the Champion's); he pays half what one of the
   hall's tamers does. `addict` in world/trainers.ts (made fresh on every call; `trainer()` never keeps or hardens
   a copy), the `addict` script in world/story.ts.
-- Brock Sterling is fought under Phyllis's cap (47): his team is 47/47/48/49 (2026-12-09, owner: two lower).
+- Brock Sterling's strongest is one level under Phyllis's (47): his team is 44/44/45/46 (2026-12-10, owner).
 - Soullocke (2026-12-02): a Nuzlocke two friends play together, each on their own save (title screen > Soullocke >
   Host or Join > a free slot or their Soullocke save). The owner's answers, all binding:
   - The host sets Level cap, the Difficulty and Double XP for both; the joined player is shown them and says yes or no.

@@ -499,7 +499,7 @@ const BOSSES: TrainerDef[] = [
   boss('syn_admin3', 'Doug from Sales', 'Senior Regional Lead', 'manager', [T('Coodetat', 47), T('Ratchet', 48), T('Kleptocoon', 49), T('Droughtwing', 49)],
     'It\'s Doug! From before! I got promoted! I haven\'t slept! The Engine sends me new quotas at four in the morning! It KNOWS when I\'m asleep! THE NUMBERS HAVE TO GO UP!',
     'The numbers went down. Oh no. It\'s going to notice. It notices everything.', 'I\'m going to open a little bakery. Somewhere far away. Somewhere with no Wi-Fi.', { iv: 26, ev: 120, tune: 'synergy' }),
-  boss('syn_ceo', 'Brock Sterling', 'Chief Vision Officer', 'ceo', [T('Catastrophe', 47), T('Mirrorcuttle', 47), T('Corvillain', 48), T('Bureaucrat', 49)],
+  boss('syn_ceo', 'Brock Sterling', 'Chief Vision Officer', 'ceo', [T('Catastrophe', 44), T('Mirrorcuttle', 44), T('Corvillain', 45), T('Bureaucrat', 46)],
     'Brock Sterling. Founder. Visionary. Your old boss, technically. You built my favorite product: every Nixie a brand ambassador, every ambassador on a Lanyard, every Lanyard on the Engine. All I did was change one word. "Read," to "write."',
     'Fine. FINE. You win. You are also far too late.', 'It isn\'t here any more. It hasn\'t needed me for months. Nobody needs me. Do you know how that feels? ...Right. You do.', { iv: 30, ev: 200, tune: 'synergy' }),
 

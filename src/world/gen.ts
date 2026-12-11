@@ -771,7 +771,38 @@ export function genRoute(s: RouteSpec): MapDef {
   open = reach(m, startX, startY, through);
   // tamers stand beside the path looking across it
   const list = s.trainers ?? [];
-  list.forEach((tid, i) => {
+  if (s.lake) {
+    // the lake (2026-12-10): a tamer stands on a little sandbar off a dry stretch of the bridge, looking across it.
+    // Its sandbar, the tiles it looks over and the ones round it are its own: nobody else stands there.
+    list.forEach((tid, i) => {
+      const want = Math.round(((i + 1) / (list.length + 1)) * (len - 10)) + 5;
+      for (let tries = 0; tries < 200; tries++) {
+        // near its share of the way first, then anywhere along it
+        const pa = tries < 80 ? Math.max(3, Math.min(len - 4, want + rng.range(-4, 4))) : rng.range(3, len - 4);
+        const row: number[] = [];
+        for (let cc = 2; cc < wid - 2; cc++) if (isPath[pa * wid + cc]) row.push(cc);
+        if (!row.length || row.length > 3 || row.some((cc) => get(pa, cc) !== T.BRIDGE)) continue;
+        const left = rng.chance(0.5);
+        const dist = rng.range(2, 3);
+        const tc = left ? row[0]! - dist : row[row.length - 1]! + dist;
+        if (tc < 3 || tc >= wid - 3) continue;
+        const lo = Math.min(tc, row[0]!);
+        const hi = Math.max(tc, row[row.length - 1]!);
+        // its own: the tiles it looks over, and the bar it stands on with the tiles round it
+        const mine: number[] = [];
+        for (let cc = lo; cc <= hi; cc++) mine.push(pa * wid + cc);
+        for (let da = -1; da <= 1; da++) for (let dc = -1; dc <= 1; dc++) mine.push((pa + da) * wid + tc + dc);
+        // the bar must be off the path (no bridge between the tamer and the stretch it watches), and nobody's
+        let ok = mine.every((k) => !taken.has(k));
+        for (let cc = lo; cc <= hi && ok; cc++) if (!row.includes(cc) && isPath[pa * wid + cc]) ok = false;
+        if (!ok) continue;
+        for (let cc = lo; cc <= hi; cc++) if (!row.includes(cc)) put(pa, cc, T.SAND);
+        for (const k of mine) taken.add(k);
+        m.npcs.push({ id: tid, x: X(pa, tc), y: Y(pa, tc), dir: v ? (left ? 3 : 2) : left ? 0 : 1, look: 'kid', trainer: tid, sight: dist + row.length });
+        return;
+      }
+    });
+  } else list.forEach((tid, i) => {
     const want = Math.round(((i + 1) / (list.length + 1)) * (len - 10)) + 5;
     for (let tries = 0; tries < 80; tries++) {
       const pa = Math.max(3, Math.min(len - 4, want + rng.range(-3, 3)));

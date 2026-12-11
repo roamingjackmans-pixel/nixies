@@ -460,7 +460,7 @@ def('fogbottom', () => genTown({
 
 def('route6', () => genRoute({
   id: 'route6', name: 'Route 6', orient: 'h', len: 54, biome: 'beach', lake: true, zone: 6,
-  trainers: tr('r6', 5, 6, [36, 40]), pickups: [['proteinshake', 2], ['fancysnack', 2], ['tape_tagyoureit', 1], ['oldsweater', 1], ['gummyspe', 1]],
+  trainers: tr('r6', 9, 6, [36, 40]), pickups: [['proteinshake', 2], ['fancysnack', 2], ['tape_tagyoureit', 1], ['oldsweater', 1], ['gummyspe', 1]],
   ...wilds([34, 39], ROUTE6, [33, 40]),
 }));
 care('saltlick', 'Saltlick City');
