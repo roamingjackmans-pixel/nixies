@@ -10,7 +10,7 @@ const night = (lv: number): { how: 'night'; lv: number } => ({ how: 'night', lv 
 
 export const LINES_A: LineDef[] = [
   // ---------------------------------------------------------------- the starters
-  L('flurry', 'flurryA', [88, 109, 71, 49, 81, 127], [1, 1, 2], 45, [
+  L('flurry', 'flurryA', [85, 96, 80, 63, 84, 117], [1, 1, 2], 45, [
     f('Chipmunch', 'Snack', 'Stores forty acorns in its cheeks and none for winter. Hits you five times before you finish saying its name.',
       A('chibi', ['#f09848', '#fff0d0', '#f8c8b0'], { ears: 'round', mouth: 'cat', tail: 'fluff', marks: 'belly+cheeks+stripes', pose: 'nibble' }), 16),
     f('Squirmish', 'Scuffle', 'Picks fights with its own reflection and wins on points. Has opinions about your bird feeder.',
@@ -26,7 +26,7 @@ export const LINES_A: LineDef[] = [
     f('Armadillord', 'Fortress', 'Declared itself a sovereign nation. Has a crown, a moat it dug itself, and no interest in your feelings.',
       A('fortress', ['#a88050', '#606878', '#f0c040'], { ears: 'point', snout: 'long', mouth: 'frown', marks: 'scar', eyes: 'tired' })),
   ], { sig: [[48, 'fortressfall']] }),
-  L('mystic', 'mysticA', [107, 48, 77, 125, 83, 87], [1, 1, 1], 45, [
+  L('mystic', 'mysticA', [110, 45, 77, 125, 83, 87], [1, 1, 1], 45, [
     f('Axolittle', 'Daydream', 'Smiles at everything, including danger. Scientists agree it is thinking about absolutely nothing.',
       A('squat', ['#f8b0c8', '#fff0f4', '#e84878'], { ears: 'fin', eyes: 'sparkle', mouth: 'smile', tail: 'fin', marks: 'belly+speckle', eye: '#4060c0', pose: 'wave' }), 16),
     f('Axolumen', 'Bright Idea', 'Stood up one day and started glowing. Now has ideas, most of them at three in the morning.',
@@ -58,13 +58,13 @@ export const LINES_A: LineDef[] = [
     f('Gnawty', 'Chew Toy', 'Has chewed through a door, a safe, and one marriage. Not sorry. Never sorry.',
       A('gnawer', ['#8878a0', '#e8e0f0', '#e85878'], { ears: 'big', snout: 'long', mouth: 'teeth', marks: 'scar', eyes: 'angry' })),
   ]),
-  L('flurry', 'flurryA', [73, 99, 52, 79, 76, 137], [1, 2], 120, [
+  L('flurry', 'flurryA', [73, 93, 52, 85, 76, 137], [1, 2], 120, [
     f('Jabbit', 'One-Two', 'Throws tiny punches at anything taller than it, which is everything. Wears the gloves to bed.',
       A('chibi', ['#f8f0e8', '#f0c8c8', '#e84050'], { ears: 'long', mouth: 'cat', tail: 'puff', marks: 'belly+socks+cheeks', eyes: 'angry', pose: 'box' }), 26),
     f('Hareicane', 'Whirlwind', 'Seventy kicks a minute and a personal weather system. Meteorologists name it every year.',
       A('flykick', ['#e8e0d8', '#88b8e0', '#3878c8'], { snout: 'button', mouth: 'smirk', eyes: 'fierce', eye: '#c03048' })),
   ]),
-  L('flurry', 'flurryB', [73, 143, 48, 40, 47, 134], [1, 1], 150, [
+  L('flurry', 'flurryB', [105, 113, 49, 41, 61, 116], [1, 1], 150, [
     f('Piranhappy', 'Nip', 'The happiest fish in the river. It is happy because it is biting you.',
       A('fish', ['#f87868', '#f8e048', '#f8f8f8'], { eyes: 'sparkle', mouth: 'teeth', marks: 'belly', pose: 'leap' }), 24),
     f('Piranhavoc', 'Frenzy', 'One bite is a warning. The other thirty are just for fun. Travels in schools; flunked out of all of them.',
@@ -80,7 +80,7 @@ export const LINES_A: LineDef[] = [
   ]),
 
   // ---------------------------------------------------------------- Slugger
-  L('slugger', 'sluggerA', [142, 136, 75, 45, 72, 55], [1, 2, 2], 120, [
+  L('slugger', 'sluggerA', [148, 120, 75, 53, 74, 55], [1, 2, 2], 120, [
     f('Knuckub', 'Scrapper', 'Punches trees to feel something. The trees have started punching back.',
       A('pup', ['#b88858', '#f0d8b0', '#604028'], { ears: 'round', mouth: 'smile', tail: 'stub', snout: 'button', pose: 'box' }), 18),
     f('Bruisin', 'Black Eye', 'A teenage bear with a grudge and a protein habit. Calls everyone "chief."',
@@ -120,7 +120,7 @@ export const LINES_A: LineDef[] = [
     f('Haymoose', 'Haymaker', 'Winds up for a full minute, then swings its whole head. The antlers are for after.',
       A('windup', ['#806040', '#c8a878', '#e8d8b8'], { eyes: 'tired' })),
   ]),
-  L('slugger', 'sluggerA', [150, 120, 105, 35, 80, 35], [2], 60, [
+  L('slugger', 'sluggerA', [150, 106, 105, 42, 87, 35], [2], 60, [
     f('Hippowham', 'Belly Bomb', 'Looks slow. Is slow. Does not matter. Yawns to show you where you are going.',
       A('yawner', ['#a890b8', '#e8c8d8', '#f8f0f0'], { eyes: 'sleepy' })),
   ]),
@@ -178,7 +178,7 @@ export const LINES_A: LineDef[] = [
     f('Chandelich', 'Dread Light', 'Hangs in ruined ballrooms and lights them for no one. Five flames, each one a bad idea it had.',
       A('chandelier', ['#d8d0e8', '#483868', '#58d0f8'], { eyes: 'slit', mouth: 'smirk', eye: '#58d0f8' })),
   ]),
-  L('mystic', 'mysticA', [73, 37, 55, 131, 75, 124], [1, 1, 1], 200, [
+  L('mystic', 'mysticA', [70, 47, 65, 118, 78, 117], [1, 1, 1], 200, [
     f('Bookwurm', 'Reader', 'Eats one page a day and remembers all of it. Has strong feelings about spoilers.',
       A('grub', ['#c8e0a0', '#f8f8e0', '#8868e0'], { ears: 'antenna', eyes: 'big', mouth: 'smile', marks: 'bands', top: 'bow', pose: 'read' }), 12),
     f('Cocoonundrum', 'Puzzle', 'Sealed itself in to think. That was a while ago. Occasionally a small voice says "hm."',
@@ -208,7 +208,7 @@ export const LINES_A: LineDef[] = [
   ]),
 
   // ---------------------------------------------------------------- Venom
-  L('venom', 'venomA', [73, 126, 69, 85, 62, 115], [1, 2, 2], 90, [
+  L('venom', 'venomA', [88, 106, 69, 105, 66, 96], [1, 2, 2], 90, [
     f('Ocelattle', 'Rattle', 'An ocelot kitten with a rattle on its tail and a ribbon it tied itself. Shakes it when happy, nervous, or plotting.',
       A('pup', ['#ecc880', '#8a5a30', '#b070d8'], { ears: 'point', eyes: 'sparkle', mouth: 'kitty', tail: 'rattle', marks: 'eyepatch+diamond+ruff+whiskers+rosettes+diamonds', extra: 'ribbon', eye: '#7850c8', pose: 'pounce' }), 18),
     f('Rattlynx', 'Warning Shot', 'The rattle got louder and the patience got shorter. You get one warning. It is not a long one.',
@@ -216,7 +216,7 @@ export const LINES_A: LineDef[] = [
     f('Cobraguar', 'Last Sound', 'Moves without a sound until it wants you to hear it. By then the rattle is a courtesy.',
       A('prowler', ['#c88c30', '#4a2810', '#9040c8'], { ears: 'lynx', snout: 'long', mouth: 'fang', marks: 'diamonds+diamond+tufts', eyes: 'fierce', eye: '#c060f0' })),
   ], { sig: [[50, 'lastcall']] }),
-  L('venom', 'venomB', [129, 61, 76, 105, 87, 42], [1, 2, 2], 200, [
+  L('venom', 'venomB', [129, 66, 82, 94, 87, 42], [1, 2, 2], 200, [
     f('Polliwart', 'Blemish', 'A tadpole with one wart and a lot of confidence. Do not lick it. People keep licking it.',
       A('fish', ['#70b8a0', '#d8f0c0', '#a058c8'], { eyes: 'sparkle', marks: 'belly+spots', pose: 'wiggle' }), 25),
     f('Toadstool', 'Fun Guy', 'Grew a mushroom on its head and now it is all anyone talks about. Lovely at parties. Do not eat the hat.',
@@ -232,7 +232,7 @@ export const LINES_A: LineDef[] = [
     f('Hisstrionic', 'Drama Queen', 'Faints on purpose. Demands a spotlight. Bites the understudy. The crown was a gift from itself.',
       A('diva', ['#388848', '#e0d070', '#b02050'], { eyes: 'slit', mouth: 'fang', marks: 'scales', eye: '#f8d030' })),
   ]),
-  L('venom', 'venomB', [98, 96, 96, 80, 57, 53], [1, 2], 150, [
+  L('venom', 'venomB', [98, 86, 96, 85, 62, 53], [1, 2], 150, [
     f('Odorable', 'Whiff', 'So cute you will pick it up. So pungent you will put it down. Both happen within one second.',
       A('pup', ['#383040', '#f8f8f8', '#f890c0'], { ears: 'round', eyes: 'sparkle', mouth: 'kitty', tail: 'fluff', marks: 'blaze+belly+cheeks', snout: 'button', pose: 'wave' }), item('scentedcandle')),
     f('Stankenstein', 'Abomination', 'Stitched together from six smells that should never have met. It lives. Open a window.',

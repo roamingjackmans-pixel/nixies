@@ -35,7 +35,11 @@ Part of CLAUDE.md, split out so it loads only when you work in this area. The ow
 - Families of one playstyle share a theme, not a stat spread (2026-12-02): within a style some are fast and some are
   not, some lean on Defense and some on Sp. Def, and so on for every stat. Two must never be "the same Nixie with a
   different sprite" (`tests/unit/data.test.ts` checks every pair). A family's stat total is right as it is: change how
-  it is spread, not how much there is.
+  it is spread, not how much there is. The one exception (owner, 2026-12-11): a fully grown form may be cut, every
+  stat at once, to bring the best teams into range (`FINAL_TUNE` in data/styles.ts; the young forms keep the family's
+  stats). The target, in `teams` (docs/balance/teams.md): each style's best team of four, and its best pair, within
+  -15% to +25% of the average; weak pairs (Bulwark + Mystic) are fine. The five extra rares' fully grown forms never
+  total under 535 (`EXTRA_FINALS` in data/species.ts scales them up). Resonance numbers all live in `RES` (styles.ts).
 - A wild or tamer's Nixie fields its three newest attacks and two newest utility moves (`fieldFive` in
   `data/species.ts`), so the order of a family's learnset (data/learnsets.ts) decides what a tamer's deck looks like.
 - Glittering Nixies (2026-12-07): 1 in 800 (`GLITTER_ODDS` in calc.ts, eggs too; a glittering parent still makes it

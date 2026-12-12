@@ -11,6 +11,7 @@
 //    state's seed, so a battle replays the same on both ends. The computer never rolls when it thinks ahead
 //    (`calm`): it sees what a move does on average.
 import { MOVES } from '../data/moves';
+import { RES } from '../data/styles';
 import { rngStep } from './rng';
 import type { Counter, Fx, Move, StageStat, StyleId } from './types';
 
@@ -164,7 +165,7 @@ export const MOMENTUM_BONUS = 0.03;
 /** share of max HP healed by a turn of Regen */
 export const REGEN_PCT = 8;
 /** share of max HP each Poison stack takes at the end of a turn */
-export const POISON_PER_STACK = 0.025;
+export const POISON_PER_STACK = 0.02;
 /** % chance of a critical hit when the move does not say */
 export const CRIT_BASE = 5;
 /** what a critical hit does to a hit's damage, after defense */
@@ -266,14 +267,16 @@ export function critChance(st: BattleState, s: number, m: Move): number {
 /** the stat as it stands right now */
 export function statNow(side: Side, b: Battler, stat: StageStat): number {
   let v = b[stat] * stageMult(stageOf(b, stat));
-  if ((stat === 'def' || stat === 'spd') && (side.res.bulwark ?? 0) >= 4) v *= 1.25;
-  if (stat === 'spe' && (side.res.trickster ?? 0) >= 2) v *= 1.15;
+  if ((stat === 'def' || stat === 'spd') && (side.res.bulwark ?? 0) >= 2) v *= 1 + RES.bulwark2guard;
+  if ((stat === 'def' || stat === 'spd') && (side.res.bulwark ?? 0) >= 4) v *= 1 + RES.bulwark4;
+  if (stat === 'spe' && (side.res.trickster ?? 0) >= 2) v *= 1 + RES.trickster2;
+  if (stat === 'spe' && (side.res.trickster ?? 0) >= 4) v *= 1 + RES.trickster4spe;
   return Math.max(1, Math.floor(v));
 }
 
 /** Constitution right now: how many hits per attack get full defense */
 export function conNow(side: Side, b: Battler): number {
-  let n = b.con + b.conMod + ((side.res.bulwark ?? 0) >= 2 ? 1 : 0);
+  let n = b.con + b.conMod + ((side.res.bulwark ?? 0) >= 2 ? RES.bulwark2 : 0);
   for (const t of b.timed) if (t.stat === 'con') n += t.n;
   return Math.max(0, n);
 }
@@ -358,16 +361,16 @@ function onEnter(st: BattleState, s: number, ev: Ev[]): void {
   const foe = st.sides[1 - s]!;
   const b = act(side);
   b.seen = true;
-  if ((side.res.spiker ?? 0) >= 2) addCtr(st, s, 'thorns', Math.max(1, Math.round(b.def * 0.3)), ev);
-  if ((side.res.mystic ?? 0) >= 4) addCtr(st, s, 'mana', 2, ev);
-  if ((foe.res.saboteur ?? 0) >= 4) addCtr(st, s, 'expose', 2, ev);
+  if ((side.res.spiker ?? 0) >= 2) addCtr(st, s, 'thorns', Math.max(1, Math.round(b.def * RES.spiker2)), ev);
+  if ((side.res.mystic ?? 0) >= 4 && RES.mystic4start > 0) addCtr(st, s, 'mana', RES.mystic4start, ev);
+  if ((foe.res.saboteur ?? 0) >= 4) addCtr(st, s, 'expose', RES.saboteur4, ev);
   for (const [c, n] of Object.entries(side.enter ?? {}) as [Counter, number][]) addCtr(st, s, c, n, ev);
 }
 
 function draw(st: BattleState, s: number, ev: Ev[]): void {
   const side = st.sides[s]!;
   const b = act(side);
-  let n = side.handSize + side.drawBonus + ((side.res.trickster ?? 0) >= 4 ? 1 : 0) - ctr(b, 'jam');
+  let n = side.handSize + side.drawBonus + ((side.res.trickster ?? 0) >= 4 ? RES.trickster4 : 0) - ctr(b, 'jam');
   side.drawBonus = 0;
   delete b.c.jam;
   n = clamp(n, 1, 6);
@@ -405,7 +408,7 @@ export function hitCount(side: Side, user: Battler, m: Move): number {
   if (m.growHits) n += side.played[m.id] ?? 0;
   if (n > 1) {
     n += ctr(user, 'extra');
-    if ((side.res.flurry ?? 0) >= 4) n += 1;
+    if ((side.res.flurry ?? 0) >= 4) n += RES.flurry4;
   }
   return Math.min(n, 15);
 }
@@ -443,9 +446,13 @@ function rawHit(st: BattleState, s: number, m: Move, first: boolean, n: number, 
     if (sc.per !== 'took') pct *= 1 + Math.min(sc.max ?? 9999, units * sc.pct) / 100;
   }
   let mult = 1 + ctr(u, 'charge') / 100;
-  if (n === 1 && (side.res.slugger ?? 0) >= 2) mult *= 1.15;
-  if (m.cat === 'spec' && (side.res.mystic ?? 0) >= 2) mult *= 1.15;
-  if ((side.res.berserker ?? 0) >= 2 && u.hp < u.maxHp / 2) mult *= 1.2;
+  if (n > 1 && (side.res.flurry ?? 0) >= 4) mult *= 1 + RES.flurry4dmg;
+  if (n === 1 && (side.res.slugger ?? 0) >= 2) mult *= 1 + RES.slugger2;
+  if (n === 1 && (side.res.slugger ?? 0) >= 4) mult *= 1 + RES.slugger4dmg;
+  if (m.cat === 'spec' && (side.res.mystic ?? 0) >= 2) mult *= 1 + RES.mystic2;
+  if (m.cat === 'spec' && (side.res.mystic ?? 0) >= 4) mult *= 1 + RES.mystic4;
+  if ((side.res.berserker ?? 0) >= 2 && u.hp < u.maxHp / 2) mult *= 1 + RES.berserker2;
+  if ((side.res.berserker ?? 0) >= 4 && u.hp < u.maxHp / 2) mult *= 1 + RES.berserker4dmg;
   if (ctr(t, 'expose') > 0) mult *= EXPOSE_MULT;
   mult *= 1 + MOMENTUM_BONUS * Math.min(25, mom);
   return Math.max(1, Math.floor(((base * pct) / 100) * mult) + flat);
@@ -459,7 +466,7 @@ function hitAt(st: BattleState, s: number, m: Move, first: boolean, n: number, i
   // the roll is on the attack's own damage, before the target's defense comes off it
   const raw = Math.max(1, Math.floor((rawHit(st, s, m, first, n, mom) * rollPct) / 100));
   let pierce = m.pierce ?? 0;
-  if (n === 1 && (side.res.slugger ?? 0) >= 4) pierce += 0.3;
+  if (n === 1 && (side.res.slugger ?? 0) >= 4) pierce += RES.slugger4;
   pierce = clamp(pierce, 0, 1);
   const defFull = statNow(foeSide, t, m.cat === 'phys' ? 'def' : 'spd') * (1 - pierce);
   const soft = i >= conNow(foeSide, t);
@@ -527,14 +534,16 @@ function healPct(st: BattleState, s: number, idx: number, pct: number, why: 'hea
   const side = st.sides[s]!;
   const b = side.team[idx]!;
   let amt = (b.maxHp * pct) / 100;
-  if ((side.res.nurturer ?? 0) >= 2) amt *= 1.3;
+  if ((side.res.nurturer ?? 0) >= 2) amt *= 1 + RES.nurturer2;
+  if ((side.res.nurturer ?? 0) >= 4) amt *= 1 + RES.nurturer4heal;
   changeHp(st, s, idx, Math.max(1, Math.round(amt)), why, ev);
 }
 
 function applyStage(st: BattleState, bySide: number, s: number, stat: StageStat, n: number, turns: number | undefined, ev: Ev[]): void {
   const b = act(st.sides[s]!);
   if (!alive(b) || !n) return;
-  if (n < 0 && bySide !== s && (st.sides[bySide]!.res.saboteur ?? 0) >= 2) n -= 1;
+  if (n < 0 && bySide !== s && (st.sides[bySide]!.res.saboteur ?? 0) >= 2) n -= RES.saboteur2;
+  if (n < 0 && bySide !== s && (st.sides[bySide]!.res.saboteur ?? 0) >= 4) n -= RES.saboteur4drop;
   const before = stageOf(b, stat);
   if (turns) b.timed.push({ stat, n, turns });
   else b.stage[stat] = clamp(b.stage[stat] + n, -6, 6);
@@ -575,7 +584,8 @@ function applyFx(st: BattleState, s: number, f: Fx, ev: Ev[], perHit = false): v
     }
     case 'add': {
       let n = f.n;
-      if (f.c === 'poison' && f.who === 'foe' && !perHit && (side.res.venom ?? 0) >= 2) n += 1;
+      if (f.c === 'poison' && f.who === 'foe' && !perHit && (side.res.venom ?? 0) >= 2) n += RES.venom2;
+      if (f.c === 'poison' && f.who === 'foe' && !perHit && (side.res.venom ?? 0) >= 4) n += RES.venom4;
       addCtr(st, f.who === 'self' ? s : fs, f.c, n, ev);
       break;
     }
@@ -713,7 +723,7 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
   ev.push({ e: 'use', s, move: m.id, owner: card.o });
   if (m.cost) {
     let pct = m.cost;
-    if ((side.res.berserker ?? 0) >= 4) pct /= 2;
+    if ((side.res.berserker ?? 0) >= 4) pct *= 1 - RES.berserker4;
     const pay = Math.min(u.hp - 1, Math.max(1, Math.round((u.maxHp * pct) / 100)));
     if (pay > 0) changeHp(st, s, side.active, -pay, 'cost', ev);
   }
@@ -763,7 +773,7 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
         const th = thornsNow(t);
         if (th > 0) {
           // the first hit of an attack takes the Thorns in full, the rest of a flurry half
-          const td = Math.min(ctr(u, 'endure') > 0 ? u.hp - 1 : u.hp, Math.max(1, Math.round(th * (i === 0 ? 1 : 0.5) * ((foeSide.res.spiker ?? 0) >= 4 ? 1.5 : 1))));
+          const td = Math.min(ctr(u, 'endure') > 0 ? u.hp - 1 : u.hp, Math.max(1, Math.round(th * (i === 0 ? 1 : 0.5) * ((foeSide.res.spiker ?? 0) >= 4 ? 1 + RES.spiker4 : 1))));
           if (td > 0) {
             u.hp -= td;
             ev.push({ e: 'thorn', s, dmg: td, v: snaps(st) });
@@ -774,16 +784,17 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
           if (f) applyFx(st, s, f, ev, true);
         }
       }
-      if (landed && n > 1 && (side.res.flurry ?? 0) >= 2) addCtr(st, s, 'mom', 1, ev);
+      if (landed && n > 1 && (side.res.flurry ?? 0) >= 2) addCtr(st, s, 'mom', RES.flurry2, ev);
       if (dealt > 0 && alive(u)) {
         if (m.drain) {
           let amt = (dealt * m.drain) / 100;
-          if ((side.res.nurturer ?? 0) >= 2) amt *= 1.3;
+          if ((side.res.nurturer ?? 0) >= 2) amt *= 1 + RES.nurturer2;
+          if ((side.res.nurturer ?? 0) >= 4) amt *= 1 + RES.nurturer4heal;
           changeHp(st, s, side.active, Math.max(1, Math.round(amt)), 'drain', ev);
         }
         if (m.recoil) {
           let pct = m.recoil;
-          if ((side.res.berserker ?? 0) >= 4) pct /= 2;
+          if ((side.res.berserker ?? 0) >= 4) pct *= 1 - RES.berserker4;
           changeHp(st, s, side.active, -Math.max(1, Math.round((dealt * pct) / 100)), 'recoil', ev);
         }
       }
@@ -1023,15 +1034,15 @@ function endOfTurn(st: BattleState, order: number[], ev: Ev[]): void {
     const b = act(side);
     if (!alive(b)) continue;
     if (ctr(b, 'poison') > 0) {
-      changeHp(st, s, side.active, -poisonTick(b), 'poison', ev);
+      changeHp(st, s, side.active, -Math.round(poisonTick(b) * ((foe.res.venom ?? 0) >= 4 ? 1 + RES.venom4tick : 1)), 'poison', ev);
       if ((foe.res.venom ?? 0) < 4) addCtrQuiet(b, 'poison', -1);
     }
     if (alive(b) && ctr(b, 'regen') > 0) {
       healPct(st, s, side.active, REGEN_PCT, 'regen', ev);
       addCtrQuiet(b, 'regen', -1);
     }
-    if (alive(b) && (side.res.nurturer ?? 0) >= 4 && b.hp < b.maxHp) healPct(st, s, side.active, 5, 'regen', ev);
-    if (alive(b) && (side.res.mystic ?? 0) >= 4) addCtr(st, s, 'mana', 1, ev);
+    if (alive(b) && (side.res.nurturer ?? 0) >= 4 && b.hp < b.maxHp) healPct(st, s, side.active, RES.nurturer4, 'regen', ev);
+    if (alive(b) && (side.res.mystic ?? 0) >= 4 && RES.mystic4turn > 0) addCtr(st, s, 'mana', RES.mystic4turn, ev);
     if (ctr(b, 'expose') > 0) addCtrQuiet(b, 'expose', -1);
     if (ctr(b, 'braced') > 0) addCtrQuiet(b, 'braced', -1);
     delete b.c.guard;

@@ -1,18 +1,18 @@
 # Playstyles by level
 
-Win rate of each style against the other nine, 30 battles per pairing, with the forms and moves a tamer would have at that level. 50% is average; the target is 35% to 65%.
+Win rate of each style against the other nine, 20 battles per pairing, with the forms and moves a tamer would have at that level. 50% is average; the target is 35% to 65%.
 
 | Style | L6 | L12 | L20 | L28 | L38 | L50 |
 | :- | -: | -: | -: | -: | -: | -: |
-| Flurry | 54% | 52% | 53% | 58% | 47% | 50% |
-| Slugger | 49% | 40% | 49% | 33% | 50% | 47% |
-| Bulwark | 65% | 56% | 45% | 64% | 46% | 45% |
-| Mystic | 33% | 61% | 60% | 37% | 67% | 50% |
-| Venom | 59% | 45% | 64% | 54% | 48% | 52% |
-| Spiker | 64% | 51% | 44% | 61% | 45% | 56% |
-| Nurturer | 50% | 52% | 43% | 59% | 59% | 52% |
-| Berserker | 51% | 56% | 55% | 64% | 48% | 60% |
-| Trickster | 42% | 48% | 38% | 32% | 46% | 51% |
-| Saboteur | 34% | 39% | 49% | 40% | 44% | 37% |
-| Turns per battle | 20.8 | 15.5 | 17.1 | 18.0 | 16.4 | 16.5 |
-| Unfinished | 25 | 5 | 11 | 6 | 4 | 9 |
+| Flurry | 48% | 51% | 44% | 49% | 55% | 54% |
+| Slugger | 62% | 53% | 71% | 57% | 54% | 55% |
+| Bulwark | 73% | 54% | 42% | 66% | 48% | 55% |
+| Mystic | 40% | 57% | 69% | 46% | 46% | 44% |
+| Venom | 41% | 32% | 50% | 43% | 47% | 53% |
+| Spiker | 48% | 34% | 47% | 41% | 43% | 43% |
+| Nurturer | 75% | 77% | 66% | 56% | 60% | 60% |
+| Berserker | 43% | 49% | 42% | 72% | 53% | 55% |
+| Trickster | 27% | 40% | 31% | 28% | 38% | 34% |
+| Saboteur | 44% | 53% | 39% | 43% | 56% | 47% |
+| Turns per battle | 22.0 | 17.0 | 17.9 | 17.2 | 16.5 | 16.7 |
+| Unfinished | 26 | 11 | 16 | 9 | 5 | 12 |

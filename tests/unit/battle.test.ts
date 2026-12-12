@@ -108,8 +108,8 @@ describe('special rules', () => {
     state.sides[1].choice = { t: 'pass' };
     resolveTurn(state);
     const foe = act(state.sides[1]);
-    // Sneeze: 6 Poison, 2.5% of max HP each
-    expect(foe.hp).toBe(500 - 75);
+    // Sneeze: 6 Poison, 2% of max HP each
+    expect(foe.hp).toBe(500 - 60);
     expect(foe.c.poison).toBe(5);
   });
   it('Quick moves let you play another from the same hand', () => {

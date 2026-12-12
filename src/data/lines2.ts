@@ -17,7 +17,7 @@ export const LINES_B: LineDef[] = [
     f('Quillotine', 'Heads Up', 'Every quill is sharpened daily and named after someone. The collar is from a costume shop. The rest is real.',
       A('quillfan', ['#806040', '#e8d0a8', '#c03838'], { ears: 'round', snout: 'long', mouth: 'fang', marks: 'scar', eyes: 'fierce' })),
   ]),
-  L('spiker', 'spikerB', [131, 88, 117, 55, 91, 18], [1, 2, 3], 190, [
+  L('spiker', 'spikerB', [136, 68, 90, 79, 105, 22], [1, 2, 3], 190, [
     f('Cactuddle', 'Prickly Pal', 'A small cactus that follows you home. Wants to sleep on the bed. Cannot understand the screaming.',
       A('column', ['#78c068', '#f8f8a0', '#f078a8'], { eyes: 'sparkle', mouth: 'smile', marks: 'arms+ribs', top: 'flower', pose: 'hug' }), 22),
     f('Cactitude', 'Thorny', 'Grew arms just to cross them. Sighs loudly. Has needles and uses them conversationally.',
@@ -31,7 +31,7 @@ export const LINES_B: LineDef[] = [
     f('Urchitect', 'Master Builder', 'Designs reefs with excellent bones and no doors. Charges by the hour. Every room has spikes.',
       A('builder', ['#503868', '#8868a8', '#58d0f0'], { eyes: 'happy', mouth: 'smirk' })),
   ]),
-  L('spiker', 'spikerB', [64, 74, 94, 108, 82, 73], [1, 2], 150, [
+  L('spiker', 'spikerB', [58, 74, 94, 108, 88, 73], [1, 2], 150, [
     f('Rosebuddy', 'Sweetheart', 'Hands you a flower. The flower is itself. There are thorns on the handshake.',
       A('plant', ['#f8d0d8', '#f06088', '#58a848'], { eyes: 'sparkle', mouth: 'smile', marks: 'petals+cheeks', pose: 'offer' }), item('plantfood')),
     f('Thornado', 'Whirl of Thorns', 'Spins when angry and it is always a little angry. Gardeners speak of it in the past tense.',
@@ -47,13 +47,13 @@ export const LINES_B: LineDef[] = [
     f('Burrito', 'Hitchhiker', 'A burr that got on your sock in the first field and is still there. It has named you.',
       A('hitcher', ['#a88850', '#d8c088', '#78a848'], { eyes: 'happy', mouth: 'open' })),
   ]),
-  L('spiker', 'spikerA', [80, 95, 150, 30, 110, 50], [3], 60, [
+  L('spiker', 'spikerA', [80, 84, 150, 35, 116, 50], [3], 60, [
     f('Pangopine', 'Pinecone', 'A pangolin crossed with a pine tree. Curls into a cone, rolls downhill, regrets nothing, smells like winter.',
       A('roller', ['#806848', '#a8c078', '#e8d8b0'], { mouth: 'open', eyes: 'happy' })),
   ]),
 
   // ---------------------------------------------------------------- Nurturer
-  L('nurturer', 'nurturerA', [99, 45, 63, 120, 130, 43], [2, 2, 3], 190, [
+  L('nurturer', 'nurturerA', [99, 51, 69, 108, 130, 43], [2, 2, 3], 190, [
     f('Alpacuddle', 'Fluff', 'Ninety percent fluff by volume. The other ten percent is also fluff. Hums when held.',
       A('pup', ['#f8f0e0', '#f0dcc0', '#f8a8c0'], { ears: 'point', eyes: 'happy', mouth: 'smile', tail: 'puff', back: 'wool', snout: 'button', marks: 'cheeks', pose: 'sit' }), 20),
     f('Llamaste', 'Calm', 'Breathes in for four, out for six, and spits for accuracy. Very centered. Do not test it.',
@@ -61,7 +61,7 @@ export const LINES_B: LineDef[] = [
     f('Llamazing', 'Guru', 'Leads retreats in the high passes. Heals what ails you. Charges for parking.',
       A('lotus', ['#f8f0e0', '#e8a850', '#58b8a8'], { ears: 'point', eyes: 'happy', mouth: 'smile', snout: 'button', marks: 'diamond' })),
   ]),
-  L('nurturer', 'nurturerA', [90, 79, 59, 111, 90, 96], [2, 2, 3], 120, [
+  L('nurturer', 'nurturerA', [90, 89, 69, 95, 90, 92], [2, 2, 3], 120, [
     f('Fawnd', 'Crush', 'Falls in love with every tamer it meets. Follows them home. Leaves flowers on the step.',
       A('pup', ['#e0b078', '#f8f0d8', '#f078a0'], { ears: 'leaf', eyes: 'sparkle', mouth: 'smile', tail: 'stub', marks: 'spots+belly+socks', top: 'sprout', pose: 'beg' }), BOND),
     f('Deerest', 'Beloved', 'Writes you letters in clover. Remembers your birthday. A little much, honestly, but it means well.',
@@ -69,7 +69,7 @@ export const LINES_B: LineDef[] = [
     f('Endeerment', 'True Love', 'A forest grows where it sleeps. Its antlers bloom in spring. Looks at you like you are the only tamer alive.',
       A('bower', ['#b88048', '#f0e0c0', '#48a048'], { ears: 'leaf', snout: 'long', mouth: 'smile', eyes: 'big', eye: '#48a048' })),
   ]),
-  L('nurturer', 'nurturerB', [101, 113, 89, 48, 80, 64], [2, 2, 3], 255, [
+  L('nurturer', 'nurturerB', [101, 93, 92, 60, 90, 59], [2, 2, 3], 255, [
     f('Chickpea', 'Peep', 'Round, yellow, and convinced you are its mother. You are now its mother.',
       A('bird', ['#f8e070', '#fff8c8', '#f89030'], { eyes: 'sparkle', marks: 'cheeks', top: 'sprout', tail: 'none', pose: 'hop' }), 16),
     f('Henpeck', 'Nag', 'Reminds you to wear a coat. Reminds you to call. Reminds you with its beak.',
@@ -83,7 +83,7 @@ export const LINES_B: LineDef[] = [
     f('Koalmdown', 'Deep Breath', 'Holds you firmly by the shoulders and waits. It has all day. It has had eucalyptus.',
       A('clinger', ['#8890a0', '#d8d8e8', '#58b890'], { mouth: 'smile', eyes: 'sleepy' })),
   ]),
-  L('nurturer', 'nurturerA', [169, 51, 68, 89, 105, 38], [2, 3], 90, [
+  L('nurturer', 'nurturerA', [139, 76, 72, 82, 105, 46], [2, 3], 90, [
     f('Capybuddy', 'Everybody\'s Friend', 'Gets along with everyone, including things that eat it. Birds sit on it. It allows this.',
       A('quad', ['#b08860', '#d8b890', '#f8a030'], { ears: 'round', snout: 'button', mouth: 'smile', tail: 'none', eyes: 'happy', age: 1, size: 1.08, pose: 'lie' }), BOND),
     f('Capybarista', 'Regular', 'Knows your order and your problems. Pours something warm, says nothing, fixes everything.',
@@ -101,7 +101,7 @@ export const LINES_B: LineDef[] = [
   ]),
 
   // ---------------------------------------------------------------- Berserker
-  L('berserker', 'berserkerA', [107, 140, 83, 37, 72, 91], [1, 1, 2], 120, [
+  L('berserker', 'berserkerA', [87, 124, 103, 55, 76, 85], [1, 1, 2], 120, [
     f('Wolverwhine', 'Complaint', 'Nothing is fair and everyone is going to hear about it. Bites when ignored. Bites when not ignored.',
       A('pup', ['#685040', '#e8d0a0', '#c03030'], { ears: 'round', eyes: 'angry', mouth: 'fang', tail: 'brush', marks: 'blaze+belly+tufts', snout: 'button', pose: 'stomp' }), 22),
     f('Wolvermean', 'Bad Mood', 'Woke up angry and has kept the streak alive for years. Picks fights with bears. Picks fights with weather.',
@@ -109,7 +109,7 @@ export const LINES_B: LineDef[] = [
     f('Wolverrage', 'Red Mist', 'Stops feeling pain around half health and stops making decisions shortly after. Wins anyway, usually.',
       A('cornered', ['#483028', '#c8a068', '#e02828'], { eyes: 'fierce', eye: '#f83030' })),
   ]),
-  L('berserker', 'berserkerB', [83, 125, 63, 84, 53, 92], [1, 1, 2], 150, [
+  L('berserker', 'berserkerB', [74, 115, 63, 100, 61, 87], [1, 1, 2], 150, [
     f('Goosebump', 'Hiss', 'A fluffy gosling that makes the hair on your arms stand up. It already knows where you live.',
       A('bird', ['#f8f0c0', '#fff8e0', '#f89030'], { eyes: 'wide', snout: 'bill', marks: 'cheeks', tail: 'stub', pose: 'spread' }), 20),
     f('Hooligoose', 'Menace', 'Steals hats. Chases cyclists. Owns the pond and half the parking lot. Has never been made to stop.',
@@ -123,7 +123,7 @@ export const LINES_B: LineDef[] = [
     f('Chihuahorror', 'Small Terror', 'Seven pounds of teeth and conviction. Has cleared rooms. Has cleared buildings. Sleeps in a handbag.',
       A('gremlin', ['#d0a870', '#383038', '#e83030'], { ears: 'none', snout: 'button', mouth: 'teeth', marks: 'tufts+scar', eyes: 'wide' })),
   ]),
-  L('berserker', 'berserkerB', [137, 120, 57, 33, 67, 66], [1, 2], 190, [
+  L('berserker', 'berserkerB', [140, 108, 62, 41, 67, 62], [1, 2], 190, [
     f('Hamgry', 'Empty Bowl', 'Fine a minute ago. The cheeks are empty now and so is its mercy.',
       A('chibi', ['#f0c888', '#fff8e8', '#f8a0a0'], { ears: 'round', eyes: 'angry', mouth: 'cat', tail: 'stub', marks: 'cheeks+belly+patches', pose: 'tantrum' }), 28),
     f('Hamageddon', 'The End', 'Got out of the cage once. The city has been rebuilt since. It runs on the wheel to charge up.',
@@ -139,7 +139,7 @@ export const LINES_B: LineDef[] = [
   ]),
 
   // ---------------------------------------------------------------- Trickster
-  L('trickster', 'tricksterA', [88, 111, 83, 60, 67, 111], [1, 1, 1], 150, [
+  L('trickster', 'tricksterA', [82, 96, 89, 78, 74, 101], [1, 1, 1], 150, [
     f('Rascoon', 'Sticky Paws', 'Washes its hands before and after stealing your lunch. Considers this manners.',
       A('pup', ['#989098', '#e8e0e8', '#383038'], { ears: 'round', eyes: 'sparkle', mouth: 'cat', tail: 'ring', marks: 'mask+belly+tufts', snout: 'button', pose: 'beg' }), 18),
     f('Racketoon', 'Small Business', 'Runs four card games and a protection scheme out of a dumpster. Very organized. Files nothing.',
@@ -155,7 +155,7 @@ export const LINES_B: LineDef[] = [
     f('Corvillain', 'Mastermind', 'Seven steps ahead and monologuing about it. Holds grudges across generations. The cape is stolen.',
       A('cloak', ['#202838', '#484058', '#a058d8'], { eyes: 'slit', eye: '#c058f0' })),
   ]),
-  L('trickster', 'tricksterA', [60, 115, 53, 49, 57, 166], [1, 1, 1], 190, [
+  L('trickster', 'tricksterA', [51, 93, 73, 67, 71, 145], [1, 1, 1], 190, [
     f('Wheeasel', 'Zoom', 'Says "whee" the entire time it is doing whatever it should not be doing.',
       A('pup', ['#e8c080', '#fff8e8', '#806040'], { ears: 'round', eyes: 'happy', mouth: 'open', tail: 'long', marks: 'belly+socks', snout: 'button', pose: 'hop' }), 16),
     f('Stoatally', 'For Sure', 'Agrees to everything, shows up to nothing, and is somehow already gone. Totally.',
@@ -163,7 +163,7 @@ export const LINES_B: LineDef[] = [
     f('Polecatapult', 'Launched', 'Does not run at you. Arrives. Witnesses describe a sound, a smell, and then the floor.',
       A('missile', ['#c89850', '#f8f0e0', '#403028'], { eyes: 'fierce' })),
   ]),
-  L('trickster', 'tricksterB', [80, 85, 98, 86, 97, 79], [1, 1], 90, [
+  L('trickster', 'tricksterB', [80, 92, 98, 77, 104, 74], [1, 1], 90, [
     f('Camoleon', 'Hide and Seek', 'You have not found one. One has let you see it. There are four more in the room.',
       A('squat', ['#78b868', '#d8e8a8', '#e8a030'], { eyes: 'wide', mouth: 'smile', tail: 'curl', marks: 'belly+bands', top: 'crest', pose: 'sneak' }), TRADE),
     f('Shameleon', 'Blush', 'Turns red when caught, green when jealous, plaid when confused. Came back from abroad with stories it should not tell.',
@@ -175,13 +175,13 @@ export const LINES_B: LineDef[] = [
     f('Acrobat', 'High Wire', 'Triple somersault, half twist, lands on your face. Works without a net. You are the net.',
       A('wirewalker', ['#584880', '#e84868', '#f8d030'], { ears: 'bat', eyes: 'big', mouth: 'fang', eye: '#f8d030' })),
   ]),
-  L('trickster', 'tricksterB', [100, 65, 65, 110, 85, 70], [1], 75, [
+  L('trickster', 'tricksterB', [100, 66, 73, 99, 91, 66], [1], 75, [
     f('Mocktopus', 'Impression', 'Does a perfect impression of you, your voice, and your walk, with eight arms, to your face.',
       A('mimic', ['#e88868', '#f8d8c0', '#58b8c8'], { eyes: 'big', mouth: 'smirk' })),
   ]),
 
   // ---------------------------------------------------------------- Saboteur
-  L('saboteur', 'saboteurA', [72, 118, 56, 72, 64, 138], [1, 2, 2], 150, [
+  L('saboteur', 'saboteurA', [63, 104, 66, 96, 64, 127], [1, 2, 2], 150, [
     f('Meowlice', 'Whoops', 'Looks you in the eye and pushes the glass off the table. Slowly. So you can watch.',
       A('pup', ['#484050', '#f8f8f8', '#a8d848'], { ears: 'point', eyes: 'slit', mouth: 'kitty', tail: 'long', marks: 'belly+socks+whiskers+tailtip', eye: '#a8d848', pose: 'swat' }), 18),
     f('Purrpetrator', 'Suspect', 'Was nowhere near the vase. Has an alibi. The alibi is also a cat.',
@@ -197,7 +197,7 @@ export const LINES_B: LineDef[] = [
     f('Bureaucrat', 'Red Tape', 'Your application to defeat it has been received and will be processed in six to eight turns. It took forever to get here; it is in no hurry now.',
       A('official', ['#787068', '#f0f0f0', '#c03030'], { ears: 'big', snout: 'long', mouth: 'frown', marks: 'whiskers', eyes: 'tired' })),
   ]),
-  L('saboteur', 'saboteurB', [62, 39, 51, 138, 88, 102], [1, 2], 190, [
+  L('saboteur', 'saboteurB', [62, 49, 61, 124, 88, 96], [1, 2], 190, [
     f('Mothball', 'Closet Case', 'Lives in the back of the wardrobe and smells like your grandmother. Eats one sock from every pair.',
       A('blob', ['#e8e0d0', '#c8b8a0', '#a890c8'], { ears: 'feeler', eyes: 'sparkle', mouth: 'o', back: 'tinywings', marks: 'feet+speckle', pose: 'flutter' }), item('oldsweater')),
     f('Motheaten', 'Threadbare', 'Everything it touches gets holes: sweaters, plans, defenses, friendships. Drawn to the light of your hopes.',
@@ -215,7 +215,7 @@ export const LINES_B: LineDef[] = [
     f('Weevildoer', 'Villain', 'Twirls its antennae like a moustache. Ties things to railway tracks. The lesser of two of them is still this.',
       A('schemer', ['#805838', '#403020', '#c03030'], { eyes: 'angry' })),
   ]),
-  L('saboteur', 'saboteurB', [135, 45, 65, 100, 90, 20], [2], 150, [
+  L('saboteur', 'saboteurB', [135, 49, 69, 92, 90, 20], [2], 150, [
     f('Redtapeworm', 'Form 27-B', 'Lives in filing cabinets and feeds on deadlines. You need a permit to battle it. The permit office is closed.',
       A('ribbon', ['#d84838', '#f8d8c8', '#f8f0e0'], { eyes: 'tired', mouth: 'frown' })),
   ]),
