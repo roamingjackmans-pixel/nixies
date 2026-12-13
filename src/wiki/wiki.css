@@ -81,7 +81,7 @@ a.chip:hover { text-decoration: none; filter: brightness(1.12); }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { padding: 4px 8px; text-align: left; white-space: nowrap; border-bottom: 1px solid #2a3850; }
 tbody tr:last-child td { border-bottom: 0; }
-th { position: sticky; top: 0; background: var(--panel2); font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--dim); z-index: 1; }
+th { position: sticky; top: var(--hh, 0px); background: var(--panel2); font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--dim); z-index: 1; }
 th.sort { cursor: pointer; user-select: none; }
 th.sort:hover { color: var(--ink); }
 th.sort::after { content: ' \2195'; opacity: .35; }
@@ -98,6 +98,9 @@ tr.click { cursor: pointer; }
 table[data-table="wild"] tbody td:first-child { border-left: 4px solid var(--st); }
 .tw.sticky1 td:nth-child(2), .tw.sticky1 th:nth-child(2) { position: sticky; left: 0; background: var(--panel); z-index: 2; }
 .tw.sticky1 th:nth-child(2) { background: var(--panel2); z-index: 3; }
+table.chart th, table.chart td.c { text-align: center; }
+table.chart tbody th { position: static; background: var(--panel); text-align: left; }
+table.chart .yes { color: #78c850; font-size: 16px; }
 .no { color: var(--dim); font-variant-numeric: tabular-nums; }
 .secrow td { background: var(--panel2); font-weight: 700; font-size: 12px; letter-spacing: .5px; color: var(--ink); border-left: 6px solid; }
 
@@ -144,7 +147,14 @@ dl.facts dd { margin: 0; }
 .toggle { border: 2px solid var(--line); background: var(--panel2); border-radius: 8px; padding: 3px 10px; cursor: pointer; font-weight: 600; }
 .toggle.on { background: var(--yellow); color: #283848; }
 
+/* wide screens: tables fit, so they do not scroll sideways, and their headers stick under the top bar */
+@media (min-width: 721px) {
+  .tw { overflow: visible; }
+  .tw thead th:first-child { border-top-left-radius: 8px; }
+  .tw thead th:last-child { border-top-right-radius: 8px; }
+}
 @media (max-width: 720px) {
+  th { top: 0; }
   :root { font-size: 14px; }
   header.top { position: static; }
   .grid2 { grid-template-columns: minmax(0, 1fr); }
@@ -157,3 +167,5 @@ dl.facts dd { margin: 0; }
   .cards, .cards.wild { grid-template-columns: minmax(0, 1fr); }
   html { scroll-padding-top: 8px; }
 }
+.atlv { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.atlv a { font-weight: 600; }

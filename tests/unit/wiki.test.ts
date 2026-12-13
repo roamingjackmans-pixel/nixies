@@ -74,12 +74,14 @@ describe('wiki: a Nixie', () => {
     let wild = 0;
     for (const s of SPECIES) {
       const m = meetings(s.id).filter((x) => x.how !== 'soul');
-      expect(m.map((x) => x.place)).toEqual(habitats(s.id).map((h) => h.area));
+      expect([...new Set(m.map((x) => x.place))]).toEqual(habitats(s.id).map((h) => h.area));
       for (const x of m) {
         if (x.how !== 'wild' && x.how !== 'water') continue;
         wild++;
         expect(Object.keys(x.share).length).toBeGreaterThan(0);
         for (const v of Object.values(x.share)) expect(v).toBeGreaterThan(0);
+        // each share is of one table (grass or water), so never more than all of it
+        for (const v of Object.values(x.share)) expect(v).toBeLessThanOrEqual(1);
       }
     }
     expect(wild).toBeGreaterThan(100);

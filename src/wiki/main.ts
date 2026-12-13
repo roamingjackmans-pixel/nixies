@@ -9,7 +9,7 @@ import {
   TAMER_KINDS, addictNote, beats, capOf, dexNoText, dexRows, eggInfo, effortText, evoLong, evoText, evolvesWith, family, familyOnly, fieldedBy,
   isStarter, itemSource, learnList, learnersOf, mapPlace, meetings, moveRow, moveRows, neighbours, nextSort, nixieBySlug, nixieSlug, placeById,
   placeLevels, placeMaps, placeWilds, places, rateText, sameEveryLight, sexText, slotMoves, sortRows, species, statRange, tamerById, tamerIn,
-  tamers, tapeFor, tapesFor,
+  tamers, tapeFor, tapesFor, TOP_STAT, movesAt,
   type Band, type DexRow, type Kind, type MoveRow, type Sort, type Species, type StyleId, type Tamer, type TamerKind, type WildEntry,
 } from './data';
 import type { BreedGroup, ItemDef } from '../game/types';
@@ -108,8 +108,30 @@ interface SpriteOpt {
   /** screen pixels per sprite pixel */
   scale?: number;
 }
+/** the big sprites on a Nixie's page breathe, as they do in a battle: the game's two frames, half a second each */
+let breathing = 0;
+function breathe(): void {
+  if (breathing) return;
+  breathing = window.setInterval(() => {
+    const live = document.querySelectorAll<HTMLCanvasElement>('canvas.breathe[data-drawn]');
+    if (!live.length) {
+      clearInterval(breathing);
+      breathing = 0;
+      return;
+    }
+    if (document.hidden) return;
+    const frame = Math.floor(performance.now() / 500) % 2;
+    for (const c of live) {
+      const src = nixieSprite(Number(c.dataset.sp), { glitter: c.dataset.glitter === '1', back: c.dataset.back === '1', frame });
+      const g = c.getContext('2d')!;
+      g.clearRect(0, 0, c.width, c.height);
+      g.drawImage(src, 0, 0);
+    }
+  }, 250);
+}
+
 /** a Nixie's sprite (64 px) or icon (32 px), drawn by the game's art code the first time it scrolls into view */
-function sprite(sp: number, o: SpriteOpt = {}): HTMLCanvasElement {
+function sprite(sp: number, o: SpriteOpt & { breathe?: boolean } = {}): HTMLCanvasElement {
   const size = o.icon ? 32 : 64;
   const scale = o.scale ?? (o.icon ? 1 : 2);
   const c = document.createElement('canvas');
@@ -125,7 +147,12 @@ function sprite(sp: number, o: SpriteOpt = {}): HTMLCanvasElement {
     c.height = src.height;
     c.getContext('2d')!.drawImage(src, 0, 0);
     c.dataset.drawn = '1';
+    if (o.breathe) breathe();
   });
+  if (o.breathe) {
+    c.classList.add('breathe');
+    Object.assign(c.dataset, { sp: String(sp), glitter: o.glitter ? '1' : '0', back: o.back ? '1' : '0' });
+  }
   seen.observe(c);
   return c;
 }
@@ -314,8 +341,8 @@ function nixiePage(s: Species): Page {
   let back = false;
   const drawFrames = (): void => {
     frames.replaceChildren(
-      h('div', { class: 'frame' }, sprite(s.id, { scale, back }), h('div', { class: 'cap' }, back ? 'Normal, from behind' : 'Normal')),
-      h('div', { class: 'frame gl' }, sprite(s.id, { scale, glitter: true, back }), h('div', { class: 'cap' }, back ? 'Glittering, from behind' : `Glittering (1 in ${GLITTER_ODDS})`)),
+      h('div', { class: 'frame' }, sprite(s.id, { scale, back, breathe: true }), h('div', { class: 'cap' }, back ? 'Normal, from behind' : 'Normal')),
+      h('div', { class: 'frame gl' }, sprite(s.id, { scale, glitter: true, back, breathe: true }), h('div', { class: 'cap' }, back ? 'Glittering, from behind' : `Glittering (1 in ${GLITTER_ODDS})`)),
     );
   };
   drawFrames();
@@ -326,6 +353,8 @@ function nixiePage(s: Species): Page {
   const own = learnList(s).filter((x) => familyOnly(x.move));
   const facts: [string, Kid][] = [
     ['Playstyle', [styleChip(s.style), ' ', h('span', { class: 'muted' }, st.blurb)]],
+    ['Strong against', beats(s.style).map((o, i) => [i ? ' ' : '', styleChip(o)])],
+    ['Weak against', st.beatenBy.map((o, i) => [i ? ' ' : '', styleChip(o)])],
     ['Kind', `The ${s.kind} Nixie`],
     ['Family', s.stages === 1 ? 'Does not evolve' : `Stage ${s.stage} of ${s.stages}`],
     ['Evolves', s.evo ? [h('b', null, evoText(s.evo)), ' into ', nixieLink(s.evo.to), '.', s.evo.how === 'level' ? null : [' ', h('span', { class: 'muted' }, evoLong(s.evo))]] : s.stages > 1 ? 'Fully grown.' : 'Never.'],
@@ -360,12 +389,12 @@ function nixiePage(s: Species): Page {
   const legendNote = s.legendary ? h('p', { class: 'note' }, 'It waits in that spot once you are Champion. Talk to it to battle it at level 60.') : null;
   const where: Kid = meet.length
     ? [h('div', { class: 'tw' }, h('table', { 'data-table': 'where' }, h('thead', null, h('tr', null, h('th', null, 'Place'), h('th', null, 'How'), h('th', { class: 'n' }, 'Levels'), BANDS.map((b) => h('th', { class: 'n', title: BAND_HOURS[b] }, BAND_NAME[b])))), h('tbody', null, whereRows))),
-      h('p', { class: 'note' }, 'Each share is of that place\'s wild Nixies in that light (the grass and the water each count on their own). Day is 9 AM to 5 PM, dawn and dusk 5 to 9, night 9 PM to 5 AM on the game\'s clock.'), giftNote, legendNote]
+      meet.some((m) => m.how === 'wild' || m.how === 'water' || m.how === 'soul') && h('p', { class: 'note' }, 'Each share is of that place\'s wild Nixies in that light (the grass and the water each count on their own). Day is 9 AM to 5 PM, dawn and dusk 5 to 9, night 9 PM to 5 AM on the game\'s clock.'), giftNote, legendNote]
     : [h('p', null, s.stage > 1 ? ['Not met in the wild. Grow one up from ', nixieLink(s.id - 1), s.stage === 3 ? [' (or catch a ', nixieLink(s.id - 2), ')'] : null, '.'] : 'Not met in the wild.')];
   const by = fieldedBy(s.id);
 
   // ---- stats
-  const top = Math.max(...SPECIES.flatMap((x) => x.base));
+  const top = TOP_STAT;
   const statGrid = h('div', { class: 'stats' },
     h('span'), h('span'), h('span'), h('span', { class: 'hd' }, 'At level 50'), h('span', { class: 'hd lv100' }, 'At level 100'),
     STAT_KEYS.map((k, i) => {
@@ -385,6 +414,14 @@ function nixiePage(s: Species): Page {
     ...moveColumns<{ lv: number; move: string }>((r) => moveRow(MOVES[r.move]!)),
   ];
   const learn = sortable(`learn${s.id}`, () => learnList(s), moveCols(true));
+  // what a wild one (or a tamer's) brings at a level: the game's own pick of five
+  const atBox = h('div', { class: 'atlv' });
+  const lvInput = h('input', { type: 'number', min: 1, max: 100, value: meet.length ? Math.min(...meet.map((m) => m.lo)) : s.stage > 1 ? fam[s.stage - 2]!.evo?.lv ?? 30 : 5, 'aria-label': 'Level', style: 'width:64px;padding:3px 6px;border-radius:6px;border:2px solid var(--line);background:var(--panel)', oninput: () => drawAt() }) as HTMLInputElement;
+  const drawAt = (): void => {
+    const lv = Math.max(1, Math.min(100, Math.round(Number(lvInput.value) || 1)));
+    atBox.replaceChildren(...movesAt(s, lv).map((m) => h('span', null, kindChip(moveRow(MOVES[m]!).kind), ' ', moveLink(m))));
+  };
+  drawAt();
   const tapes = tapesFor(s).map((it) => ({ lv: 0, move: it.move!, tape: it.id }));
   const tapeTable = sortable(`tapes${s.id}`, () => tapes, [
     { key: 'tape', label: 'Mixtape', get: (r) => r.tape, cell: (r) => itemLink(r.tape) },
@@ -395,8 +432,8 @@ function nixiePage(s: Species): Page {
     title: s.name, nav: 'dex',
     body: [
       h('div', { class: 'prevnext' },
-        prev ? link(nixieHref(species(prev.id)), '← ', sprite(prev.id, { icon: true }), `#${dexNoText(prev.id)} ${prev.name}`) : h('span'),
-        next ? link(nixieHref(species(next.id)), `${next.name} #${dexNoText(next.id)} `, sprite(next.id, { icon: true }), ' →') : h('span')),
+        prev ? h('a', { href: nixieHref(species(prev.id)), 'data-dir': 'prev' }, '← ', sprite(prev.id, { icon: true }), `#${dexNoText(prev.id)} ${prev.name}`) : h('span'),
+        next ? h('a', { href: nixieHref(species(next.id)), 'data-dir': 'next' }, `${next.name} #${dexNoText(next.id)} `, sprite(next.id, { icon: true }), ' →') : h('span')),
       h('div', { class: 'head' }, pix(`#${dexNoText(s.id)}`, 2, '#c8d8e8'), H1(s.name), styleChip(s.style)),
       h('div', { class: 'grid2' },
         h('div', null, frames, h('div', { style: 'margin:8px 0' }, turn), h('blockquote', null, s.dex)),
@@ -409,6 +446,7 @@ function nixiePage(s: Species): Page {
       H2('Moves it learns'),
       h('p', { class: 'sub' }, `Every form of the family learns the same moves. "Start" moves are the ones it knows when you meet it. In battle it brings five: its three newest attacks and two newest utilities.`),
       learn.el,
+      h('div', { class: 'panel', style: 'margin-top:10px' }, h('div', { class: 'toolbar', style: 'margin:0 0 6px' }, h('b', null, 'A wild or tamer\'s one at level'), lvInput, h('span', { class: 'muted' }, 'brings:')), atBox),
       tapes.length ? [H2('Mixtapes it can learn'), h('p', { class: 'sub' }, `Any ${st.name} Nixie can learn its style's tapes, and every Nixie can learn the ones for any style.`), tapeTable.el] : null,
     ],
   };
@@ -660,6 +698,13 @@ function stylesPage(): Page {
     body: [
       H1('The ten playstyles'),
       h('p', { class: 'sub' }, 'Nixies have playstyles instead of elements: how they fight. Two of a style in your party of four gives a Resonance bonus, four a bigger one.'),
+      H2('Who beats whom'),
+      h('p', { class: 'sub' }, 'Read across: the style on the left beats the styles marked in its row.'),
+      h('div', { class: 'tw' }, h('table', { class: 'chart', 'data-table': 'chart' },
+        h('thead', null, h('tr', null, h('th', null, 'Beats \u2192'), STYLE_IDS.map((o) => h('th', { class: 'c' }, styleChip(o))))),
+        h('tbody', null, STYLE_IDS.map((st) => h('tr', null, h('th', { scope: 'row' }, styleChip(st)),
+          STYLE_IDS.map((o) => h('td', { class: 'c', title: beats(st).includes(o) ? `${STYLES[st].name} beats ${STYLES[o].name}` : undefined }, beats(st).includes(o) ? h('b', { class: 'yes' }, '\u2714') : ''))))))),
+      H2('The styles'),
       h('div', { class: 'cards' }, STYLE_IDS.map((st) => {
         const d = STYLES[st];
         const n = SPECIES.filter((s) => s.style === st).length;
@@ -719,7 +764,8 @@ function whereText(id: string): string {
   const bits: string[] = [];
   if (s.shop) bits.push(`${s.shop.who}${s.shop.stamps ? `, ${s.shop.stamps}+ stamps` : ''}`);
   if (s.found.length) bits.push(`gift bags (${new Set(s.found.map((f) => f.place)).size} place${new Set(s.found.map((f) => f.place)).size > 1 ? 's' : ''})`);
-  return bits.join('; ');
+  // not sold and in no gift bag: somebody in the story hands it over
+  return bits.join('; ') || 'Given in the story';
 }
 
 function itemPage(id: string): Page {
@@ -730,6 +776,7 @@ function itemPage(id: string): Page {
   if (it.price) facts.push(['Price', `$${it.price}`]);
   if (it.sell) facts.push(['Sells for', `$${it.sell}`]);
   else if (it.price) facts.push(['Sells for', `$${Math.floor(it.price / 2)}`]);
+  if (!src.shop && !src.found.length) facts.push(['Where', 'Not sold, and in no gift bag: somebody hands it to you in the story.']);
   if (src.shop) facts.push(['Sold by', `${src.shop.who}${src.shop.stamps ? `, once you have ${src.shop.stamps} stamp${src.shop.stamps > 1 ? 's' : ''}` : ', from the start'}`]);
   if (it.treat) facts.push(['Befriending', it.treat >= 255 ? 'Never refused' : `x${it.treat}`]);
   const move = it.move ? MOVES[it.move]! : null;
@@ -809,14 +856,15 @@ function find(q: string): Hit[] {
   const s = q.trim().toLowerCase();
   if (!s) return [];
   const all = searchIndex();
-  const starts = all.filter((x) => x.label.toLowerCase().startsWith(s) || x.what.toLowerCase() === `#${s.padStart(3, '0')}`);
+  const num = /^#?\d{1,3}$/.test(s) ? `#${s.replace('#', '').padStart(3, '0')}` : '';
+  const starts = all.filter((x) => x.label.toLowerCase().startsWith(s) || (num && x.what === num));
   const has = all.filter((x) => !starts.includes(x) && x.label.toLowerCase().includes(s));
   return [...starts, ...has].slice(0, 12);
 }
 
 function searchBox(): HTMLElement {
   const input = h('input', { type: 'search', placeholder: 'Search Nixies, moves, places...', 'aria-label': 'Search the wiki', autocomplete: 'off' }) as HTMLInputElement;
-  const list = h('div', { class: 'results', role: 'listbox', hidden: true });
+  const list = h('div', { class: 'results', role: 'listbox', hidden: true, onmousedown: (e: Event) => e.preventDefault() });
   let hits: Hit[] = [];
   let sel = 0;
   const show = (): void => {
@@ -881,6 +929,7 @@ let mainEl: HTMLElement;
 let navEl: HTMLElement;
 
 function render(): void {
+  const t0 = performance.now();
   const hash = location.hash || '#/';
   if (shown) scrolls.set(shown, scrollY);
   shown = hash;
@@ -901,6 +950,7 @@ function render(): void {
   for (const a of navEl.querySelectorAll('a')) a.classList.toggle('on', a.dataset.nav === page.nav);
   scrollTo(0, scrolls.get(hash) ?? 0);
   mainEl.dataset.page = hash;
+  mainEl.dataset.ms = String(Math.round(performance.now() - t0));
 }
 
 function start(): void {
@@ -915,6 +965,17 @@ function start(): void {
     h('footer', null, `Nixies: Play with them All! version ${__GAME_VERSION__}. Every fact and every sprite on this page comes straight from the game's own code.`),
   );
   history.scrollRestoration = 'manual';
+  addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement).closest('input, select, textarea')) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const a = document.querySelector<HTMLAnchorElement>(`.prevnext a[data-dir="${e.key === 'ArrowLeft' ? 'prev' : 'next'}"]`);
+    if (a) location.hash = a.getAttribute('href')!;
+  });
+  // the table headers stay in sight under the bar along the top
+  const bar = root.querySelector<HTMLElement>('header.top')!;
+  const barHeight = (): void => document.documentElement.style.setProperty('--hh', `${getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0}px`);
+  new ResizeObserver(barHeight).observe(bar);
+  barHeight();
   addEventListener('hashchange', render);
   render();
 }

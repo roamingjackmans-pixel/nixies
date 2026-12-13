@@ -146,3 +146,37 @@ test('on a phone the pages fit the screen', async ({ page }) => {
     expect(wide, hash).toBeLessThanOrEqual(390);
   }
 });
+
+test('every page of the wiki opens, with no errors and nothing left blank', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto('wiki/');
+  // every link the wiki's own pages lead to, found by following them from the section pages
+  const hrefs: string[] = await page.evaluate(async () => {
+    const seen = new Set<string>();
+    for (const h of ['#/', '#/moves', '#/places', '#/tamers', '#/styles', '#/items', '#/groups']) {
+      location.hash = h;
+      await new Promise((r) => setTimeout(r, 30));
+      for (const a of document.querySelectorAll<HTMLAnchorElement>('main a[href^="#/"]')) seen.add(a.getAttribute('href')!);
+    }
+    return [...seen];
+  });
+  expect(hrefs.length).toBeGreaterThan(700);
+  const bad = await page.evaluate(async (list) => {
+    const out: string[] = [];
+    for (const h of list) {
+      location.hash = h;
+      await new Promise((r) => setTimeout(r, 0));
+      const main = document.getElementById('page')!;
+      const text = main.innerText;
+      if (main.dataset.page !== h) out.push(`${h}: did not open`);
+      else if (/Nothing here/.test(text)) out.push(`${h}: not found`);
+      else if (/\bundefined\b|\bNaN\b|\[object /.test(text)) out.push(`${h}: ${text.match(/.{0,40}(undefined|NaN|\[object ).{0,20}/)?.[0]}`);
+    }
+    return out;
+  }, hrefs);
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});

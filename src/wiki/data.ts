@@ -78,12 +78,13 @@ export interface DexRow {
 }
 
 /** every Nixie, in the Nixipedia's order (its numbers are the ones the game shows) */
+let dexList: DexRow[] | null = null;
 export function dexRows(): DexRow[] {
-  return DEX_ORDER.map((id) => {
+  return (dexList ??= DEX_ORDER.map((id) => {
     const s = species(id);
     const [hp, atk, def, spa, spd, spe] = s.base;
     return { id, no: dexNo(id), name: s.name, style: s.style, hp, atk, def, spa, spd, spe, total: bst(s), con: s.con };
-  });
+  }));
 }
 
 // ------------------------------------------------------------------ evolving
@@ -181,7 +182,14 @@ export interface WildEntry {
  * its own table: on land the land ones add up to 100%, on the water the water ones do. `soul`: the tall grass laid
  * over a town only in a Soullocke.
  */
+const wildCache = new Map<string, Record<Band, WildEntry[]>>();
 export function placeWilds(place: string, soul = false): Record<Band, WildEntry[]> {
+  const key = `${place}|${soul ? 1 : 0}`;
+  let w = wildCache.get(key);
+  if (!w) wildCache.set(key, (w = wildsNow(place, soul)));
+  return w;
+}
+function wildsNow(place: string, soul: boolean): Record<Band, WildEntry[]> {
   const out = { day: [], low: [], night: [] } as Record<Band, WildEntry[]>;
   const maps = allMapIds().filter((id) => areaOf(id) === place).map((id) => getMap(id));
   for (const band of BANDS) {
@@ -239,18 +247,22 @@ export interface Meeting {
 export function meetings(sp: number): Meeting[] {
   const out: Meeting[] = [];
   for (const h of habitats(sp)) {
-    const m: Meeting = { place: h.area, name: h.name, how: h.how, lo: h.lo, hi: h.hi, when: h.when, share: {}, rare: false, extra: false };
-    if (h.how === 'wild' || h.how === 'water') {
-      const w = placeWilds(h.area);
-      for (const b of BANDS) {
-        const e = w[b].filter((x) => x.sp === sp);
-        if (!e.length) continue;
-        m.share[b] = e.reduce((a, x) => a + x.share, 0);
-        m.rare ||= e.some((x) => x.rare);
-        m.extra ||= e.some((x) => x.extra);
-      }
+    if (h.how !== 'wild' && h.how !== 'water') {
+      out.push({ place: h.area, name: h.name, how: h.how, lo: h.lo, hi: h.hi, when: h.when, share: {}, rare: false, extra: false });
+      continue;
     }
-    out.push(m);
+    // the grass and the water are separate tables: a Nixie in both gets a row for each
+    const w = placeWilds(h.area);
+    for (const water of [false, true]) {
+      const e = BANDS.flatMap((b) => w[b].filter((x) => x.sp === sp && x.water === water).map((x) => ({ b, x })));
+      if (!e.length) continue;
+      const share: Partial<Record<Band, number>> = {};
+      for (const { b, x } of e) share[b] = x.share;
+      out.push({
+        place: h.area, name: h.name, how: water ? 'water' : 'wild', lo: Math.min(...e.map((y) => y.x.lo)), hi: Math.max(...e.map((y) => y.x.hi)),
+        when: BANDS.filter((b) => share[b] !== undefined), share, rare: e.some((y) => y.x.rare), extra: e.some((y) => y.x.extra),
+      });
+    }
   }
   for (const p of places()) {
     const w = placeWilds(p.id, true);
@@ -286,6 +298,12 @@ export function statRange(s: Species, i: number, lv: number): [number, number] {
 }
 const lowerTemp = (i: number): number => TEMPERAMENTS.findIndex((t) => t.down === i && t.up !== i);
 const raiseTemp = (i: number): number => TEMPERAMENTS.findIndex((t) => t.up === i && t.down !== i);
+
+/** the biggest base stat any Nixie has (the stat bars' full width) */
+export const TOP_STAT = Math.max(...SPECIES.flatMap((x) => x.base));
+
+/** the five moves a wild or tamer's one of this kind knows at a level (the game's own pick) */
+export { movesAt } from '../data/species';
 
 /** the effort a Nixie gives when beaten, in words: "+2 Attack" */
 export function effortText(s: Species): string {
