@@ -219,8 +219,9 @@ function hall(n: number, town: string, townName: string, zone: number, levels: [
       { id: helpers[1]!, x: 9, y: 6, dir: 2, look: 'kid', trainer: helpers[1], sight: 4 },
       { id: `tamer${n}`, x: 6, y: 2, dir: 0, look: 'kid', trainer: `tamer${n}`, sight: 0 },
       { id: 'guide', x: 4, y: 11, dir: 3, look: 'nerd', name: 'Hall Guide', script: `guide:${n}` },
-      // the Fighting Addict in the back left corner: fights again and again once the hall's two tamers are beaten
-      { id: `addict${n}`, x: 2, y: 1, dir: 0, look: `addict${n}`, name: ADDICTS[n - 1]!.name, script: `addict:${n}` },
+      // the Fighting Addict just right of the door (2026-12-12), in view as you walk in and out of the tamers' sight:
+      // the hall's first fight, before its two tamers, and again and again until its Master Tamer is beaten
+      { id: `addict${n}`, x: 8, y: 11, dir: 2, look: `addict${n}`, name: ADDICTS[n - 1]!.name, script: `addict:${n}` },
     ],
   }));
 }
@@ -238,13 +239,15 @@ def('home1f', () => genRoom({
   npcs: [{ id: 'mom', x: 3, y: 5, dir: 3, look: 'mom', name: 'Mom', script: 'mom' }],
 }));
 def('lab', () => genRoom({
-  id: 'lab', name: 'Fennimore Lab', rows: ['##############', '#XX.SS..SS.XX#', '#............#', '#..TTT.......#', '#..........D.#', '#.P........c.#', '#............#', '#.....MM.....#', '##############'],
+  id: 'lab', name: 'Fennimore Lab', rows: ['##############', '#XX.SS..SS.XX#', '#............#', '#..TTT.......#', '#..........D.#', '#.P........c.#', '#GG..........#', '#.....MM.....#', '##############'],
   exit: { to: 'dozewater', x: -1, y: -1 },
   npcs: [
     { id: 'prof', x: 7, y: 2, dir: 0, look: 'professor', name: 'Dr. Fennimore', script: 'prof' },
     { id: 'pick1', x: 3, y: 3, dir: 0, look: 'baby', nixie: 1, script: 'pick:1', hideIf: 'starter' },
     { id: 'pick4', x: 4, y: 3, dir: 0, look: 'baby', nixie: 4, script: 'pick:4', hideIf: 'starter' },
     { id: 'pick7', x: 5, y: 3, dir: 0, look: 'baby', nixie: 7, script: 'pick:7', hideIf: 'starter' },
+    // a Play Pen by the door (2026-12-12): switch your team around before Route 1, the same pen as every Care Club's
+    { id: 'pen', x: 3, y: 6, dir: 2, look: 'ranger', name: 'Pen Pal', script: 'pen' },
     { id: 'aide', x: 11, y: 5, dir: 2, look: 'intern', name: 'Grad Student', talk: ['I\'ve been a grad student for eleven years.', 'Dr. Fennimore says my thesis is "nearly a draft."'] },
   ],
 }));

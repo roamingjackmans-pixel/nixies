@@ -21,9 +21,9 @@ Part of CLAUDE.md, split out so it loads only when you work in this area. The ow
   one is four Nixies of the styles that beat the styles that beat the zone he is met in (`rivalStyles`, from each
   style's `beatenBy` in data/styles.ts, which says the same as its `counter` text: keep the two in step), the most
   named style his strongest, families that evolve, and never one he has fielded before (`rivalTeam`).
-- Fighting Addicts (2026-12-09): one in the back left corner of every Master Tamer's hall (Carl, Dennis, Lyle, Barry,
+- Fighting Addicts (2026-12-09): one just right of the door of every Master Tamer's hall (2026-12-12, owner; Carl, Dennis, Lyle, Barry,
   Rodney, Clint, Wendell, Ziggy; class Fighting Addict, bright orange and loud: looks `addict1`-`addict8`, the
-  `flashy` extra in art/chars.ts). He fights only once the hall's two tamers are beaten, and then every time you
+  `flashy` extra in art/chars.ts). He is the hall's first fight, before its two tamers (2026-12-12), and then every time you
   talk to him, until the hall's Master Tamer is beaten: then he only wallows and questions the meaning of life
   (owner, 2026-12-09; `ADDICTS[].wallow`). His four are the hall's playstyle (the same families every time, grown to his level), all at your
   strongest living party Nixie's level minus 2, never under 1 and never above his hall's Master Tamer's strongest

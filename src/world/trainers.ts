@@ -545,8 +545,8 @@ export function baseTrainer(id: string): TrainerDef {
 // ------------------------------------------------------------------ the Fighting Addicts
 
 /**
- * One in the back left corner of every Master Tamer's hall (2026-12-09): he fights once you have beaten the hall's
- * two tamers, and again, and again. His four are always the hall's playstyle, at the level of your strongest Nixie
+ * One just inside the door of every Master Tamer's hall (2026-12-09; by the door and first since 2026-12-12): he is
+ * the hall's first fight, before its two tamers, and again, and again. His four are always the hall's playstyle, at the level of your strongest Nixie
  * still standing in the party minus two (never under 1), whatever the difficulty, so he is for earning coins and for
  * trying out a weaker team against that style. He pays half what one of the hall's tamers does. Once the hall's Master
  * Tamer is beaten he fights no more: he wallows (`wallow`, the owner's call). Made fresh every time

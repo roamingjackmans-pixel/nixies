@@ -1,5 +1,6 @@
-// The Fighting Addict in a Master Tamer's hall (world/trainers.ts addict, world/story.ts addict): he waits until the
-// hall's two tamers are beaten, then fights at your strongest Nixie's level minus two, again and again, for coins.
+// The Fighting Addict in a Master Tamer's hall (world/trainers.ts addict, world/story.ts addict): just right of the
+// door, the hall's first fight (before its two tamers), at your strongest Nixie's level minus two, again and again, for
+// coins, until its Master Tamer is beaten.
 // SHOTS=<folder> also saves a picture of him in the hall.
 import { expect, test, type Page } from '@playwright/test';
 
@@ -9,7 +10,7 @@ const key = async (page: Page, k: string, ms = 250): Promise<void> => {
   await page.waitForTimeout(ms);
 };
 
-test('Fighting Addict Carl: not before the two hall tamers, then at your level minus two (never above Brenda), over and over, until Brenda falls', async ({ page }) => {
+test('Fighting Addict Carl: by the door, before the two hall tamers, at your level minus two (never above Brenda), over and over, until Brenda falls', async ({ page }) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -44,17 +45,7 @@ test('Fighting Addict Carl: not before the two hall tamers, then at your level m
   await bot(page, 'b.waitIdle()');
   if (process.env.SHOTS) await page.locator('#screen').screenshot({ path: `${process.env.SHOTS}/addict-hall.png` });
 
-  // before the hall's two tamers are beaten: house rules (they look the other way for this, or they would stop you
-  // on the way to him, as they should)
-  await bot(page, 'b.ow.npcs.forEach((n) => { if (n.def.trainer) n.def = { ...n.def, sight: 0 }; })');
-  await bot(page, 'b.auto(true)');
-  expect(await bot(page, 'b.talkTo("addict1")')).toBe(true);
-  await bot(page, 'b.waitIdle()');
-  expect(await seen()).toContainEqual(expect.stringContaining("House rules"));
-  expect(await bot(page, 'b.battleView()')).toBeFalsy();
-
-  // both beaten: he fights, at 30 - 2, and again
-  await bot(page, '(() => { b.flag("t_g1_1"); b.flag("t_g1_2"); })()');
+  // neither of the hall's two tamers beaten (nor seen on the way to him): he fights, at 30 - 2, and again
   // the levels of his team, caught in the page whenever a battle is on screen (it is not on top every moment)
   await page.evaluate(() => {
     const w = window as unknown as { __foe: number[] | null; __nx: { battleView(): { s?: { state: { sides: { team: { lv: number }[] }[] } } } | null } };
@@ -87,6 +78,7 @@ test('Fighting Addict Carl: not before the two hall tamers, then at your level m
     gains.push((await bot<number>(page, 'b.G.save.money')) - money);
   }
   expect((await seen()).some((t) => t.includes('Fighting Addict Carl'))).toBe(true);
+  expect(await bot(page, '!!(b.G.save.flags.t_g1_1 || b.G.save.flags.t_g1_2)')).toBe(false);
   // a win pays the same every time (a loss costs coins instead)
   const won = gains.filter((g) => g > 0);
   expect(won.length).toBeGreaterThan(0);

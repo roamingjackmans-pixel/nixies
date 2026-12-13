@@ -4,6 +4,7 @@ import { hasGlyph } from '../../src/engine/font';
 import { makeNixie } from '../../src/game/calc';
 import { Rng } from '../../src/game/rng';
 import { G, PARTY_MAX, PEN_MAX, newSave, penFull } from '../../src/game/state';
+import { getMap } from '../../src/world/maps';
 import { PEN_FULL_TEXT } from '../../src/world/rules';
 
 describe('the Play Pen', () => {
@@ -37,5 +38,12 @@ describe('the Play Pen', () => {
 
   it('says why in letters the pixel font has', () => {
     for (const ch of PEN_FULL_TEXT) expect(hasGlyph(ch), ch).toBe(true);
+  });
+
+  it('has a Pen Pal in Dr. Fennimore\'s lab too, from the very start (2026-12-12): no stamps, no flags', () => {
+    const pal = getMap('lab').npcs.find((p) => p.script === 'pen');
+    expect(pal).toBeTruthy();
+    expect(pal!.hideIf ?? '').toBe('');
+    expect(pal!.showIf ?? '').toBe('');
   });
 });

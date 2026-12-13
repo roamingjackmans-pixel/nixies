@@ -421,8 +421,9 @@ export const SCRIPTS: Record<string, Script> = {
   },
 
   /**
-   * A hall's Fighting Addict (world/trainers.ts addict): once both its tamers are beaten, a fight every time, until
-   * its Master Tamer is beaten. Then he has no more fight in him, only questions.
+   * A hall's Fighting Addict (world/trainers.ts addict), by its door: the hall's first fight (2026-12-12), before its
+   * two tamers, and a fight every time, until its Master Tamer is beaten. Then he has no more fight in him, only
+   * questions.
    */
   async addict(w, arg) {
     const n = Number(arg);
@@ -431,10 +432,6 @@ export const SCRIPTS: Record<string, Script> = {
     const hall = n !== LEAGUE_ADDICT;
     if (hall && flag(`stamp${n}`)) {
       for (const line of ADDICTS[n - 1]?.wallow ?? []) await w.say(line, t.name);
-      return;
-    }
-    if (hall && (!flag(`t_g${n}_1`) || !flag(`t_g${n}_2`))) {
-      await w.say('Whoa, whoa. House rules: you beat the two warm-up tamers in here first. I do not make the rules. I just break every other one.', t.name);
       return;
     }
     if (!G.save.party.some((x) => x.hp > 0)) {

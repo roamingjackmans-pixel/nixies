@@ -81,14 +81,23 @@ describe('the Fighting Addicts', () => {
     }
   });
 
-  it('stands in the back left corner of every hall, each with a name of his own and lines the font can write', () => {
+  it('stands just right of every hall\'s door, out of its tamers\' sight, each with a name of his own and lines the font can write', () => {
     expect(new Set(ADDICTS.map((a) => a.name)).size).toBe(9);
     // the eight in the halls wallow once their Master Tamer is beaten; the League's never does
     for (const a of ADDICTS.slice(0, 8)) expect(a.wallow.length).toBeGreaterThan(0);
     HALLS.forEach((town, i) => {
       const npc = getMap(`${town}_hall`).npcs.find((p) => p.id === `addict${i + 1}`);
       expect(npc, town).toBeTruthy();
-      expect([npc!.x, npc!.y]).toEqual([2, 1]);
+      expect([npc!.x, npc!.y]).toEqual([8, 11]);
+      // the hall's first fight: nobody sees you on the way from the door to him
+      const m = getMap(`${town}_hall`);
+      const door = m.warps.find((w) => w.to === town)!;
+      const seen = new Set<string>();
+      for (const t of m.npcs.filter((p) => p.trainer && (p.sight ?? 0) > 0)) {
+        const [dx, dy] = [[0, 1], [0, -1], [-1, 0], [1, 0]][t.dir]!;
+        for (let k = 1; k <= t.sight!; k++) seen.add(`${t.x + dx * k},${t.y + dy * k}`);
+      }
+      for (let x = door.x; x < npc!.x; x++) expect(seen.has(`${x},${door.y}`), `${town} ${x}`).toBe(false);
       expect(npc!.script).toBe(`addict:${i + 1}`);
     });
     for (const a of ADDICTS) for (const s of [a.name, a.intro, a.outro, ...a.wallow]) for (const ch of s) expect(hasGlyph(ch), `"${ch}" in "${s}"`).toBe(true);

@@ -153,3 +153,52 @@ test('two saved parties share Nixies, one is renamed, and MENU switches between 
   expect(await bot<boolean>(page, 'b.waitIdle()')).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('Dr. Fennimore\'s lab has a Play Pen from the very start: none, then just the starter, no stamps', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.goto('./');
+  await page.waitForSelector('#screen');
+  await page.waitForTimeout(1200);
+  for (let i = 0; i < 60 && !(await page.locator('.nx-panel input').count()); i++) await key(page, 'z', 400);
+  await typeName(page, 'Joe');
+  const title = <T,>(fn: string): Promise<T> => page.evaluate(`(async (t) => ${fn})(window.__nxTitle)`) as Promise<T>;
+  await expect.poll(() => title<string[]>('t.top().labels || []')).toContain('The red cap');
+  expect(await title<boolean>('t.pick("The red cap")')).toBe(true);
+  await expect.poll(() => title<string>('t.top().kind')).toBe('other');
+  await page.waitForTimeout(300);
+  await key(page, 'z', 400);
+  for (let i = 0; i < 40 && !(await page.evaluate(() => !!(window as unknown as { __nx?: unknown }).__nx)); i++) await key(page, 'z');
+  await page.waitForFunction(() => !!(window as unknown as { __nx?: unknown }).__nx, undefined, { timeout: 20_000 });
+  await bot(page, 'b.waitIdle()');
+  const out = async (): Promise<void> => {
+    for (let i = 0; i < 12 && (await top(page)).kind !== 'world'; i++) await key(page, (await top(page)).kind === 'text' ? 'z' : 'x', 300);
+    expect(await bot<boolean>(page, 'b.waitIdle()')).toBe(true);
+  };
+
+  // no Nixies yet: the Pen Pal says so, and nothing opens
+  await bot(page, 'b.warp("lab")');
+  await bot(page, 'b.waitIdle()');
+  await shot(page, 'lab-room');
+  void bot(page, 'b.talkTo("pen")').catch(() => undefined);
+  await expect.poll(async () => (await top(page)).text ?? '').toContain('You have no Nixies');
+  await out();
+
+  // just the starter, no stamps: the saved parties open, Party 1 is the starter, and back out again
+  await bot(page, '(() => { b.give("Chipmunch", 5); b.G.save.flags.starter = 1; })()');
+  expect(await bot<number>(page, 'Object.keys(b.G.save.flags).filter((k) => /^stamp/.test(k)).length')).toBe(0);
+  void bot(page, 'b.talkTo("pen")').catch(() => undefined);
+  await readOn(page, (t) => t.kind === 'other');
+  await page.waitForTimeout(400);
+  await shot(page, 'lab-pen');
+  await key(page, 'z', 400);
+  expect((await top(page)).kind).toBe('other');
+  await out();
+  const s = await bot<Save>(page, 'b.G.save');
+  expect(s.party).toHaveLength(1);
+  expect(await bot<string>(page, 'b.ow.map.id')).toBe('lab');
+  expect(errors).toEqual([]);
+});
