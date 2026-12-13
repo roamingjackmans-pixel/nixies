@@ -440,8 +440,16 @@ export async function titleScreen(cloudSaves: (Save | null)[]): Promise<{ save: 
         fromCloud = r;
         sfx('save');
         const found = r.filter((s): s is Save => !!s);
+        // what this device had went into the account as it signed in (useAccount in net/cloud.ts)
+        const mine = readAllLocal().filter((s) => !!s).length;
+        const more = Math.max(0, found.length - mine);
+        const these = mine === 1 ? 'This device\'s save' : `This device's ${mine} saves`;
+        const went = cloud.status === 'ok' ? (mine === 1 ? 'is now in your account' : 'are now in your account') : 'will go to your account once there is a connection';
+        const also = more ? `, beside ${more} more from the cloud. Load shows them all` : '';
         await say(
-          found.length === 1
+          mine
+            ? `Signed in. ${these} ${went}${also}.`
+            : found.length === 1
             ? `Signed in. Found a cloud save: ${describeSave(found[0]!)}.`
             : found.length
               ? `Signed in. Found ${found.length} cloud saves. Load shows them all.`

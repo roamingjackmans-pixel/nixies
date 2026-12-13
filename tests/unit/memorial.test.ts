@@ -143,16 +143,18 @@ describe('a run that ends', () => {
 describe('deleting a save slot', () => {
   it('empties it on this device and in the cloud, and leaves the others alone', async () => {
     store.set('nixies.save.v1.slot3', JSON.stringify({ ...newSave('Local3'), updated: 5 }));
+    save.mockResolvedValueOnce({ rev: 5 }).mockResolvedValue({ rev: 6 });
+    // (signing in moves this device's game to a slot free on both, beside the account's Three, and sends it)
     await useAccount({ user, rev: 4, profile: { v: 2, slots: [cs('One', 1), cs('Two', 2), cs('Three', 3), null, null], current: 0 } });
-    save.mockResolvedValue({ rev: 5 });
-    await deleteSlot(1);
     expect(save).toHaveBeenCalledTimes(1);
-    const [sent, rev] = save.mock.calls[0]! as [CloudSlots, number];
-    expect(rev).toBe(4);
-    expect(names(sent)).toEqual(['One', null, 'Local3', null, null]);
+    await deleteSlot(1);
+    expect(save).toHaveBeenCalledTimes(2);
+    const [sent, rev] = save.mock.calls[1]! as [CloudSlots, number];
+    expect(rev).toBe(5);
+    expect(names(sent)).toEqual(['One', null, 'Three', 'Local3', null]);
     expect(readAllLocal()[1]).toBeNull();
-    expect(readAllLocal()[2]?.name).toBe('Local3');
-    expect(cloud.rev).toBe(5);
+    expect(readAllLocal()[3]?.name).toBe('Local3');
+    expect(cloud.rev).toBe(6);
   });
 
   it('when another device saved in between, keeps its slots and still deletes this one', async () => {

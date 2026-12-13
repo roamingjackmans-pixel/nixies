@@ -26,8 +26,8 @@ Part of CLAUDE.md, split out so it loads only when you work in this area. The ow
   `flashy` extra in art/chars.ts). He is the hall's first fight, before its two tamers (2026-12-12), and then every time you
   talk to him, until the hall's Master Tamer is beaten: then he only wallows and questions the meaning of life
   (owner, 2026-12-09; `ADDICTS[].wallow`). His four are the hall's playstyle (the same families every time, grown to his level), all at your
-  strongest living party Nixie's level minus 2, never under 1 and never above his hall's Master Tamer's strongest
-  in the save's difficulty (2026-12-09; Gordo stops at the Champion's); he pays half what one of the
+  strongest living party Nixie's level minus 2, never under 1 and never above two levels under his hall's Master
+  Tamer's strongest in the save's difficulty (2026-12-13, owner; Gordo stops two under the Champion's); he pays half what one of the
   hall's tamers does. `addict` in world/trainers.ts (made fresh on every call; `trainer()` never keeps or hardens
   a copy), the `addict` script in world/story.ts.
 - Brock Sterling's strongest is one level under Phyllis's (47): his team is 44/44/45/46 (2026-12-10, owner).

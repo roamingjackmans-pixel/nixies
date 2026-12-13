@@ -723,7 +723,7 @@ function tamerPage(id: string): Page {
       h('div', { class: 'head' }, H1(t.name), h('span', { class: 'tag' }, t.cls)),
       h('p', null, tm.place ? ['Found in ', placeLink(tm.place), tm.map !== tm.place ? ` (${tm.mapName})` : ''] : null, addictInfo ? '' : `. Pays $${t.money}.`),
       cap ? h('p', null, h('b', null, 'Level cap: '), `while this tamer is next, your Nixies stop at level ${cap[0]} (Cakewalk), ${cap[1]} (Normy) or ${cap[2]} (Hardcore) with the Level cap on.`) : null,
-      addictInfo ? h('p', null, 'A Fighting Addict, by the hall\'s door: the hall\'s first fight, and again every time you talk to him, until the hall\'s Master Tamer falls (then he only wallows). His four are always ', styleChip(addictInfo.style), ' Nixies, at your strongest living Nixie\'s level minus 2 in every difficulty; he pays half what one of the hall\'s tamers does.') : null,
+      addictInfo ? h('p', null, 'A Fighting Addict, by the hall\'s door: the hall\'s first fight, and again every time you talk to him, until the hall\'s Master Tamer falls (then he only wallows). His four are always ', styleChip(addictInfo.style), ' Nixies, at your strongest living Nixie\'s level minus 2, but never more than two under the hall\'s Master Tamer\'s best; he pays half what one of the hall\'s tamers does.') : null,
       id === 'rival1' ? h('p', { class: 'note' }, 'His last Nixie is the starter that beats yours: Bulwark against Flurry, Mystic against Bulwark, Flurry against Mystic.') : null,
       id.startsWith('rival') && id !== 'rival1' ? h('p', { class: 'note' }, 'Trent brings the styles that beat the styles that beat this part of the world, and never a family he has fielded before.') : null,
       H2('Team'),

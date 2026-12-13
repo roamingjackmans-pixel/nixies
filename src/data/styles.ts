@@ -18,16 +18,16 @@ export interface StyleDef {
 
 /**
  * The Resonance numbers (two of a style, and four), read by the battle rules and the texts above alike: tune them here.
- * Fractions are a share (0.15 is 15%); nurturer4 is a percentage of HP; the rest are counts.
+ * Fractions are a share (0.15 is 15%); nurturer2 and nurturer4 are a percentage of HP healed each turn; the rest are counts.
  */
 export const RES = {
   flurry2: 1, flurry4: 1, flurry4dmg: 0.25,
   slugger2: 0.05, slugger4: 0.3, slugger4dmg: 0.55,
-  bulwark2: 1, bulwark2guard: 0, bulwark4: 0.32,
+  bulwark2: 1, bulwark4: 0.32,
   mystic2: 0.18, mystic4: 0.28, mystic4start: 0, mystic4turn: 0,
   venom2: 1, venom4: 6, venom4tick: 0.35,
   spiker2: 0.05, spiker4: 2.2,
-  nurturer2: 0, nurturer4: 25, nurturer4heal: 0.75,
+  nurturer2: 2, nurturer4: 25, nurturer4heal: 0.75,
   berserker2: 0.05, berserker4: 0.5, berserker4dmg: 0.55,
   trickster2: 0.05, trickster4: 2, trickster4spe: 0.2,
   saboteur2: 1, saboteur4: 5, saboteur4drop: 1,
@@ -55,7 +55,7 @@ export const STYLES: Record<StyleId, StyleDef> = {
     blurb: 'A wall with a face. Stacks Defense, Guard and Constitution, then hits you with its Defense stat.',
     counter: 'Mystics and Venom go around the wall. A Slugger or a Berserker goes through it.',
     beatenBy: ['mystic', 'venom', 'slugger', 'berserker'],
-    two: `Your Nixies have +${RES.bulwark2} Constitution and +${Math.round(RES.bulwark2guard * 100)}% Defense and Sp. Def.`,
+    two: `Your Nixies have +${RES.bulwark2} Constitution.`,
     four: `+${Math.round(RES.bulwark4 * 100)}% Defense and Sp. Def.`,
   },
   mystic: {
@@ -87,8 +87,8 @@ export const STYLES: Record<StyleId, StyleDef> = {
     blurb: 'Heals, drains, and tucks itself in. It will not hurt you much. It will simply never leave.',
     counter: 'Out-damage the healing: Mystics, Sluggers and Berserkers. Thorns punish every hug.',
     beatenBy: ['mystic', 'slugger', 'berserker', 'spiker'],
-    two: `All healing is ${Math.round(RES.nurturer2 * 100)}% stronger.`,
-    four: `The Nixie that is out heals ${RES.nurturer4}% of its HP every turn, and all healing is another ${Math.round(RES.nurturer4heal * 100)}% stronger.`,
+    two: `The Nixie that is out heals ${RES.nurturer2}% of its HP every turn.`,
+    four: `The Nixie that is out heals ${RES.nurturer4}% of its HP every turn instead, and all healing is ${Math.round(RES.nurturer4heal * 100)}% stronger.`,
   },
   berserker: {
     id: 'berserker', name: 'Berserker', color: ['#c03060', '#701030', '#f898b8'],

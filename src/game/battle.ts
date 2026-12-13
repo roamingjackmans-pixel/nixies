@@ -267,7 +267,6 @@ export function critChance(st: BattleState, s: number, m: Move): number {
 /** the stat as it stands right now */
 export function statNow(side: Side, b: Battler, stat: StageStat): number {
   let v = b[stat] * stageMult(stageOf(b, stat));
-  if ((stat === 'def' || stat === 'spd') && (side.res.bulwark ?? 0) >= 2) v *= 1 + RES.bulwark2guard;
   if ((stat === 'def' || stat === 'spd') && (side.res.bulwark ?? 0) >= 4) v *= 1 + RES.bulwark4;
   if (stat === 'spe' && (side.res.trickster ?? 0) >= 2) v *= 1 + RES.trickster2;
   if (stat === 'spe' && (side.res.trickster ?? 0) >= 4) v *= 1 + RES.trickster4spe;
@@ -534,7 +533,6 @@ function healPct(st: BattleState, s: number, idx: number, pct: number, why: 'hea
   const side = st.sides[s]!;
   const b = side.team[idx]!;
   let amt = (b.maxHp * pct) / 100;
-  if ((side.res.nurturer ?? 0) >= 2) amt *= 1 + RES.nurturer2;
   if ((side.res.nurturer ?? 0) >= 4) amt *= 1 + RES.nurturer4heal;
   changeHp(st, s, idx, Math.max(1, Math.round(amt)), why, ev);
 }
@@ -788,7 +786,6 @@ function playCard(st: BattleState, s: number, card: Card, first: boolean, swapTo
       if (dealt > 0 && alive(u)) {
         if (m.drain) {
           let amt = (dealt * m.drain) / 100;
-          if ((side.res.nurturer ?? 0) >= 2) amt *= 1 + RES.nurturer2;
           if ((side.res.nurturer ?? 0) >= 4) amt *= 1 + RES.nurturer4heal;
           changeHp(st, s, side.active, Math.max(1, Math.round(amt)), 'drain', ev);
         }
@@ -1041,7 +1038,9 @@ function endOfTurn(st: BattleState, order: number[], ev: Ev[]): void {
       healPct(st, s, side.active, REGEN_PCT, 'regen', ev);
       addCtrQuiet(b, 'regen', -1);
     }
-    if (alive(b) && (side.res.nurturer ?? 0) >= 4 && b.hp < b.maxHp) healPct(st, s, side.active, RES.nurturer4, 'regen', ev);
+    // Nurturers: two heal the one that is out a little every turn, four a lot (2026-12-13, owner)
+    const nur = side.res.nurturer ?? 0;
+    if (alive(b) && nur >= 2 && b.hp < b.maxHp) healPct(st, s, side.active, nur >= 4 ? RES.nurturer4 : RES.nurturer2, 'regen', ev);
     if (alive(b) && (side.res.mystic ?? 0) >= 4 && RES.mystic4turn > 0) addCtr(st, s, 'mana', RES.mystic4turn, ev);
     if (ctr(b, 'expose') > 0) addCtrQuiet(b, 'expose', -1);
     if (ctr(b, 'braced') > 0) addCtrQuiet(b, 'braced', -1);

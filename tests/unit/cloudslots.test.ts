@@ -85,6 +85,62 @@ describe('the cloud bundle', () => {
   });
 });
 
+describe('signing in after playing without an account', () => {
+  const local = (k: number, name: string, updated: number): ReturnType<typeof newSave> => {
+    const s = { ...newSave(name), updated };
+    store.set(k === 0 ? 'nixies.save.v1' : `nixies.save.v1.slot${k + 1}`, JSON.stringify(s));
+    return s;
+  };
+
+  it("puts this device's saves into the account right away, beside the account's own", async () => {
+    local(0, 'Guest', 50);
+    local(2, 'Guest3', 60);
+    save.mockResolvedValue({ rev: 8 });
+    const got = await useAccount({ user, rev: 7, profile: { v: 2, slots: [null, cs('Acct2', 9), null, null, null], current: 1 } });
+    expect(save).toHaveBeenCalledTimes(1);
+    const [sent, rev] = save.mock.calls[0]! as [CloudProfile, number];
+    expect(rev).toBe(7);
+    expect(names(sent)).toEqual(['Guest', 'Acct2', 'Guest3', null, null]);
+    expect(got.map((s) => s?.name ?? null)).toEqual(['Guest', 'Acct2', 'Guest3', null, null]);
+    expect(cloud.rev).toBe(8);
+  });
+
+  it('a different game in the same slot moves to a free one; neither is lost', async () => {
+    local(0, 'Guest', 50);
+    store.set('nixies.save.last', '0');
+    save.mockResolvedValue({ rev: 2 });
+    const got = await useAccount({ user, rev: 1, profile: { v: 2, slots: [cs('Acct1', 99), null, null, null, null], current: 0 } });
+    expect(got.map((s) => s?.name ?? null)).toEqual(['Acct1', 'Guest', null, null, null]);
+    expect(JSON.parse(store.get('nixies.save.v1.slot2')!).name).toBe('Guest');
+    expect(store.has('nixies.save.v1')).toBe(false);
+    expect(store.get('nixies.save.last')).toBe('1');
+  });
+
+  it('the same game keeps the newer copy, and sends nothing when the account is up to date', async () => {
+    const mine = local(0, 'Same', 50);
+    const theirs: CloudSave = { v: 1, json: JSON.stringify({ ...mine, updated: 80 }), updated: 80, playMs: 0, stamps: 0, caught: 0, name: 'Same' };
+    await useAccount({ user, rev: 1, profile: { v: 2, slots: [theirs, null, null, null, null], current: 0 } });
+    expect(save).not.toHaveBeenCalled();
+    store.clear();
+    local(0, 'Same', 90);
+    save.mockResolvedValue({ rev: 2 });
+    await useAccount({ user, rev: 1, profile: { v: 2, slots: [{ ...theirs, json: JSON.stringify({ ...mine, updated: 80 }) }, null, null, null, null], current: 0 } });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("signing in mid-game (the Friend Desk) keeps the account's other slots in the bundle", async () => {
+    await useAccount({ user: null as never, rev: 0, profile: null });
+    cloud.user = null;
+    adopt(newSave('Playing'), 0);
+    save.mockResolvedValue({ rev: 4 });
+    await useAccount({ user, rev: 3, profile: { v: 2, slots: [null, null, cs('Acct3', 9), null, null], current: 2 } });
+    await vi.waitFor(() => expect(save).toHaveBeenCalled());
+    const [sent] = save.mock.calls.at(-1)! as [CloudProfile, number];
+    expect(names(sent)).toEqual(['Playing', null, 'Acct3', null, null]);
+    await leaveGame();
+  });
+});
+
 describe('the size of the cloud bundle', () => {
   it('five full slots (500 Nixies in the pen, 4 in the party, the whole Nixipedia) go out gzipped, well under 400 KB', async () => {
     const { makeNixie } = await import('../../src/game/calc');
@@ -108,13 +164,15 @@ describe('the size of the cloud bundle', () => {
       return s;
     };
     for (let i = 1; i < 5; i++) store.set(i === 0 ? 'nixies.save.v1' : `nixies.save.v1.slot${i + 1}`, JSON.stringify(full(`Slot${i + 1}`, i)));
-    await useAccount({ user, rev: 1, profile: null });
     save.mockResolvedValue({ rev: 2 });
+    // (signing in sends this device's four at once)
+    await useAccount({ user, rev: 1, profile: null });
+    expect(save).toHaveBeenCalledTimes(1);
     const playing = full('Slot1', 10);
     adopt(playing, 0);
     saveSoon(true);
-    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    const [sent, rev] = save.mock.calls[0]! as [CloudSlots, number];
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    const [sent, rev] = save.mock.calls[1]! as [CloudSlots, number];
     const plain = JSON.stringify(playing).length;
     const body = JSON.stringify({ profile: sent, rev }).length;
     // each full save is tens of KB as text; all five together, gzipped, stay far below the server's 400 KB

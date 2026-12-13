@@ -260,7 +260,55 @@ export function saveOnExit(): void {
   if (cloud.user) void push(true);
 }
 
-/** signed in: remember the account and its slots; returns the cloud's save in each slot */
+/** two copies of one game (not two games that happen to share a slot) */
+const sameGame = (a: Save, b: Save): boolean => a.seed === b.seed && a.started === b.started && a.id === b.id;
+
+/**
+ * Games played on this device before signing in join the account (2026-12-13, owner). A slot the account has free
+ * takes this device's save; a copy of the same game keeps the newer of the two, as always; and when the account
+ * already has a different game in that slot, this device's moves to a slot free on both, so neither is lost (with
+ * none free it stays on this device, as before). True when the account is missing something this device has.
+ */
+async function bringIn(theirs: (Save | null)[]): Promise<boolean> {
+  const local = readAllLocal();
+  if (live) local[slot] = G.save;
+  let changed = false;
+  for (let i = 0; i < SLOTS; i++) {
+    const mine = local[i];
+    if (!mine) continue;
+    const t = theirs[i];
+    if (!t || sameGame(mine, t)) {
+      if (!t || mine.updated > t.updated) changed = true;
+      continue;
+    }
+    const j = Array.from({ length: SLOTS }, (_, k) => k).find((k) => !local[k] && !theirs[k]);
+    if (j === undefined) continue;
+    try {
+      localStorage.setItem(slotKey(j), JSON.stringify(mine));
+      localStorage.removeItem(slotKey(i));
+      if (lastSlot() === i) localStorage.setItem(LAST_KEY, String(j));
+    } catch {
+      continue;
+    }
+    local[j] = mine;
+    local[i] = null;
+    if (live && slot === i) slot = j;
+    changed = true;
+  }
+  return changed;
+}
+
+/** for the bundle: the newest copy (this device's or the cloud's) of every slot but the one being played */
+function othersFor(i: number): Promise<(CloudSave | null)[]> {
+  const theirs = cloudSlots.slice();
+  const mine = Array.from({ length: SLOTS }, (_, j) => (j === i ? null : readLocal(j)));
+  return Promise.all(mine.map(async (m, j) => (j === i ? null : newer(m ? await pack(m) : null, theirs[j]))));
+}
+
+/**
+ * Signed in: remember the account and its slots, and send it what this device has that it lacks (from the title, or
+ * from the Friend Desk in the middle of a game); returns the account's save in each slot.
+ */
 export async function useAccount(me: { user: User; rev: number; profile: CloudProfile | null }): Promise<(Save | null)[]> {
   cloud.user = me.user;
   cloud.rev = me.rev;
@@ -268,6 +316,14 @@ export async function useAccount(me: { user: User; rev: number; profile: CloudPr
   cloudSlots = slotsOf(me.profile);
   // this device's memorials and the account's become one list (sent with the next save)
   memorialsIn(me.profile);
+  if (!G.flash) {
+    const changed = await bringIn(await Promise.all(cloudSlots.map(unpack)));
+    if (live) {
+      // a game under way: its bundle now carries the account's other slots too, not only this device's
+      others = othersFor(slot);
+      if (changed) saveSoon(true);
+    } else if (changed) await briefly(sendAll(-1));
+  }
   return Promise.all(cloudSlots.map(unpack));
 }
 
@@ -412,9 +468,7 @@ export async function retireRun(m: Memorial): Promise<void> {
 /** start playing a save, kept in slot `i` (0 to 4) */
 export function adopt(s: Save, i: number): void {
   slot = i;
-  const theirs = cloudSlots.slice();
-  const mine = Array.from({ length: SLOTS }, (_, j) => (j === i ? null : readLocal(j)));
-  others = Promise.all(mine.map(async (m, j) => (j === i ? null : newer(m ? await pack(m) : null, theirs[j]))));
+  others = othersFor(i);
   loadSave(s);
   live = true;
   G.onChange = () => saveSoon();
