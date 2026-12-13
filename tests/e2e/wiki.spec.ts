@@ -168,8 +168,8 @@ test('every page of the wiki opens, with no errors and nothing left blank', asyn
     const out: string[] = [];
     for (const h of list) {
       location.hash = h;
-      await new Promise((r) => setTimeout(r, 0));
       const main = document.getElementById('page')!;
+      for (let i = 0; i < 100 && !(main.dataset.page === h && main.dataset.ready); i++) await new Promise((r) => setTimeout(r, 5));
       const text = main.innerText;
       if (main.dataset.page !== h) out.push(`${h}: did not open`);
       else if (/Nothing here/.test(text)) out.push(`${h}: not found`);

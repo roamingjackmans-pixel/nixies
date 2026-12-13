@@ -157,6 +157,41 @@ function sprite(sp: number, o: SpriteOpt & { breathe?: boolean } = {}): HTMLCanv
   return c;
 }
 
+// ------------------------------------------------------------------ work that can wait a frame
+
+/**
+ * The slow parts of a page (where a Nixie lives needs every map in the game built: a few dozen milliseconds the first
+ * time, more on a slow phone) are filled in just after the page is first shown, so its name and sprites come first.
+ * The page's main element gets data-ready once they are in.
+ */
+const deferred: (() => void)[] = [];
+function later(fn: () => void): void {
+  deferred.push(fn);
+}
+function runLater(): void {
+  const page = mainEl.dataset.page;
+  const go = (): void => {
+    if (mainEl.dataset.page !== page) return;
+    for (const fn of deferred.splice(0)) fn();
+    mainEl.dataset.ready = '1';
+  };
+  if (!deferred.length) return go();
+  requestAnimationFrame(() => setTimeout(go, 0));
+}
+
+/** once the first page is up, everything the other pages and the search need is worked out while nothing is happening */
+function warmUp(): void {
+  const idle = (fn: () => void): void => void ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 300));
+  idle(() => {
+    meetings(1);
+    idle(() => {
+      tamers();
+      itemSource('snack');
+      idle(() => void searchIndex());
+    });
+  });
+}
+
 // ------------------------------------------------------------------ small pieces used everywhere
 
 const nixieHref = (s: Species): string => `#/nixie/${encodeURIComponent(nixieSlug(s))}`;
@@ -375,23 +410,34 @@ function nixiePage(s: Species): Page {
     chain.appendChild(h('a', { class: `evo${f.id === s.id ? ' me' : ''}`, href: nixieHref(f) }, sprite(f.id, { scale: 1 }), h('b', null, f.name), h('span', { class: 'no' }, `#${dexNoText(f.id)}`)));
   });
 
-  // ---- where
-  const meet = meetings(s.id);
-  const howName: Record<string, string> = { wild: 'Tall grass', water: 'On the water', gift: 'A gift', legend: 'Waits for you', soul: 'Soullocke town grass' };
-  const cave = (p: string): boolean => placeById(p)?.kind === 'cave';
-  const whereRows = meet.map((m) => h('tr', null,
-    h('td', null, placeLink(m.place)),
-    h('td', null, m.how === 'wild' && cave(m.place) ? 'Cave floor' : howName[m.how], m.extra ? [' ', h('span', { class: 'tag extra' }, 'SUPER RARE')] : m.rare ? [' ', h('span', { class: 'tag rare' }, 'Rare')] : null),
-    h('td', { class: 'n' }, levels(m.lo, m.hi)),
-    BANDS.map((b) => h('td', { class: 'n' }, m.how === 'gift' || m.how === 'legend' ? 'Any time' : m.share[b] !== undefined ? pct(m.share[b]!) : h('span', { class: 'muted' }, '-'))),
-  ));
-  const giftNote = isStarter(s) && s.stage === 1 ? h('p', { class: 'note' }, 'A starter: Dr. Fennimore offers it in his lab at the start, and gives you the other two once you are Champion.') : null;
-  const legendNote = s.legendary ? h('p', { class: 'note' }, 'It waits in that spot once you are Champion. Talk to it to battle it at level 60.') : null;
-  const where: Kid = meet.length
-    ? [h('div', { class: 'tw' }, h('table', { 'data-table': 'where' }, h('thead', null, h('tr', null, h('th', null, 'Place'), h('th', null, 'How'), h('th', { class: 'n' }, 'Levels'), BANDS.map((b) => h('th', { class: 'n', title: BAND_HOURS[b] }, BAND_NAME[b])))), h('tbody', null, whereRows))),
-      meet.some((m) => m.how === 'wild' || m.how === 'water' || m.how === 'soul') && h('p', { class: 'note' }, 'Each share is of that place\'s wild Nixies in that light (the grass and the water each count on their own). Day is 9 AM to 5 PM, dawn and dusk 5 to 9, night 9 PM to 5 AM on the game\'s clock.'), giftNote, legendNote]
-    : [h('p', null, s.stage > 1 ? ['Not met in the wild. Grow one up from ', nixieLink(s.id - 1), s.stage === 3 ? [' (or catch a ', nixieLink(s.id - 2), ')'] : null, '.'] : 'Not met in the wild.')];
-  const by = fieldedBy(s.id);
+  // ---- where: worked out from every map in the game, so it comes a moment after the rest (see later())
+  const whereBox = h('div', null, h('p', { class: 'muted' }, 'Looking around the world...'));
+  const byBox = h('div');
+  later(() => {
+    const meet = meetings(s.id);
+    const howName: Record<string, string> = { wild: 'Tall grass', water: 'On the water', gift: 'A gift', legend: 'Waits for you', soul: 'Soullocke town grass' };
+    const cave = (p: string): boolean => placeById(p)?.kind === 'cave';
+    const whereRows = meet.map((m) => h('tr', null,
+      h('td', null, placeLink(m.place)),
+      h('td', null, m.how === 'wild' && cave(m.place) ? 'Cave floor' : howName[m.how], m.extra ? [' ', h('span', { class: 'tag extra' }, 'SUPER RARE')] : m.rare ? [' ', h('span', { class: 'tag rare' }, 'Rare')] : null),
+      h('td', { class: 'n' }, levels(m.lo, m.hi)),
+      BANDS.map((b) => h('td', { class: 'n' }, m.how === 'gift' || m.how === 'legend' ? 'Any time' : m.share[b] !== undefined ? pct(m.share[b]!) : h('span', { class: 'muted' }, '-'))),
+    ));
+    const giftNote = isStarter(s) && s.stage === 1 ? h('p', { class: 'note' }, 'A starter: Dr. Fennimore offers it in his lab at the start, and gives you the other two once you are Champion.') : null;
+    const legendNote = s.legendary ? h('p', { class: 'note' }, 'It waits in that spot once you are Champion. Talk to it to battle it at level 60.') : null;
+    const where: Kid = meet.length
+      ? [h('div', { class: 'tw' }, h('table', { 'data-table': 'where' }, h('thead', null, h('tr', null, h('th', null, 'Place'), h('th', null, 'How'), h('th', { class: 'n' }, 'Levels'), BANDS.map((b) => h('th', { class: 'n', title: BAND_HOURS[b] }, BAND_NAME[b])))), h('tbody', null, whereRows))),
+        meet.some((m) => m.how === 'wild' || m.how === 'water' || m.how === 'soul') && h('p', { class: 'note' }, 'Each share is of that place\'s wild Nixies in that light (the grass and the water each count on their own). Day is 9 AM to 5 PM, dawn and dusk 5 to 9, night 9 PM to 5 AM on the game\'s clock.'), giftNote, legendNote]
+      : [h('p', null, s.stage > 1 ? ['Not met in the wild. Grow one up from ', nixieLink(s.id - 1), s.stage === 3 ? [' (or catch a ', nixieLink(s.id - 2), ')'] : null, '.'] : 'Not met in the wild.')];
+    const by = fieldedBy(s.id);
+    whereBox.replaceChildren();
+    add(whereBox, [where]);
+    if (by.length) byBox.replaceChildren(h('h3', null, 'Tamers who use it'), h('p', null, by.map((t, i) => [i ? ', ' : '', tamerLink(t.id), h('span', { class: 'muted' }, ` (${t.t.cls}, Lv ${t.t.team.filter((x) => x.sp === s.id).map((x) => x.lv).join('/')})`)])));
+    if (meet.length) {
+      lvInput.value = String(Math.min(...meet.map((m) => m.lo)));
+      drawAt();
+    }
+  });
 
   // ---- stats
   const top = TOP_STAT;
@@ -416,7 +462,7 @@ function nixiePage(s: Species): Page {
   const learn = sortable(`learn${s.id}`, () => learnList(s), moveCols(true));
   // what a wild one (or a tamer's) brings at a level: the game's own pick of five
   const atBox = h('div', { class: 'atlv' });
-  const lvInput = h('input', { type: 'number', min: 1, max: 100, value: meet.length ? Math.min(...meet.map((m) => m.lo)) : s.stage > 1 ? fam[s.stage - 2]!.evo?.lv ?? 30 : 5, 'aria-label': 'Level', style: 'width:64px;padding:3px 6px;border-radius:6px;border:2px solid var(--line);background:var(--panel)', oninput: () => drawAt() }) as HTMLInputElement;
+  const lvInput = h('input', { type: 'number', min: 1, max: 100, value: s.stage > 1 ? fam[s.stage - 2]!.evo?.lv ?? 30 : 5, 'aria-label': 'Level', style: 'width:64px;padding:3px 6px;border-radius:6px;border:2px solid var(--line);background:var(--panel)', oninput: () => drawAt() }) as HTMLInputElement;
   const drawAt = (): void => {
     const lv = Math.max(1, Math.min(100, Math.round(Number(lvInput.value) || 1)));
     atBox.replaceChildren(...movesAt(s, lv).map((m) => h('span', null, kindChip(moveRow(MOVES[m]!).kind), ' ', moveLink(m))));
@@ -439,8 +485,7 @@ function nixiePage(s: Species): Page {
         h('div', null, frames, h('div', { style: 'margin:8px 0' }, turn), h('blockquote', null, s.dex)),
         h('div', { class: 'panel' }, h('dl', { class: 'facts' }, facts.map(([k, v]) => [h('dt', null, k), h('dd', null, v)])))),
       H2('Family'), chain,
-      H2('Where to find it'), where,
-      by.length ? [h('h3', null, 'Tamers who use it'), h('p', null, by.map((t, i) => [i ? ', ' : '', tamerLink(t.id), h('span', { class: 'muted' }, ` (${t.t.cls}, Lv ${t.t.team.filter((x) => x.sp === s.id).map((x) => x.lv).join('/')})`)]))] : null,
+      H2('Where to find it'), whereBox, byBox,
       H2('Base stats'),
       h('div', { class: 'panel' }, statGrid, h('p', { class: 'note' }, 'The ranges run from no genes, no effort and a temperament against the stat, to perfect genes, full effort (252) and a temperament for it.')),
       H2('Moves it learns'),
@@ -937,6 +982,8 @@ function render(): void {
   drawLater.clear();
   queue.length = 0;
   seen.disconnect();
+  deferred.length = 0;
+  delete mainEl.dataset.ready;
   let page: Page;
   try {
     page = route(hash);
@@ -951,6 +998,7 @@ function render(): void {
   scrollTo(0, scrolls.get(hash) ?? 0);
   mainEl.dataset.page = hash;
   mainEl.dataset.ms = String(Math.round(performance.now() - t0));
+  runLater();
 }
 
 function start(): void {
@@ -978,6 +1026,7 @@ function start(): void {
   barHeight();
   addEventListener('hashchange', render);
   render();
+  warmUp();
 }
 
 start();
