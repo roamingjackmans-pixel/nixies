@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
 // Served at josephjackman.com/games/nixies/ (published by the games repo from this repo's `ready` branch).
@@ -64,7 +64,8 @@ function pwaPlugin(): Plugin {
       for (const f of Object.keys(bundle)) files.add(f);
       if (publicDir) for (const f of filesIn(publicDir)) files.add(f);
       // the page is kept on its own (it must be this build's); source maps are not published
-      const list = [...files].filter((f) => f !== 'index.html' && f !== 'sw.js' && !f.endsWith('.map')).sort();
+      // (the wiki's page and its own script are not the game's: the worker never serves the page, so neither is kept)
+      const list = [...files].filter((f) => f !== 'index.html' && f !== 'sw.js' && !f.startsWith('wiki/') && !/^assets\/wiki-/.test(f) && !f.endsWith('.map')).sort();
       const template = readFileSync(new URL('./src/net/sw.js', import.meta.url), 'utf8');
       const source = template.replace('__NX_BUILD__', () => JSON.stringify(BUILD_ID)).replace('__NX_FILES__', () => JSON.stringify(list));
       this.emitFile({ type: 'asset', fileName: 'sw.js', source });
@@ -76,7 +77,11 @@ export default defineConfig({
   base: BASE,
   plugins: [pwaPlugin()],
   define: { __GAME_VERSION__: JSON.stringify(gameVersion()), __BUILD_ID__: JSON.stringify(BUILD_ID) },
-  build: { target: 'es2022', outDir: 'dist', sourcemap: true, chunkSizeWarningLimit: 4000, assetsInlineLimit: 0 },
+  build: {
+    target: 'es2022', outDir: 'dist', sourcemap: true, chunkSizeWarningLimit: 4000, assetsInlineLimit: 0,
+    // two pages: the game, and the wiki (wiki/index.html, /games/nixies/wiki/), which shares the game's data and art
+    rolldownOptions: { input: { main: resolve(import.meta.dirname, 'index.html'), wiki: resolve(import.meta.dirname, 'wiki/index.html') } },
+  },
   server: {
     port: 5190,
     strictPort: true,

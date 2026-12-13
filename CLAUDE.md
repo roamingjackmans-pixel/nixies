@@ -52,6 +52,10 @@ discuss or balance something in an area before opening its code, read its rules 
 - `src/net/` — `api.ts`, `cloud.ts` (local save first, cloud copy when signed in), `link.ts` (Friend Desk: trade and
   battle over the room relay; the host's browser runs the battle).
 - `src/flash/` — FlashGames mode (`?flash=`): `mods.ts` is the modifier list, `public/flash.json` is written from it.
+- `src/wiki/` — the wiki at `/games/nixies/wiki/` (`wiki/index.html`, a second page in the Vite build, 2026-12-13):
+  `data.ts` reads every fact from `src/data` and `src/world` (never written out by hand; `tests/unit/wiki.test.ts`),
+  `main.ts` draws the page (hash links like `#/nixie/ocelattle`; sprites from `src/art`). It never touches a save; the
+  service worker does not keep it. A change to what a Nixie, move, map or tamer is shows up there by itself.
 
 ## Rules that are easy to break
 - No `Math.random()` in `src/game`, `src/data` or `src/world`: use the seeded `Rng` (battles replay identically on
