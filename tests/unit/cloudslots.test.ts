@@ -19,7 +19,7 @@ vi.mock('../../src/net/api', () => {
 });
 
 const { ApiError } = await import('../../src/net/api');
-const { adopt, cloud, leaveGame, saveSoon, useAccount } = await import('../../src/net/cloud');
+const { adopt, claimSlot, cloud, leaveGame, saveSoon, useAccount } = await import('../../src/net/cloud');
 const { newSave } = await import('../../src/game/state');
 
 const store = new Map<string, string>();
@@ -126,6 +126,43 @@ describe('signing in after playing without an account', () => {
     save.mockResolvedValue({ rev: 2 });
     await useAccount({ user, rev: 1, profile: { v: 2, slots: [{ ...theirs, json: JSON.stringify({ ...mine, updated: 80 }) }, null, null, null, null], current: 0 } });
     expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('with all five slots taken on both, a different game goes to slot 5 (only one of them)', async () => {
+    local(0, 'Dev1', 50);
+    save.mockResolvedValue({ rev: 2 });
+    const full = [cs('A1', 9), cs('A2', 9), cs('A3', 9), cs('A4', 9), cs('A5', 9)];
+    const got = await useAccount({ user, rev: 1, profile: { v: 2, slots: full, current: 0 } });
+    expect(got.map((x) => x?.name ?? null)).toEqual(['A1', 'A2', 'A3', 'A4', 'Dev1']);
+    expect(store.has('nixies.save.v1')).toBe(false);
+    expect(JSON.parse(store.get('nixies.save.v1.slot5')!).name).toBe('Dev1');
+  });
+
+  it('playing a save while signed in: a free slot, the same game, or else slot 5', async () => {
+    save.mockResolvedValue({ rev: 2 });
+    const acct1 = cs('A1', 9);
+    await useAccount({ user, rev: 1, profile: { v: 2, slots: [acct1, null, cs('A3', 9), null, null], current: 0 } });
+    // the account has nothing in slot 2: it stays there
+    const two = newSave('Two');
+    expect(await claimSlot(two, 1)).toBe(1);
+    // a different game in the account's slot 1: it moves to the first slot free on both (slot 2 is this device's)
+    const mine = local(0, 'Mine', 50);
+    local(1, 'Dev2', 50);
+    expect(await claimSlot(mine, 0)).toBe(3);
+    expect(JSON.parse(store.get('nixies.save.v1.slot4')!).name).toBe('Mine');
+    expect(store.has('nixies.save.v1')).toBe(false);
+    // the account's own game stays where it is
+    const a1 = JSON.parse((acct1 as { json: string }).json);
+    expect(await claimSlot(a1, 0)).toBe(0);
+    // nothing free on either: slot 5
+    local(4, 'Dev5', 50);
+    local(3, 'Dev4', 50);
+    local(2, 'Dev3', 50);
+    expect(await claimSlot(newSave('Late'), 0)).toBe(4);
+    expect(JSON.parse(store.get('nixies.save.v1.slot5')!).name).toBe('Late');
+    // not signed in: wherever it was
+    cloud.user = null;
+    expect(await claimSlot(newSave('Guest'), 0)).toBe(0);
   });
 
   it("signing in mid-game (the Friend Desk) keeps the account's other slots in the bundle", async () => {

@@ -260,19 +260,27 @@ export function saveOnExit(): void {
   if (cloud.user) void push(true);
 }
 
+/** slot 5, where a game that finds no free slot in the account goes */
+const LAST = SLOTS - 1;
+/** the first slot empty on this device and in the account */
+const freeSlot = (local: (Save | null)[], theirs: (Save | null)[]): number | undefined =>
+  Array.from({ length: SLOTS }, (_, k) => k).find((k) => !local[k] && !theirs[k]);
+
 /** two copies of one game (not two games that happen to share a slot) */
 const sameGame = (a: Save, b: Save): boolean => a.seed === b.seed && a.started === b.started && a.id === b.id;
 
 /**
  * Games played on this device before signing in join the account (2026-12-13, owner). A slot the account has free
  * takes this device's save; a copy of the same game keeps the newer of the two, as always; and when the account
- * already has a different game in that slot, this device's moves to a slot free on both, so neither is lost (with
- * none free it stays on this device, as before). True when the account is missing something this device has.
+ * already has a different game in that slot, this device's moves to a slot free on both, so neither is lost; with
+ * none free, it goes to slot 5 (the owner's choice, 2026-12-13: the account's slot 5 is replaced; only one game can
+ * take it, any other stays on this device). True when the account is missing something this device has.
  */
 async function bringIn(theirs: (Save | null)[]): Promise<boolean> {
   const local = readAllLocal();
   if (live) local[slot] = G.save;
   let changed = false;
+  let five = false;
   for (let i = 0; i < SLOTS; i++) {
     const mine = local[i];
     if (!mine) continue;
@@ -281,17 +289,23 @@ async function bringIn(theirs: (Save | null)[]): Promise<boolean> {
       if (!t || mine.updated > t.updated) changed = true;
       continue;
     }
-    const j = Array.from({ length: SLOTS }, (_, k) => k).find((k) => !local[k] && !theirs[k]);
-    if (j === undefined) continue;
+    let j = freeSlot(local, theirs);
+    if (j === undefined) {
+      if (five) continue;
+      // slot 5: this game wins over the account's copy there
+      j = LAST;
+      five = true;
+      mine.updated = Date.now();
+    }
     try {
       localStorage.setItem(slotKey(j), JSON.stringify(mine));
-      localStorage.removeItem(slotKey(i));
+      if (j !== i) localStorage.removeItem(slotKey(i));
       if (lastSlot() === i) localStorage.setItem(LAST_KEY, String(j));
     } catch {
       continue;
     }
+    if (j !== i) local[i] = null;
     local[j] = mine;
-    local[i] = null;
     if (live && slot === i) slot = j;
     changed = true;
   }
@@ -463,6 +477,29 @@ export async function retireRun(m: Memorial): Promise<void> {
   window.clearTimeout(timer);
   live = false;
   await retireSlot(slot, m);
+}
+
+/**
+ * Signed in and about to play `s` from slot `i`: make sure the game is the account's (2026-12-13, owner). It stays in
+ * slot `i` when the account has that slot free or holds the same game there; when the account has a different game
+ * in it, this one moves to a slot free on both, or else to slot 5 (replacing the account's slot 5). Returns the slot
+ * to play it in (pass it to `adopt`). A Soullocke save stays where it is (it was the account's from the start).
+ */
+export async function claimSlot(s: Save, i: number): Promise<number> {
+  if (!cloud.user || G.flash || s.soul) return i;
+  const theirs = await Promise.all(cloudSlots.map(unpack));
+  const t = theirs[i];
+  if (!t || sameGame(s, t)) return i;
+  const local = readAllLocal();
+  const j = freeSlot(local, theirs) ?? LAST;
+  try {
+    localStorage.setItem(slotKey(j), JSON.stringify(s));
+    if (j !== i && local[i] && sameGame(local[i]!, s)) localStorage.removeItem(slotKey(i));
+    localStorage.setItem(LAST_KEY, String(j));
+  } catch {
+    /* storage blocked: it still goes to the account from slot j */
+  }
+  return j;
 }
 
 /** start playing a save, kept in slot `i` (0 to 4) */

@@ -9,7 +9,7 @@ import { initInput } from './engine/input';
 import { initPad, setPadAlways } from './engine/pad';
 import { fadeIn, fadeOut, uiOpts } from './engine/ui';
 import { G, type Save } from './game/state';
-import { adopt, knownCloudSaves, leaveGame, readAllLocal, resume, retireRun, saveIsLive, saveOnExit, saveSoon } from './net/cloud';
+import { adopt, claimSlot, knownCloudSaves, leaveGame, readAllLocal, resume, retireRun, saveIsLive, saveOnExit, saveSoon } from './net/cloud';
 import { linkDesk } from './net/link';
 import { startUpdates } from './net/update';
 import { Overworld } from './scenes/overworld';
@@ -53,7 +53,10 @@ async function boot(): Promise<void> {
   // a cloud save, if a session is already open (never wait long for it)
   let cloudSaves = await Promise.race([resume(), new Promise<(Save | null)[]>((r) => setTimeout(() => r([]), 3500))]);
   for (;;) {
-    const { save, slot } = await titleScreen(cloudSaves);
+    const picked = await titleScreen(cloudSaves);
+    const save = picked.save;
+    // signed in: the game being played is always one of the account's (a free slot, or slot 5: net/cloud.ts)
+    const slot = await claimSlot(save, picked.slot);
     adopt(save, slot);
     const o = save.opts;
     uiOpts.textSpeed = o.text;
