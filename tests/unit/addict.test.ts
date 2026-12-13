@@ -35,20 +35,20 @@ describe('the Fighting Addicts', () => {
     expect(addict(3).team[0]!.lv).toBe(8);
   });
 
-  it("never above two under his hall's Master Tamer's strongest, in each difficulty (the League's Gordo: the Champion's)", () => {
+  it("never above two under his hall's Master Tamer's strongest (four in Hardcore), in each difficulty (the League's Gordo: the Champion's)", () => {
     for (const [rules, k] of [[{ cap: false, hard: false, easy: true, nuz: false }, 1], [{ cap: false, hard: false, nuz: false }, 2], [{ cap: false, hard: true, nuz: false }, 3]] as const) {
       G.save = newSave('Di', 0, rules);
       party(90);
       for (let n = 1; n <= 8; n++) {
         const boss = Math.max(...trainer(`tamer${n}`).team.map((t) => t.lv));
         expect(boss).toBe(CAPS[n - 1]![k]);
-        expect(trainer(`addict${n}`).team.every((t) => t.lv === boss - 2)).toBe(true);
+        expect(trainer(`addict${n}`).team.every((t) => t.lv === boss - (k === 3 ? 4 : 2))).toBe(true);
       }
       // under the ceiling he is still your level minus two
       party(9);
       expect(trainer('addict2').team[0]!.lv).toBe(7);
       party(90);
-      expect(trainer(`addict${LEAGUE_ADDICT}`).team.every((t) => t.lv === CAPS[8]![k] - 2)).toBe(true);
+      expect(trainer(`addict${LEAGUE_ADDICT}`).team.every((t) => t.lv === CAPS[8]![k] - (k === 3 ? 4 : 2))).toBe(true);
     }
   });
 
